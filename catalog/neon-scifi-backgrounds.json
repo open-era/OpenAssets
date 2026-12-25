@@ -1,15 +1,36 @@
 {
   "id": "neon-scifi-backgrounds",
+  "slug": "neon-sci-fi-backgrounds",
+  "title": "Neon sci-fi backgrounds",
   "name": "Neon sci-fi backgrounds",
   "genre": "Sci-fi",
-  "category": "Backgrounds",
+  "category": "backgrounds",
+  "subcategory": "parallax",
   "type": "background",
-  "description": "Cyberpunk night sky and layered neon arcology parallax skylines for side-scrolling sci-fi scenes.",
+  "description": "Cyberpunk night sky and layered neon arcology parallax skylines for side-scrolling sci-fi scenes. Contains 4 PNG backgrounds, mostly 1536×1024, in 1 set of frames, views or maps.",
+  "keywords": [
+    "neon",
+    "sci-fi",
+    "parallax",
+    "layers",
+    "side-scroller",
+    "platformer",
+    "tileable",
+    "scrolling",
+    "cyber",
+    "cyberpunk",
+    "layer",
+    "skyline",
+    "megastructures",
+    "overpass",
+    "sky",
+    "towers"
+  ],
   "games": [],
   "assets": [
-    {"id":"neon-scifi-backgrounds/plx-cyber-l0-sky","format":"png","name":"Cyber L0 sky","description":"Wide 2D sci-fi night sky backdrop plate, deep obsidian midnight sky with subtle magenta-indigo atmospheric smog haze and faint distant orbital light beams.","tags":["background","sci-fi","cyberpunk","neon","parallax","skyline","cyber","sky"],"bytes":2376593,"sha256":"3f62ddfe41cc9e99574f951d8493f30609ec5c32bb153a26854329f392251712","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-scifi-neon-shmup/backgrounds/plx-cyber-L0-sky.png"},
-    {"id":"neon-scifi-backgrounds/plx-cyber-l1-megastructures","format":"png","name":"Cyber L1 megastructures","description":"Isolated 2D side-scrolling far cyberpunk skyline parallax layer, colossal dark arcology pyramid megastructures dotted with tiny distant cyan beacon lights spanning horizontally along the bottom.","tags":["background","sci-fi","cyberpunk","neon","parallax","skyline","transparent","cyber","megastructures"],"bytes":897524,"sha256":"da4838a87340f9f622e644ff0d436b91331572dae2177a3f6d936e368526ecd9","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-scifi-neon-shmup/backgrounds/plx-cyber-L1-megastructures.png"},
-    {"id":"neon-scifi-backgrounds/plx-cyber-l2-neon-towers","format":"png","name":"Cyber L2 neon towers","description":"Isolated 2D side-scrolling midground cyberpunk cityscape parallax layer.","tags":["background","sci-fi","cyberpunk","neon","parallax","skyline","transparent","cyber","towers"],"bytes":1663242,"sha256":"809697f4672eeaf6e19888e835d69283886f821f865da38c5b26f55df1ece5fb","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-scifi-neon-shmup/backgrounds/plx-cyber-L2-neon-towers.png"},
-    {"id":"neon-scifi-backgrounds/plx-cyber-l3-overpass","format":"png","name":"Cyber L3 overpass","description":"Isolated 2D side-scrolling near foreground sci-fi overpass parallax layer, elevated dark steel monorail viaduct girders, cable conduits and neon cyan railing accents across the lower edge.","tags":["background","sci-fi","cyberpunk","neon","parallax","skyline","transparent","cyber","overpass"],"bytes":1098151,"sha256":"82658c7ce084848e63ae99c442df22af923fa0349aa811401b168f3db3a34409","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-scifi-neon-shmup/backgrounds/plx-cyber-L3-overpass.png"}
+    {"id":"neon-scifi-backgrounds/plx-cyber-l0-sky","format":"png","name":"Cyber, layer 0 sky","description":"Wide 2D sci-fi night sky backdrop plate, deep obsidian midnight sky with subtle magenta-indigo atmospheric smog haze and faint distant orbital light beams.","tags":["cyber","layer","sky","cyberpunk","neon","skyline"],"group":"cyber","groupName":"Cyber","part":"layer 0 sky","order":0,"bytes":2376593,"sha256":"3f62ddfe41cc9e99574f951d8493f30609ec5c32bb153a26854329f392251712","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-scifi-neon-shmup/backgrounds/plx-cyber-L0-sky.png"},
+    {"id":"neon-scifi-backgrounds/plx-cyber-l1-megastructures","format":"png","name":"Cyber, layer 1 megastructures","description":"Cyber, layer 1 megastructures: 2D side-scrolling far cyberpunk skyline parallax layer, colossal dark arcology pyramid megastructures dotted with tiny distant cyan beacon lights spanning horizontally along the bottom, brushed dark anodized alloy, flat bottom grounding edge, empty upper sky area.","tags":["cyber","layer","megastructures","cyberpunk","neon","skyline"],"group":"cyber","groupName":"Cyber","part":"layer 1 megastructures","order":1,"bytes":897524,"sha256":"da4838a87340f9f622e644ff0d436b91331572dae2177a3f6d936e368526ecd9","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-scifi-neon-shmup/backgrounds/plx-cyber-L1-megastructures.png"},
+    {"id":"neon-scifi-backgrounds/plx-cyber-l2-neon-towers","format":"png","name":"Cyber, layer 2 neon towers","description":"Cyber, layer 2 neon towers: 2D side-scrolling midground cyberpunk cityscape parallax layer, dense staggered obsidian skyscraper towers lined with glowing electric-cyan and magenta vertical trim strips and rooftop antennae, brushed dark anodized alloy, flat bottom grounding edge, empty upper sky area.","tags":["cyber","layer","neon","towers","cyberpunk","skyline"],"group":"cyber","groupName":"Cyber","part":"layer 2 neon towers","order":2,"bytes":1663242,"sha256":"809697f4672eeaf6e19888e835d69283886f821f865da38c5b26f55df1ece5fb","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-scifi-neon-shmup/backgrounds/plx-cyber-L2-neon-towers.png"},
+    {"id":"neon-scifi-backgrounds/plx-cyber-l3-overpass","format":"png","name":"Cyber, layer 3 overpass","description":"Cyber, layer 3 overpass: 2D side-scrolling near foreground sci-fi overpass parallax layer, elevated dark steel monorail viaduct girders, brushed dark anodized alloy, flat bottom grounding edge, empty upper sky area.","tags":["cyber","layer","overpass","cyberpunk","neon","skyline"],"group":"cyber","groupName":"Cyber","part":"layer 3 overpass","order":3,"bytes":1098151,"sha256":"82658c7ce084848e63ae99c442df22af923fa0349aa811401b168f3db3a34409","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-scifi-neon-shmup/backgrounds/plx-cyber-L3-overpass.png"}
   ]
 }

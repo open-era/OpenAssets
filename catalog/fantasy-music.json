@@ -1,17 +1,42 @@
 {
   "id": "fantasy-music",
+  "slug": "fantasy-music",
+  "title": "Fantasy music",
   "name": "Fantasy music",
   "genre": "Fantasy",
-  "category": "Music",
+  "category": "music",
+  "subcategory": "exploration",
   "type": "music",
-  "description": "Instrumental castle, fortress and forge themes for duels and title screens.",
+  "description": "Instrumental castle, fortress and forge themes for duels and title screens. Contains 4 MP3 music tracks, 131.4 to 213.5 seconds long.",
+  "keywords": [
+    "fantasy",
+    "exploration",
+    "adventure",
+    "overworld",
+    "town",
+    "orchestral",
+    "journey",
+    "castle",
+    "battle",
+    "theme",
+    "action",
+    "building",
+    "crafting",
+    "driving",
+    "duel",
+    "fight",
+    "forge",
+    "fortress",
+    "menu",
+    "rhythm"
+  ],
   "games": [
     "apogee-keep"
   ],
   "assets": [
-    {"id":"fantasy-music/castle-duel-battle","format":"mp3","name":"Castle duel battle","description":"A long battle track with a steady, driving level, for duels and fights in a castle setting.","tags":["music","battle","duel","castle","driving","fantasy"],"bytes":2103213,"sha256":"9a3d45e771b17b5325c7ac757226ee1bf4ad455744ca58b82c6b66711268eed7","game":"apogee-keep","gameTitle":"Apogee Keep","sampleRate":44100,"channels":2,"seconds":131.393,"url":"https://openassets.antgames.ai/files/fantasy-music/castle-duel-battle.mp3"},
-    {"id":"fantasy-music/castle-title-theme","format":"mp3","name":"Castle title theme","description":"A two and a half minute title theme with an even level and a soft fade, for a castle game's opening screen.","tags":["music","title","menu","castle","theme","fantasy"],"bytes":2454299,"sha256":"d1e3d480b110df47860c644e78fef3b708e54493f34d47242e4c98dd8e9c26f5","game":"apogee-keep","gameTitle":"Apogee Keep","sampleRate":44100,"channels":2,"seconds":153.335,"url":"https://openassets.antgames.ai/files/fantasy-music/castle-title-theme.mp3"},
-    {"id":"fantasy-music/forge-workshop-rhythm","format":"mp3","name":"Forge workshop rhythm","description":"A three and a half minute workshop track with a bouncing rhythm, for crafting and building scenes.","tags":["music","workshop","crafting","rhythm","forge","building"],"bytes":3416859,"sha256":"8a08d00ec05ec1ee3e2c750ed6469cffa6afea7e2f9d10877ede3faf38a79f81","game":"apogee-keep","gameTitle":"Apogee Keep","sampleRate":44100,"channels":2,"seconds":213.485,"url":"https://openassets.antgames.ai/files/fantasy-music/forge-workshop-rhythm.mp3"},
-    {"id":"fantasy-music/fortress-fight-theme","format":"mp3","name":"Fortress fight theme","description":"A three-minute fight track with a steady level and a swell in the middle, for castle battles.","tags":["music","fight","battle","fortress","castle","action"],"bytes":2911964,"sha256":"2e51e926501828665d4f641e476a513c339d51f285aba44cd2a50630c52b8e65","game":"apogee-keep","gameTitle":"Apogee Keep","sampleRate":44100,"channels":2,"seconds":181.938,"url":"https://openassets.antgames.ai/files/fantasy-music/fortress-fight-theme.mp3"}
+    {"id":"fantasy-music/castle-duel-battle","format":"mp3","name":"Castle duel battle","description":"A long battle track with a steady, driving level, for duels and fights in a castle setting.","tags":["castle","duel","battle","driving"],"bytes":2103213,"sha256":"9a3d45e771b17b5325c7ac757226ee1bf4ad455744ca58b82c6b66711268eed7","game":"apogee-keep","gameTitle":"Apogee Keep","sampleRate":44100,"channels":2,"seconds":131.393,"url":"https://openassets.antgames.ai/files/fantasy-music/castle-duel-battle.mp3"},
+    {"id":"fantasy-music/castle-title-theme","format":"mp3","name":"Castle title theme","description":"A two and a half minute title theme with an even level and a soft fade, for a castle game's opening screen.","tags":["castle","title","theme","menu"],"bytes":2454299,"sha256":"d1e3d480b110df47860c644e78fef3b708e54493f34d47242e4c98dd8e9c26f5","game":"apogee-keep","gameTitle":"Apogee Keep","sampleRate":44100,"channels":2,"seconds":153.335,"url":"https://openassets.antgames.ai/files/fantasy-music/castle-title-theme.mp3"},
+    {"id":"fantasy-music/forge-workshop-rhythm","format":"mp3","name":"Forge workshop rhythm","description":"A three and a half minute workshop track with a bouncing rhythm, for crafting and building scenes.","tags":["forge","workshop","rhythm","crafting","building"],"bytes":3416859,"sha256":"8a08d00ec05ec1ee3e2c750ed6469cffa6afea7e2f9d10877ede3faf38a79f81","game":"apogee-keep","gameTitle":"Apogee Keep","sampleRate":44100,"channels":2,"seconds":213.485,"url":"https://openassets.antgames.ai/files/fantasy-music/forge-workshop-rhythm.mp3"},
+    {"id":"fantasy-music/fortress-fight-theme","format":"mp3","name":"Fortress fight theme","description":"A three-minute fight track with a steady level and a swell in the middle, for castle battles.","tags":["fortress","fight","theme","battle","castle","action"],"bytes":2911964,"sha256":"2e51e926501828665d4f641e476a513c339d51f285aba44cd2a50630c52b8e65","game":"apogee-keep","gameTitle":"Apogee Keep","sampleRate":44100,"channels":2,"seconds":181.938,"url":"https://openassets.antgames.ai/files/fantasy-music/fortress-fight-theme.mp3"}
   ]
 }

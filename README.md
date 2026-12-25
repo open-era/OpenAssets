@@ -24,7 +24,7 @@ node tools/assets.mjs show casual-models/fox --json
 node tools/assets.mjs fetch casual-models/fox fantasy-sprites/frost-stag --out my-game/assets
 ```
 
-The tool checks the size and SHA-256 digest of each download, reuses matching files and refuses to replace a different file. Paths are relative to the directory where you run the command. See `node tools/assets.mjs --help` for format, size, duration and decoder filters. Run `npm test` to check the catalog and CLI offline.
+The tool checks the size and SHA-256 digest of each download, reuses matching files and refuses to replace a different file. Paths are relative to the directory where you run the command. See `node tools/assets.mjs --help` for category (`--category characters --subcategory monsters`), style, format, size, duration and decoder filters; the categories are in [catalog/_taxonomy.json](catalog/_taxonomy.json). Run `npm test` to check the catalog and CLI offline.
 
 For web access, browse [https://openvfx.ai/assets/](https://openvfx.ai/assets/) or choose a collection in the [small index](https://openvfx.ai/assets/index.json) and follow its `manifest` URL. Each entry has a stable ID, dimensions or technical details, a download URL, a SHA-256 checksum and its license.
 

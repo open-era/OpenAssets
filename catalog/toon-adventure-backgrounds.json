@@ -1,15 +1,38 @@
 {
   "id": "toon-adventure-backgrounds",
+  "slug": "toon-adventure-backgrounds",
+  "title": "Toon adventure backgrounds",
   "name": "Toon adventure backgrounds",
   "genre": "Adventure",
-  "category": "Backgrounds",
+  "category": "backgrounds",
+  "subcategory": "parallax",
   "type": "background",
-  "description": "Cel-shaded 2D side-scrolling forest sky and transparent parallax depth layers for platformers.",
+  "description": "Cel-shaded 2D side-scrolling forest sky and transparent parallax depth layers for platformers. Contains 4 PNG backgrounds, mostly 1536×1024, in 1 set of frames, views or maps.",
+  "keywords": [
+    "toon",
+    "adventure",
+    "parallax",
+    "layers",
+    "side-scroller",
+    "platformer",
+    "tileable",
+    "scrolling",
+    "cartoon",
+    "cel-shaded",
+    "forest",
+    "ink",
+    "layer",
+    "canopy",
+    "mountains",
+    "seamless",
+    "sky",
+    "trees"
+  ],
   "games": [],
   "assets": [
-    {"id":"toon-adventure-backgrounds/plx-forest-l0-sky","format":"png","name":"Forest L0 sky","description":"Wide 2D platformer sky backdrop plate, golden morning cumulus clouds drifting across a soft turquoise-to-warm-cream horizon, seamless horizontal sky gradient.","tags":["background","adventure","cartoon","toon","parallax","platformer","cel-shaded","ink","seamless","forest","sky"],"bytes":1408537,"sha256":"a04e50b9340dd245741a98c733bba333bbabe1122a55f49098919c9599fc27b8","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-platformer-toon-adventure/backgrounds/plx-forest-L0-sky.png"},
-    {"id":"toon-adventure-backgrounds/plx-forest-l1-mountains","format":"png","name":"Forest L1 mountains","description":"Isolated 2D side-scrolling far parallax mountain ridge layer, distant misty blue-teal jagged alpine peaks spanning horizontally across the lower half.","tags":["background","adventure","cartoon","toon","parallax","platformer","transparent","cel-shaded","ink","forest","mountains"],"bytes":812574,"sha256":"e0c94205078e21ef3a0ead14ac2a4a36915b9c621ae5e65d7cf28665f096539f","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-platformer-toon-adventure/backgrounds/plx-forest-L1-mountains.png"},
-    {"id":"toon-adventure-backgrounds/plx-forest-l2-trees","format":"png","name":"Forest L2 trees","description":"Isolated 2D side-scrolling midground forest parallax layer, layered pine and cedar woodland ridge silhouette in cool sage and emerald greens spanning edge-to-edge along bottom.","tags":["background","adventure","cartoon","toon","parallax","platformer","transparent","cel-shaded","ink","forest","trees"],"bytes":786366,"sha256":"8b29bc3c46d58505777ad1bcf5166a63868417cda392bfe43ae1a3e0727738d9","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-platformer-toon-adventure/backgrounds/plx-forest-L2-trees.png"},
-    {"id":"toon-adventure-backgrounds/plx-forest-l3-canopy","format":"png","name":"Forest L3 canopy","description":"Isolated 2D side-scrolling near-ground forest foliage parallax layer, lush dark emerald fern bushes, mossy tree trunks and overhanging leafy boughs framing the lower third.","tags":["background","adventure","cartoon","toon","parallax","platformer","transparent","cel-shaded","ink","forest","canopy"],"bytes":1426318,"sha256":"0944ffb4b87b5a4f988c2c76f50823967b698668f88557fc3ad2b913c1f339ee","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-platformer-toon-adventure/backgrounds/plx-forest-L3-canopy.png"}
+    {"id":"toon-adventure-backgrounds/plx-forest-l0-sky","format":"png","name":"Forest, layer 0 sky","description":"Wide 2D platformer sky backdrop plate, golden morning cumulus clouds drifting across a soft turquoise-to-warm-cream horizon, seamless horizontal sky gradient.","tags":["forest","layer","sky","cartoon","toon","platformer","cel-shaded","ink","seamless"],"group":"forest","groupName":"Forest","part":"layer 0 sky","order":0,"style":"cartoon","bytes":1408537,"sha256":"a04e50b9340dd245741a98c733bba333bbabe1122a55f49098919c9599fc27b8","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-platformer-toon-adventure/backgrounds/plx-forest-L0-sky.png"},
+    {"id":"toon-adventure-backgrounds/plx-forest-l1-mountains","format":"png","name":"Forest, layer 1 mountains","description":"Forest, layer 1 mountains: bold simplified shapes, isolated 2D side-scrolling far parallax mountain ridge layer, distant misty blue-teal jagged alpine peaks spanning horizontally across the lower half, crisp stepped shadow band, saturated cheerful colors, flat bottom grounding edge, empty upper sky area.","tags":["forest","layer","mountains","cartoon","toon","platformer","cel-shaded","ink"],"group":"forest","groupName":"Forest","part":"layer 1 mountains","order":1,"style":"cartoon","bytes":812574,"sha256":"e0c94205078e21ef3a0ead14ac2a4a36915b9c621ae5e65d7cf28665f096539f","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-platformer-toon-adventure/backgrounds/plx-forest-L1-mountains.png"},
+    {"id":"toon-adventure-backgrounds/plx-forest-l2-trees","format":"png","name":"Forest, layer 2 trees","description":"Forest, layer 2 trees: bold simplified shapes, isolated 2D side-scrolling midground forest parallax layer, crisp stepped shadow band, saturated cheerful colors, flat bottom grounding edge, empty upper sky area.","tags":["forest","layer","trees","cartoon","toon","platformer","cel-shaded","ink"],"group":"forest","groupName":"Forest","part":"layer 2 trees","order":2,"style":"cartoon","bytes":786366,"sha256":"8b29bc3c46d58505777ad1bcf5166a63868417cda392bfe43ae1a3e0727738d9","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-platformer-toon-adventure/backgrounds/plx-forest-L2-trees.png"},
+    {"id":"toon-adventure-backgrounds/plx-forest-l3-canopy","format":"png","name":"Forest, layer 3 canopy","description":"Forest, layer 3 canopy: bold simplified shapes, isolated 2D side-scrolling near-ground forest foliage parallax layer, lush dark emerald fern bushes, crisp stepped shadow band, saturated cheerful colors, flat bottom grounding edge, empty upper sky area.","tags":["forest","layer","canopy","cartoon","toon","platformer","cel-shaded","ink"],"group":"forest","groupName":"Forest","part":"layer 3 canopy","order":3,"style":"cartoon","bytes":1426318,"sha256":"0944ffb4b87b5a4f988c2c76f50823967b698668f88557fc3ad2b913c1f339ee","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-platformer-toon-adventure/backgrounds/plx-forest-L3-canopy.png"}
   ]
 }

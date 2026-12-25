@@ -89,7 +89,10 @@ test('a catalogue survives the split into pack files, and a change touches one f
   assert.equal(splitCatalog(small, root).written, 4);
   assert.deepEqual(readCatalog(root), small);
   assert.equal(splitCatalog(small, root).written, 0);
-  small.assets = small.assets.map((a, i) => i ? a : { ...a, name: 'Renamed' });
+  // An older local copy never undoes the improved text; new file data does come through.
+  const stale = { ...small, assets: small.assets.map((a, i) => i ? a : { ...a, name: 'W12 Abc Old Name' }) };
+  assert.equal(splitCatalog(stale, root).written, 0);
+  small.assets = small.assets.map((a, i) => i ? a : { ...a, bytes: a.bytes + 1 });
   const before = readdirSync(join(root, 'catalog')).map(f => readFileSync(join(root, 'catalog', f), 'utf8'));
   assert.equal(splitCatalog(small, root).written, 1);
   const after = readdirSync(join(root, 'catalog')).map(f => readFileSync(join(root, 'catalog', f), 'utf8'));

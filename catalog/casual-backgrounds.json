@@ -1,15 +1,40 @@
 {
   "id": "casual-backgrounds",
+  "slug": "casual-backgrounds",
+  "title": "Casual backgrounds",
   "name": "Casual backgrounds",
   "genre": "Casual",
-  "category": "Backgrounds",
+  "category": "backgrounds",
+  "subcategory": "nature",
   "type": "background",
-  "description": "Bright painted scenes for menus, puzzle boards and title screens.",
+  "description": "Bright painted scenes for menus, puzzle boards and title screens. Contains 2 PNG backgrounds, mostly 1254×1254.",
+  "keywords": [
+    "casual",
+    "nature",
+    "landscape",
+    "forest",
+    "mountain",
+    "desert",
+    "ocean",
+    "cave",
+    "underwater",
+    "painted",
+    "scene",
+    "balance",
+    "cheerful",
+    "duck",
+    "ice",
+    "meadow",
+    "puzzle",
+    "rock",
+    "scale",
+    "sea"
+  ],
   "games": [
     "wondersky-school"
   ],
   "assets": [
-    {"id":"casual-backgrounds/duck-on-sunny-sea","format":"png","name":"Duck on sunny sea","description":"A yellow rubber duck floating on bright turquoise waves under a blue sky with soft clouds, used as a playful scene.","tags":["background","duck","sea","sunny","scene","cheerful"],"bytes":1821189,"sha256":"f962a29d740d98ff8d240ac8aab872cdaf5ba3ca7a38855acd1f68ecbd15b9fc","width":1254,"height":1254,"alpha":false,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/casual-backgrounds/duck-on-sunny-sea.png","preview":"https://openassets.antgames.ai/previews/casual-backgrounds/duck-on-sunny-sea.webp"},
-    {"id":"casual-backgrounds/rock-and-ice-scale-scene","format":"png","name":"Rock and ice scale scene","description":"A wooden balance scale weighing a grey rock against a glowing ice cube in a sunny meadow, used as a puzzle scene.","tags":["background","scale","puzzle","meadow","scene","balance"],"bytes":2230338,"sha256":"1fe312f75ac6115bf852edaab1e690e4fdb64ca4c14357a5958ac63473ea8390","width":1254,"height":1254,"alpha":false,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/casual-backgrounds/rock-and-ice-scale-scene.png","preview":"https://openassets.antgames.ai/previews/casual-backgrounds/rock-and-ice-scale-scene.webp"}
+    {"id":"casual-backgrounds/duck-on-sunny-sea","format":"png","name":"Duck on sunny sea","description":"A yellow rubber duck floating on bright turquoise waves under a blue sky with soft clouds, used as a playful scene.","tags":["duck","sunny","sea","painted","scene","cheerful"],"style":"painted","bytes":1821189,"sha256":"f962a29d740d98ff8d240ac8aab872cdaf5ba3ca7a38855acd1f68ecbd15b9fc","width":1254,"height":1254,"alpha":false,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/casual-backgrounds/duck-on-sunny-sea.png","preview":"https://openassets.antgames.ai/previews/casual-backgrounds/duck-on-sunny-sea.webp"},
+    {"id":"casual-backgrounds/rock-and-ice-scale-scene","format":"png","name":"Rock and ice scale scene","description":"A wooden balance scale weighing a grey rock against a glowing ice cube in a sunny meadow, used as a puzzle scene.","tags":["rock","ice","scale","scene","painted","puzzle","meadow","balance"],"style":"painted","bytes":2230338,"sha256":"1fe312f75ac6115bf852edaab1e690e4fdb64ca4c14357a5958ac63473ea8390","width":1254,"height":1254,"alpha":false,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/casual-backgrounds/rock-and-ice-scale-scene.png","preview":"https://openassets.antgames.ai/previews/casual-backgrounds/rock-and-ice-scale-scene.webp"}
   ]
 }

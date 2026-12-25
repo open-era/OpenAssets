@@ -8,7 +8,7 @@ OpenAssets maintains the public catalog, pack guides and command-line tool for [
 
 ## Changing the catalogue
 
-Each pack is one file, `catalog/<pack>.json`, with one asset per line. No file in Git lists all the packs, so changes to different packs never conflict. Fields that follow from the pack or the ID (genre, type, URL, page, licence) are left out, and `tools/catalog.mjs` fills them in. Check a change with `node tools/catalog.mjs check`.
+Each pack is one file, `catalog/<pack>.json`, with one asset per line. No file in Git lists all the packs, so changes to different packs never conflict. Fields that follow from the pack or the ID (genre, type, URL, page, licence) are left out, and `tools/catalog.mjs` fills them in. Every pack has a `title`, `slug`, `category` and `subcategory` from [catalog/_taxonomy.json](catalog/_taxonomy.json), 8 to 20 `keywords` and a factual `description`; every asset has a clean `name`, a `description` of what the file shows, 4 to 14 lowercase `tags`, and `group`, `groupName`, `part` and `order` when it is one frame, map or view of a set. `node tools/enrich.mjs <pack>...` fills these from the file names, the metadata and, with `--prompts <dir>`, the generation prompts; it never replaces text that is already good, so hand edits stay. Pack-level hand decisions go in `tools/enrich/packs.json`. No production codes (`w14`, `hme`, `f01`) in names or tags, and no brand names. Check a change with `node tools/catalog.mjs check`.
 
 `catalog.json`, `index.json` and `registry/` are local builds and are not in Git: `node tools/catalog.mjs join` and `node tools/keywords.mjs` make them. The [visual library](https://openvfx.ai/assets/) builds its own copies from the pack files.
 

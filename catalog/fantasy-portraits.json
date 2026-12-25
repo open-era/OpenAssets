@@ -1,15 +1,38 @@
 {
   "id": "fantasy-portraits",
+  "slug": "fantasy-portraits",
+  "title": "Fantasy portraits",
   "name": "Fantasy portraits",
   "genre": "Fantasy",
-  "category": "Portraits",
+  "category": "characters",
+  "subcategory": "portraits",
   "type": "portrait",
-  "description": "Painted duelists holding golden blades for character select and dialogue.",
+  "description": "Painted duelists holding golden blades for character select and dialogue. Contains 2 PNG portraits, mostly 1024×1024.",
+  "keywords": [
+    "fantasy",
+    "avatar",
+    "dialogue",
+    "visual novel",
+    "expression",
+    "face",
+    "bust",
+    "painted",
+    "blade",
+    "golden",
+    "arena",
+    "dark",
+    "duelist",
+    "gold",
+    "hooded",
+    "knight",
+    "mask",
+    "masked"
+  ],
   "games": [
     "laser-sword-arena"
   ],
   "assets": [
-    {"id":"fantasy-portraits/hooded-knight-golden-blade","format":"png","name":"Hooded knight with golden blade","description":"A hooded armoured knight with a glowing gold visor holding a golden blade in an arena, for portraits and key art.","tags":["portrait","hooded","knight","golden blade","arena"],"bytes":1618708,"sha256":"f63139231146437ef055396bfea641ae5f6d73e9caf67023019b54c4a90fa309","width":1024,"height":1024,"alpha":false,"game":"laser-sword-arena","gameTitle":"Jesith","url":"https://openassets.antgames.ai/files/fantasy-portraits/hooded-knight-golden-blade.png","preview":"https://openassets.antgames.ai/previews/fantasy-portraits/hooded-knight-golden-blade.webp"},
-    {"id":"fantasy-portraits/masked-duelist-golden-blade","format":"png","name":"Masked duelist with golden blade","description":"A gold patterned mask over a dark high collar, with a glowing golden blade held low, for portraits and character art.","tags":["portrait","mask","gold","blade","dark"],"bytes":1646157,"sha256":"f7edfa7ca703cec0e0dd358ebfb687e764e5168f709c8789508347a8e72f76ea","width":1024,"height":1024,"alpha":false,"game":"laser-sword-arena","gameTitle":"Jesith","url":"https://openassets.antgames.ai/files/fantasy-portraits/masked-duelist-golden-blade.png","preview":"https://openassets.antgames.ai/previews/fantasy-portraits/masked-duelist-golden-blade.webp"}
+    {"id":"fantasy-portraits/hooded-knight-golden-blade","format":"png","name":"Hooded knight with golden blade","description":"A hooded armoured knight with a glowing gold visor holding a golden blade in an arena, for portraits and key art.","tags":["blade","hooded","knight","golden","painted","arena"],"style":"painted","subject":"blade","bytes":1618708,"sha256":"f63139231146437ef055396bfea641ae5f6d73e9caf67023019b54c4a90fa309","width":1024,"height":1024,"alpha":false,"game":"laser-sword-arena","gameTitle":"Jesith","url":"https://openassets.antgames.ai/files/fantasy-portraits/hooded-knight-golden-blade.png","preview":"https://openassets.antgames.ai/previews/fantasy-portraits/hooded-knight-golden-blade.webp"},
+    {"id":"fantasy-portraits/masked-duelist-golden-blade","format":"png","name":"Masked duelist with golden blade","description":"A gold patterned mask over a dark high collar, with a glowing golden blade held low, for portraits and character art.","tags":["blade","masked","duelist","golden","painted","mask","gold","dark"],"style":"painted","subject":"blade","bytes":1646157,"sha256":"f7edfa7ca703cec0e0dd358ebfb687e764e5168f709c8789508347a8e72f76ea","width":1024,"height":1024,"alpha":false,"game":"laser-sword-arena","gameTitle":"Jesith","url":"https://openassets.antgames.ai/files/fantasy-portraits/masked-duelist-golden-blade.png","preview":"https://openassets.antgames.ai/previews/fantasy-portraits/masked-duelist-golden-blade.webp"}
   ]
 }

@@ -1,16 +1,41 @@
 {
   "id": "seasonal-festival-backgrounds",
+  "slug": "seasonal-live-ops-backdrops",
+  "title": "Seasonal live-ops backdrops",
   "name": "Seasonal live-ops backdrops",
   "genre": "Casual",
-  "category": "Backgrounds",
+  "category": "backgrounds",
+  "subcategory": "city",
   "type": "background",
-  "description": "Wide festival scene backdrops for Halloween, Winter holiday markets, Lunar New Year, Sakura spring and Summer beach events.",
+  "description": "Wide festival scene backdrops for Halloween, Winter holiday markets, Lunar New Year, Sakura spring and Summer beach events. Contains 5 PNG backgrounds, mostly 2528×1696.",
+  "keywords": [
+    "seasonal",
+    "live-op",
+    "backdrop",
+    "city",
+    "town",
+    "street",
+    "historic",
+    "pirate",
+    "western",
+    "steampunk",
+    "festival",
+    "holiday",
+    "scene",
+    "season",
+    "cartoon",
+    "painted",
+    "cozy",
+    "storybook",
+    "watercolor",
+    "anime"
+  ],
   "games": [],
   "assets": [
-    {"id":"seasonal-festival-backgrounds/bg-season-s01-halloween-town","format":"png","name":"Halloween Harvest Square","description":"Wide 3:2 landscape wide seasonal festival backdrop, balanced depth and lighting: cozy autumn twilight village square glowing with carved jack-o-lantern garlands.","tags":["background","casual","seasonal","halloween","festival","holiday","scene","storybook","watercolor","cozy","painted","bg","season","s01"],"bytes":6646349,"sha256":"d82baebfda740af44347e863e60bb269cf582e27bdb37923c4a9cc98570a5cdf","width":2528,"height":1696,"alpha":false,"localPath":"generated/wave3-seasonal/backgrounds/bg-season-s01-halloween-town.png"},
-    {"id":"seasonal-festival-backgrounds/bg-season-s02-winter-market","format":"png","name":"Winter Festive Market","description":"Wide 3:2 landscape wide seasonal festival backdrop, balanced depth and lighting: magical snowy alpine town square lit by warm string lights.","tags":["background","casual","seasonal","winter","festival","holiday","scene","storybook","watercolor","cozy","painted","bg","season","s02"],"bytes":6685029,"sha256":"5a5d892135816068b36a804bd8d8d872e89e287b052631afb94e728f9ccf5765","width":2528,"height":1696,"alpha":false,"localPath":"generated/wave3-seasonal/backgrounds/bg-season-s02-winter-market.png"},
-    {"id":"seasonal-festival-backgrounds/bg-season-s03-lunar-night","format":"png","name":"Lunar New Year Street","description":"Wide 3:2 landscape wide seasonal festival backdrop.","tags":["background","casual","seasonal","lunar-new-year","festival","holiday","scene","painted","bg","season","s03","lunar","night"],"bytes":8379955,"sha256":"1359ffcf9bf9aa0fe7cfe598e242fd96f06d199f1b319c65d64bd663bdb8bb4a","width":2528,"height":1696,"alpha":false,"localPath":"generated/wave3-seasonal/backgrounds/bg-season-s03-lunar-night.png"},
-    {"id":"seasonal-festival-backgrounds/bg-season-s04-sakura-river","format":"png","name":"Sakura Spring Riverside","description":"Expressive silhouette, wide 3:2 landscape wide seasonal festival backdrop.","tags":["background","casual","seasonal","sakura","festival","holiday","scene","anime","bg","season","s04","river"],"bytes":6024434,"sha256":"9726de71947e37b98c648fba89abb73dafaa36a844266c1a142614c85a8d67b8","width":2496,"height":1664,"alpha":false,"localPath":"generated/wave3-seasonal/backgrounds/bg-season-s04-sakura-river.png"},
-    {"id":"seasonal-festival-backgrounds/bg-season-s05-summer-boardwalk","format":"png","name":"Summer Beach Boardwalk","description":"Warm top-left key light, satin matte colors, wide 3:2 landscape wide seasonal festival backdrop.","tags":["background","casual","seasonal","summer","festival","holiday","scene","cartoon","toon","cel-shaded","ink","bg","season","s05"],"bytes":5950047,"sha256":"0be627ade6e3271188767028de0e91053f811282fd92bba3695aba53002af9d9","width":2496,"height":1664,"alpha":false,"localPath":"generated/wave3-seasonal/backgrounds/bg-season-s05-summer-boardwalk.png"}
+    {"id":"seasonal-festival-backgrounds/bg-season-s01-halloween-town","format":"png","name":"Halloween Harvest Square","description":"Wide 3:2 landscape wide seasonal festival backdrop, balanced depth and lighting: cozy autumn twilight village square glowing with carved jack-o-lantern garlands.","tags":["halloween","harvest","square","cartoon","seasonal","festival","holiday","scene","storybook","watercolor","cozy","painted","season"],"style":"cartoon","bytes":6646349,"sha256":"d82baebfda740af44347e863e60bb269cf582e27bdb37923c4a9cc98570a5cdf","width":2528,"height":1696,"alpha":false,"localPath":"generated/wave3-seasonal/backgrounds/bg-season-s01-halloween-town.png"},
+    {"id":"seasonal-festival-backgrounds/bg-season-s02-winter-market","format":"png","name":"Winter Festive Market","description":"Wide 3:2 landscape wide seasonal festival backdrop, balanced depth and lighting: magical snowy alpine town square lit by warm string lights.","tags":["winter","festive","market","cartoon","seasonal","festival","holiday","scene","storybook","watercolor","cozy","painted","season"],"style":"cartoon","bytes":6685029,"sha256":"5a5d892135816068b36a804bd8d8d872e89e287b052631afb94e728f9ccf5765","width":2528,"height":1696,"alpha":false,"localPath":"generated/wave3-seasonal/backgrounds/bg-season-s02-winter-market.png"},
+    {"id":"seasonal-festival-backgrounds/bg-season-s03-lunar-night","format":"png","name":"Lunar New Year Street","description":"Wide 3:2 landscape wide seasonal festival backdrop.","tags":["lunar","new","year","street","painted","seasonal","lunar-new-year","festival","holiday","scene","season","night"],"style":"painted","bytes":8379955,"sha256":"1359ffcf9bf9aa0fe7cfe598e242fd96f06d199f1b319c65d64bd663bdb8bb4a","width":2528,"height":1696,"alpha":false,"localPath":"generated/wave3-seasonal/backgrounds/bg-season-s03-lunar-night.png"},
+    {"id":"seasonal-festival-backgrounds/bg-season-s04-sakura-river","format":"png","name":"Sakura Spring Riverside","description":"Expressive silhouette, wide 3:2 landscape wide seasonal festival backdrop.","tags":["sakura","spring","riverside","anime","seasonal","festival","holiday","scene","season","river"],"style":"anime","bytes":6024434,"sha256":"9726de71947e37b98c648fba89abb73dafaa36a844266c1a142614c85a8d67b8","width":2496,"height":1664,"alpha":false,"localPath":"generated/wave3-seasonal/backgrounds/bg-season-s04-sakura-river.png"},
+    {"id":"seasonal-festival-backgrounds/bg-season-s05-summer-boardwalk","format":"png","name":"Summer Beach Boardwalk","description":"Warm top-left key light, satin matte colors, wide 3:2 landscape wide seasonal festival backdrop.","tags":["summer","beach","boardwalk","cartoon","seasonal","festival","holiday","scene","toon","cel-shaded","ink","season"],"style":"cartoon","bytes":5950047,"sha256":"0be627ade6e3271188767028de0e91053f811282fd92bba3695aba53002af9d9","width":2496,"height":1664,"alpha":false,"localPath":"generated/wave3-seasonal/backgrounds/bg-season-s05-summer-boardwalk.png"}
   ]
 }

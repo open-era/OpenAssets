@@ -1,21 +1,46 @@
 {
   "id": "simulation-music",
+  "slug": "simulation-music",
+  "title": "Simulation music",
   "name": "Simulation music",
   "genre": "Simulation",
-  "category": "Music",
+  "category": "music",
+  "subcategory": "cozy",
   "type": "music",
-  "description": "Acoustic chamber themes for planning, construction and a successful finish.",
+  "description": "Acoustic chamber themes for planning, construction and a successful finish. Contains 8 WAV/MP3 music tracks, 34.6 to 63.5 seconds long.",
+  "keywords": [
+    "simulation",
+    "cozy",
+    "casual",
+    "calm",
+    "cheerful",
+    "relaxing",
+    "puzzle",
+    "railway",
+    "building",
+    "acoustic",
+    "instrumental",
+    "orchestra",
+    "strings",
+    "clarinet",
+    "bells",
+    "board",
+    "bridge",
+    "celebration",
+    "chamber",
+    "crossing"
+  ],
   "games": [
     "bridge-stress-test"
   ],
   "assets": [
-    {"id":"simulation-music/drafting-table-clarinet","format":"wav","name":"Drafting table clarinet","description":"A slow, calm chamber tune with a warm solo clarinet, pizzicato strings and celesta, for building scenes.","tags":["music","calm","clarinet","chamber","strings","building"],"bytes":12127662,"sha256":"5b566f0e7af12aa10455e6a72f6ffff40ce8becc211e77db713d5c1bec0a2f9c","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":63.164,"url":"https://openassets.antgames.ai/files/simulation-music/drafting-table-clarinet.wav"},
-    {"id":"simulation-music/drawing-board","format":"mp3","name":"Drawing board","description":"Measured chamber music for a quiet building or planning sequence.","tags":["music","instrumental","acoustic","orchestra","building","railway"],"bytes":761804,"sha256":"c379e70b543c745b7d7bd73508a19172e5844280fdadb8028621ddf2e0ccad97","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":63.46,"bpm":76,"key":"D major","loop":true,"url":"https://openassets.antgames.ai/files/simulation-music/drawing-board.mp3"},
-    {"id":"simulation-music/grand-railway-finale","format":"wav","name":"Grand railway finale","description":"A grand, warm orchestral finale with bell tones and an arrival fanfare, for a finished railway.","tags":["music","finale","orchestral","railway","celebration","bells"],"bytes":11520078,"sha256":"d897f925dd877d2af3470c41b0417fdd02b5d7552401d103d06bf6e5b65a0d4b","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":60,"url":"https://openassets.antgames.ai/files/simulation-music/grand-railway-finale.wav"},
-    {"id":"simulation-music/miniature-railway","format":"mp3","name":"Miniature railway","description":"A gentle waltz with clarinet, pizzicato strings and brushed percussion.","tags":["music","instrumental","acoustic","orchestra","building","railway"],"bytes":415052,"sha256":"c024b302bd94845678eb44cce0e9a5427caf84e1eb40beb2427f03ee77e714d9","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":34.56,"bpm":126,"key":"D major","loop":true,"url":"https://openassets.antgames.ai/files/simulation-music/miniature-railway.mp3"},
-    {"id":"simulation-music/model-railway-waltz","format":"wav","name":"Model railway waltz","description":"A gentle waltz in three with a warm clarinet tune over plucked pizzicato strings and celesta sparkle.","tags":["music","waltz","clarinet","gentle","strings","nostalgic"],"bytes":8640078,"sha256":"bde6342d44e21b91be3f40ed392f70802c790ba8fa9195ff77658965bdf55475","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":45,"url":"https://openassets.antgames.ai/files/simulation-music/model-railway-waltz.wav"},
-    {"id":"simulation-music/over-the-viaduct","format":"mp3","name":"Over the viaduct","description":"A brisk railway theme for movement and puzzle sequences.","tags":["music","instrumental","acoustic","orchestra","building","railway"],"bytes":723500,"sha256":"9c7181a964bbd09209f62ede33d3d8ea8e22eb07619710e372758f7b22924d4f","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":60.26,"bpm":96,"key":"D major","loop":true,"url":"https://openassets.antgames.ai/files/simulation-music/over-the-viaduct.mp3"},
-    {"id":"simulation-music/quiet-strain-dread","format":"wav","name":"Quiet strain dread","description":"A hushed, suspenseful piece of tremolo strings over a low drone and a sparse pizzicato pulse, for a bridge under strain.","tags":["music","suspense","strings","drone","tension","bridge"],"bytes":10176078,"sha256":"de08cc86f708e8106b841f5e01b087d09105dbc60a85c6d47cd4208f8b8e3828","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":53,"url":"https://openassets.antgames.ai/files/simulation-music/quiet-strain-dread.wav"},
-    {"id":"simulation-music/the-last-crossing","format":"mp3","name":"The last crossing","description":"A warm orchestral finish for a successful construction project.","tags":["music","instrumental","acoustic","orchestra","building","railway"],"bytes":598796,"sha256":"ba9c0cfa3af1434942b3e54f39a76c09630418d5dda7c2767840d87b5534ffd3","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":49.87,"bpm":116,"key":"D major","loop":true,"url":"https://openassets.antgames.ai/files/simulation-music/the-last-crossing.mp3"}
+    {"id":"simulation-music/drafting-table-clarinet","format":"wav","name":"Drafting table clarinet","description":"A slow, calm chamber tune with a warm solo clarinet, pizzicato strings and celesta, for building scenes.","tags":["drafting","table","clarinet","calm","chamber","strings","building"],"bytes":12127662,"sha256":"5b566f0e7af12aa10455e6a72f6ffff40ce8becc211e77db713d5c1bec0a2f9c","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":63.164,"url":"https://openassets.antgames.ai/files/simulation-music/drafting-table-clarinet.wav"},
+    {"id":"simulation-music/drawing-board","format":"mp3","name":"Drawing board","description":"Measured chamber music for a quiet building or planning sequence.","tags":["drawing","board","instrumental","acoustic","orchestra","building","railway"],"bytes":761804,"sha256":"c379e70b543c745b7d7bd73508a19172e5844280fdadb8028621ddf2e0ccad97","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":63.46,"bpm":76,"key":"D major","loop":true,"url":"https://openassets.antgames.ai/files/simulation-music/drawing-board.mp3"},
+    {"id":"simulation-music/grand-railway-finale","format":"wav","name":"Grand railway finale","description":"A grand, warm orchestral finale with bell tones and an arrival fanfare, for a finished railway.","tags":["grand","railway","finale","orchestral","celebration","bells"],"bytes":11520078,"sha256":"d897f925dd877d2af3470c41b0417fdd02b5d7552401d103d06bf6e5b65a0d4b","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":60,"url":"https://openassets.antgames.ai/files/simulation-music/grand-railway-finale.wav"},
+    {"id":"simulation-music/miniature-railway","format":"mp3","name":"Miniature railway","description":"A gentle waltz with clarinet, pizzicato strings and brushed percussion.","tags":["miniature","railway","instrumental","acoustic","orchestra","building"],"bytes":415052,"sha256":"c024b302bd94845678eb44cce0e9a5427caf84e1eb40beb2427f03ee77e714d9","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":34.56,"bpm":126,"key":"D major","loop":true,"url":"https://openassets.antgames.ai/files/simulation-music/miniature-railway.mp3"},
+    {"id":"simulation-music/model-railway-waltz","format":"wav","name":"Model railway waltz","description":"A gentle waltz in three with a warm clarinet tune over plucked pizzicato strings and celesta sparkle.","tags":["railway","waltz","clarinet","gentle","strings","nostalgic"],"bytes":8640078,"sha256":"bde6342d44e21b91be3f40ed392f70802c790ba8fa9195ff77658965bdf55475","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":45,"url":"https://openassets.antgames.ai/files/simulation-music/model-railway-waltz.wav"},
+    {"id":"simulation-music/over-the-viaduct","format":"mp3","name":"Over the viaduct","description":"A brisk railway theme for movement and puzzle sequences.","tags":["over","viaduct","instrumental","acoustic","orchestra","building","railway"],"bytes":723500,"sha256":"9c7181a964bbd09209f62ede33d3d8ea8e22eb07619710e372758f7b22924d4f","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":60.26,"bpm":96,"key":"D major","loop":true,"url":"https://openassets.antgames.ai/files/simulation-music/over-the-viaduct.mp3"},
+    {"id":"simulation-music/quiet-strain-dread","format":"wav","name":"Quiet strain dread","description":"A hushed, suspenseful piece of tremolo strings over a low drone and a sparse pizzicato pulse, for a bridge under strain.","tags":["quiet","strain","dread","suspense","strings","drone","tension","bridge"],"bytes":10176078,"sha256":"de08cc86f708e8106b841f5e01b087d09105dbc60a85c6d47cd4208f8b8e3828","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":53,"url":"https://openassets.antgames.ai/files/simulation-music/quiet-strain-dread.wav"},
+    {"id":"simulation-music/the-last-crossing","format":"mp3","name":"The last crossing","description":"A warm orchestral finish for a successful construction project.","tags":["last","crossing","instrumental","acoustic","orchestra","building","railway"],"bytes":598796,"sha256":"ba9c0cfa3af1434942b3e54f39a76c09630418d5dda7c2767840d87b5534ffd3","game":"bridge-stress-test","gameTitle":"Bridge Stress Test","sampleRate":48000,"channels":2,"seconds":49.87,"bpm":116,"key":"D major","loop":true,"url":"https://openassets.antgames.ai/files/simulation-music/the-last-crossing.mp3"}
   ]
 }
