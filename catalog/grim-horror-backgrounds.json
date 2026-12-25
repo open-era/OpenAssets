@@ -1,15 +1,38 @@
 {
   "id": "grim-horror-backgrounds",
+  "slug": "grim-horror-backgrounds",
+  "title": "Grim horror backgrounds",
   "name": "Grim horror backgrounds",
   "genre": "Horror",
-  "category": "Backgrounds",
+  "category": "backgrounds",
+  "subcategory": "parallax",
   "type": "background",
-  "description": "Gothic moonlit sky and weathered cathedral, graveyard and deadwood parallax layers for dark survival scenes.",
+  "description": "Gothic moonlit sky and weathered cathedral, graveyard and deadwood parallax layers for dark survival scenes. Contains 4 PNG backgrounds, mostly 1536×1024, in 1 set of frames, views or maps.",
+  "keywords": [
+    "grim",
+    "horror",
+    "parallax",
+    "layers",
+    "side-scroller",
+    "platformer",
+    "tileable",
+    "scrolling",
+    "crypt",
+    "dark-fantasy",
+    "gothic",
+    "layer",
+    "cathedral",
+    "dead",
+    "fence",
+    "iron",
+    "moon",
+    "oaks"
+  ],
   "games": [],
   "assets": [
-    {"id":"grim-horror-backgrounds/plx-crypt-l0-moon","format":"png","name":"Crypt L0 moon","description":"Aged rust, tarnished iron and soot tones, wide 2D dark gothic night sky backdrop plate.","tags":["background","horror","grim","gothic","parallax","dark-fantasy","crypt","moon"],"bytes":2079192,"sha256":"1539a81fdc734f0f0b4475c643c00f977e33c3f4a84cbbf777f112ae5b6dea89","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-horror-grim-survival/backgrounds/plx-crypt-L0-moon.png"},
-    {"id":"grim-horror-backgrounds/plx-crypt-l1-cathedral","format":"png","name":"Crypt L1 cathedral","description":"Aged rust, tarnished iron and soot tones, isolated 2D side-scrolling far gothic ruin parallax layer.","tags":["background","horror","grim","gothic","parallax","transparent","dark-fantasy","crypt","cathedral"],"bytes":1630390,"sha256":"3b10a8a9ad42566ab6dda215b36dd6cceec1141b32e0eefd791277ad67c414a8","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-horror-grim-survival/backgrounds/plx-crypt-L1-cathedral.png"},
-    {"id":"grim-horror-backgrounds/plx-crypt-l2-iron-fence","format":"png","name":"Crypt L2 iron fence","description":"Aged rust, tarnished iron and soot tones, isolated 2D side-scrolling midground graveyard parallax layer, row of crooked weathered slate tombstones.","tags":["background","horror","grim","gothic","parallax","transparent","dark-fantasy","crypt","iron","fence"],"bytes":1309427,"sha256":"425ddd7d097b5acf68689dfde077ca20935ce58d1cdb4942293ffd3ac1efa16c","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-horror-grim-survival/backgrounds/plx-crypt-L2-iron-fence.png"},
-    {"id":"grim-horror-backgrounds/plx-crypt-l3-dead-oaks","format":"png","name":"Crypt L3 dead oaks","description":"Aged rust, tarnished iron and soot tones, isolated 2D side-scrolling near foreground dead woodland parallax layer, gnarled leafless black oak trunks.","tags":["background","horror","grim","gothic","parallax","transparent","dark-fantasy","crypt","dead","oaks"],"bytes":1570657,"sha256":"3f136ae458837069bd717a20dd4ffd04438a0165b162f912ae907cdf4e4fb63b","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-horror-grim-survival/backgrounds/plx-crypt-L3-dead-oaks.png"}
+    {"id":"grim-horror-backgrounds/plx-crypt-l0-moon","format":"png","name":"Crypt, layer 0 moon","description":"Crypt, layer 0 moon: wide 2D dark gothic night sky backdrop plate, huge pale bruised-silver full moon veiled by drifting slate-gray storm clouds in an eerie overcast midnight sky.","tags":["crypt","layer","moon","grim","gothic","dark-fantasy"],"group":"crypt","groupName":"Crypt","part":"layer 0 moon","order":0,"bytes":2079192,"sha256":"1539a81fdc734f0f0b4475c643c00f977e33c3f4a84cbbf777f112ae5b6dea89","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-horror-grim-survival/backgrounds/plx-crypt-L0-moon.png"},
+    {"id":"grim-horror-backgrounds/plx-crypt-l1-cathedral","format":"png","name":"Crypt, layer 1 cathedral","description":"Crypt, layer 1 cathedral: 2D side-scrolling far gothic ruin parallax layer, flat bottom grounding edge, empty upper sky area.","tags":["crypt","layer","cathedral","grim","gothic","dark-fantasy"],"group":"crypt","groupName":"Crypt","part":"layer 1 cathedral","order":1,"bytes":1630390,"sha256":"3b10a8a9ad42566ab6dda215b36dd6cceec1141b32e0eefd791277ad67c414a8","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-horror-grim-survival/backgrounds/plx-crypt-L1-cathedral.png"},
+    {"id":"grim-horror-backgrounds/plx-crypt-l2-iron-fence","format":"png","name":"Crypt, layer 2 iron fence","description":"Crypt, layer 2 iron fence: 2D side-scrolling midground graveyard parallax layer, row of crooked weathered slate tombstones, stone mausoleum roofs and rusted wrought-iron spear fencing across the bottom, flat bottom grounding edge, empty upper sky area.","tags":["crypt","layer","iron","fence","grim","gothic","dark-fantasy"],"group":"crypt","groupName":"Crypt","part":"layer 2 iron fence","order":2,"bytes":1309427,"sha256":"425ddd7d097b5acf68689dfde077ca20935ce58d1cdb4942293ffd3ac1efa16c","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-horror-grim-survival/backgrounds/plx-crypt-L2-iron-fence.png"},
+    {"id":"grim-horror-backgrounds/plx-crypt-l3-dead-oaks","format":"png","name":"Crypt, layer 3 dead oaks","description":"Crypt, layer 3 dead oaks: 2D side-scrolling near foreground dead woodland parallax layer, gnarled leafless black oak trunks, twisted skeletal branches and tangled dry briars rising from the lower edge, flat bottom grounding edge, empty upper sky area.","tags":["crypt","layer","dead","oaks","grim","gothic","dark-fantasy"],"group":"crypt","groupName":"Crypt","part":"layer 3 dead oaks","order":3,"bytes":1570657,"sha256":"3f136ae458837069bd717a20dd4ffd04438a0165b162f912ae907cdf4e4fb63b","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-horror-grim-survival/backgrounds/plx-crypt-L3-dead-oaks.png"}
   ]
 }

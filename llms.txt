@@ -16,6 +16,7 @@ git clone https://github.com/open-era/OpenAssets.git
 cd OpenAssets
 node tools/assets.mjs find "fox 3d model" --json
 node tools/assets.mjs search fox --genre casual --type model --limit 3 --json
+node tools/assets.mjs find "skeleton" --category characters --subcategory monsters --style pixel --json
 node tools/assets.mjs show casual-models/fox --json
 node tools/assets.mjs fetch casual-models/fox --out my-game/assets
 
@@ -25,4 +26,5 @@ Visual effects: https://github.com/open-era/OpenVFX
 
 ## Packs
 
-List every pack with node tools/assets.mjs packs, or read https://openvfx.ai/assets/index.json. In the repository each pack is one file: catalog/<pack>.json.
+List every pack with node tools/assets.mjs packs [--category props], or read https://openvfx.ai/assets/index.json. Packs sit in 12 categories with subcategories (characters, props, buildings, backgrounds, textures, vehicles, effects, ui, icons, models, music, sounds), listed in catalog/_taxonomy.json. Assets that are frames, maps or views of one set share a group and have a part and order.
+To add a pack: write catalog/<pack>.json, run node tools/enrich.mjs <pack> to fill names, tags, keywords and the category, fix anything the rules got wrong, then node tools/catalog.mjs check. In the repository each pack is one file: catalog/<pack>.json.

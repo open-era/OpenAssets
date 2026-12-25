@@ -1,18 +1,43 @@
 {
   "id": "adventure-textures",
+  "slug": "adventure-textures",
+  "title": "Adventure textures",
   "name": "Adventure textures",
   "genre": "Adventure",
-  "category": "Textures",
+  "category": "textures",
+  "subcategory": "pbr",
   "type": "texture",
-  "description": "Square tiling ground textures for forest canopy, frozen stone, red earth, heather moor and snowy rock.",
+  "description": "Square tiling ground textures for forest canopy, frozen stone, red earth, heather moor and snowy rock. Contains 5 PNG textures, mostly 1536×1024.",
+  "keywords": [
+    "adventure",
+    "pbr",
+    "material",
+    "albedo",
+    "normal map",
+    "roughness",
+    "seamless",
+    "top-down",
+    "ground",
+    "blue",
+    "canopy",
+    "dense",
+    "desert",
+    "earth",
+    "forest",
+    "frost",
+    "frosted",
+    "green",
+    "heather",
+    "moor"
+  ],
   "games": [
     "lantern-miles"
   ],
   "assets": [
-    {"id":"adventure-textures/dense-pine-canopy","format":"png","name":"Dense pine canopy","description":"A top-down dark green canopy of conifer tops with mottled moss, usable as a seamless forest ground texture.","tags":["texture","forest","canopy","top-down","green","pine"],"bytes":2789871,"sha256":"42cc49276e27b8e325c5ae0297b8a94b47110ddde42200293b7ac1e6551147f5","width":1536,"height":1024,"alpha":false,"game":"lantern-miles","gameTitle":"Lantern Miles","url":"https://openassets.antgames.ai/files/adventure-textures/dense-pine-canopy.png","preview":"https://openassets.antgames.ai/previews/adventure-textures/dense-pine-canopy.webp"},
-    {"id":"adventure-textures/frosted-blue-stone","format":"png","name":"Frosted blue stone","description":"A cool blue-grey rock surface with pale frost veins, usable as a seamless stone ground texture for top-down maps.","tags":["texture","stone","frost","blue","ground","top-down"],"bytes":2739554,"sha256":"3f21f65e1a102d3ab8869bf47e12aef1f89b34b67c9325e0437b1d98916a9a8e","width":1536,"height":1024,"alpha":false,"game":"lantern-miles","gameTitle":"Lantern Miles","url":"https://openassets.antgames.ai/files/adventure-textures/frosted-blue-stone.png","preview":"https://openassets.antgames.ai/previews/adventure-textures/frosted-blue-stone.webp"},
-    {"id":"adventure-textures/purple-heather-moor","format":"png","name":"Purple heather moor","description":"A mottled top-down heather ground in purple and dark green with soft mist, usable as a seamless moor texture.","tags":["texture","heather","moor","purple","ground","top-down"],"bytes":2714714,"sha256":"5afb37075ee1a4a6c0b28077ac564e2cc7f7e8df80185de44d780c6f60579e4b","width":1536,"height":1024,"alpha":false,"game":"lantern-miles","gameTitle":"Lantern Miles","url":"https://openassets.antgames.ai/files/adventure-textures/purple-heather-moor.png","preview":"https://openassets.antgames.ai/previews/adventure-textures/purple-heather-moor.webp"},
-    {"id":"adventure-textures/rust-red-earth","format":"png","name":"Rust red earth","description":"A rough orange-brown earth surface with dark pits and ridges, usable as a seamless ground texture.","tags":["texture","earth","rust","ground","rough","desert"],"bytes":2612052,"sha256":"786c04d468c25e9affa8393280c0f277f906087fdcd7eeea7d652e5474419215","width":1536,"height":1024,"alpha":false,"game":"lantern-miles","gameTitle":"Lantern Miles","url":"https://openassets.antgames.ai/files/adventure-textures/rust-red-earth.png","preview":"https://openassets.antgames.ai/previews/adventure-textures/rust-red-earth.webp"},
-    {"id":"adventure-textures/snowy-ridge-rock","format":"png","name":"Snowy ridge rock","description":"A top-down view of pale snow over grey rocky ridges, usable as a seamless winter mountain ground texture.","tags":["texture","snow","ridge","rock","winter","top-down"],"bytes":2533319,"sha256":"17600800141920c7a32a1829abdc7f5ea2ae498cdc6d57eaa7e749c71f52adef","width":1536,"height":1024,"alpha":false,"game":"lantern-miles","gameTitle":"Lantern Miles","url":"https://openassets.antgames.ai/files/adventure-textures/snowy-ridge-rock.png","preview":"https://openassets.antgames.ai/previews/adventure-textures/snowy-ridge-rock.webp"}
+    {"id":"adventure-textures/dense-pine-canopy","format":"png","name":"Dense pine canopy","description":"A top-down dark green canopy of conifer tops with mottled moss, usable as a seamless forest ground texture.","tags":["dense","pine","canopy","forest","top-down","green"],"bytes":2789871,"sha256":"42cc49276e27b8e325c5ae0297b8a94b47110ddde42200293b7ac1e6551147f5","width":1536,"height":1024,"alpha":false,"game":"lantern-miles","gameTitle":"Lantern Miles","url":"https://openassets.antgames.ai/files/adventure-textures/dense-pine-canopy.png","preview":"https://openassets.antgames.ai/previews/adventure-textures/dense-pine-canopy.webp"},
+    {"id":"adventure-textures/frosted-blue-stone","format":"png","name":"Frosted blue stone","description":"A cool blue-grey rock surface with pale frost veins, usable as a seamless stone ground texture for top-down maps.","tags":["frosted","blue","stone","frost","ground","top-down"],"bytes":2739554,"sha256":"3f21f65e1a102d3ab8869bf47e12aef1f89b34b67c9325e0437b1d98916a9a8e","width":1536,"height":1024,"alpha":false,"game":"lantern-miles","gameTitle":"Lantern Miles","url":"https://openassets.antgames.ai/files/adventure-textures/frosted-blue-stone.png","preview":"https://openassets.antgames.ai/previews/adventure-textures/frosted-blue-stone.webp"},
+    {"id":"adventure-textures/purple-heather-moor","format":"png","name":"Purple heather moor","description":"A mottled top-down heather ground in purple and dark green with soft mist, usable as a seamless moor texture.","tags":["purple","heather","moor","ground","top-down"],"bytes":2714714,"sha256":"5afb37075ee1a4a6c0b28077ac564e2cc7f7e8df80185de44d780c6f60579e4b","width":1536,"height":1024,"alpha":false,"game":"lantern-miles","gameTitle":"Lantern Miles","url":"https://openassets.antgames.ai/files/adventure-textures/purple-heather-moor.png","preview":"https://openassets.antgames.ai/previews/adventure-textures/purple-heather-moor.webp"},
+    {"id":"adventure-textures/rust-red-earth","format":"png","name":"Rust red earth","description":"A rough orange-brown earth surface with dark pits and ridges, usable as a seamless ground texture.","tags":["rust","red","earth","ground","rough","desert"],"bytes":2612052,"sha256":"786c04d468c25e9affa8393280c0f277f906087fdcd7eeea7d652e5474419215","width":1536,"height":1024,"alpha":false,"game":"lantern-miles","gameTitle":"Lantern Miles","url":"https://openassets.antgames.ai/files/adventure-textures/rust-red-earth.png","preview":"https://openassets.antgames.ai/previews/adventure-textures/rust-red-earth.webp"},
+    {"id":"adventure-textures/snowy-ridge-rock","format":"png","name":"Snowy ridge rock","description":"A top-down view of pale snow over grey rocky ridges, usable as a seamless winter mountain ground texture.","tags":["snowy","ridge","rock","snow","winter","top-down"],"bytes":2533319,"sha256":"17600800141920c7a32a1829abdc7f5ea2ae498cdc6d57eaa7e749c71f52adef","width":1536,"height":1024,"alpha":false,"game":"lantern-miles","gameTitle":"Lantern Miles","url":"https://openassets.antgames.ai/files/adventure-textures/snowy-ridge-rock.png","preview":"https://openassets.antgames.ai/previews/adventure-textures/snowy-ridge-rock.webp"}
   ]
 }

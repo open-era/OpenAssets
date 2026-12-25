@@ -1,0 +1,140 @@
+{
+  "about": "Where a pack lives in catalog/_taxonomy.json. The first rule whose type matches and whose pattern matches the pack id, name and description wins; then the first matching subcategory rule of that category. packs.json overrides any pack by hand.",
+  "categories": [
+    { "type": "model", "category": "models" },
+    { "type": "music", "category": "music" },
+    { "type": "sound", "category": "sounds" },
+    { "type": "portrait", "category": "characters", "subcategory": "portraits" },
+    { "type": "background", "category": "backgrounds" },
+    { "type": "texture", "category": "textures" },
+    { "type": "ui", "match": "mahjong|domino|playing-card|poker", "category": "props", "subcategory": "tabletop" },
+    { "type": "ui", "category": "ui" },
+    { "type": "icon", "category": "icons" },
+    { "type": "sprite", "match": "\\bvfx\\b|flipbook|explosion|slash|smear|hit-?spark|\\bauras?\\b|shockwave|\\bbeams?\\b|\\blasers?\\b|magic-circle|\\bportals?\\b|\\brifts?\\b|telegraph|weather|godray|particles|action-burst|lighting-overlays", "category": "effects" },
+    { "type": "sprite", "match": "paperdoll|paper-doll|rig-parts|rig-ready|rigged|cosmetic|weakpoints", "category": "characters", "subcategory": "parts" },
+    { "type": "sprite", "match": "vehicle|ships?\\b|naval|submarine|airships?|aircraft|starship|starfighter|shmup|kart|carriage|wagon|siege-engine|mecha|\\bmechs?\\b|drones|walkers|exosuit|power-armou?r|warships|galleon", "category": "vehicles" },
+    { "type": "sprite", "match": "\\banim|\\bhero|enem(y|ies)|boss|monster|creature|bestiary|\\bnpcs?\\b|villager|citizen|mounts?\\b|companion|\\bpets?\\b|familiar|fighter|fighting|brawler|martial|trooper|operative|cultist|undead|aliens|mythic|yokai|folklore|8dir|4dir|top-?down|dinosaur|megafauna|livestock|wildlife|prehistoric|species|insect|\\bmobs?\\b|athlete|military-forces|warfare|soldier|cast\\b", "category": "characters" },
+    { "type": "sprite", "match": "building|architecture|castle|\\biso\\b|isometric|modular|destructible|cliff|ledge|platformer-|walls|gates|bridges|barricade|fortification|\\bhex\\b|cottages|city-blocks|station-modules|upgrade-tiers|\\brts\\b", "category": "buildings" },
+    { "type": "sprite", "category": "props" }
+  ],
+  "subcategories": {
+    "models": [
+      { "match": "heroes|creature|monster|robot|\\bmechs\\b|animal|mount", "subcategory": "characters" },
+      { "match": "vehicle|spaceship|fleet|\\bcars?\\b|truck|aircraft|air-space|land-sea|space-mechs", "subcategory": "vehicles" },
+      { "match": "\\btrees?\\b|rocks|biome|foliage|crystal|landmark|fungi", "subcategory": "nature" },
+      { "match": "arch|ruin|village|corridor|building|castle|shrine|temple|siege|street|road|city|greek|egypt|arctic|nordic|graveyard|desert|farm", "subcategory": "buildings" },
+      { "subcategory": "props" }
+    ],
+    "music": [
+      { "match": "fanfare|jingle|stinger", "subcategory": "jingles" },
+      { "match": "chiptune|retro", "subcategory": "retro" },
+      { "match": "horror|stealth|dark-dungeon|roguelike", "subcategory": "dark" },
+      { "match": "boss|battle|combat|action", "subcategory": "battle" },
+      { "match": "sci-?fi|cyber|synth|electro|space", "subcategory": "electronic" },
+      { "match": "east-asian|frontier|pirate|western|historical|anime|strategy|tactical", "subcategory": "world" },
+      { "match": "cozy|casual|lofi|menu|seasonal|tavern|racing|sports|arcade", "subcategory": "cozy" },
+      { "subcategory": "exploration" }
+    ],
+    "sounds": [
+      { "match": "ambien|ambience|loops|weather|nature|wildlife|crowd|biome", "subcategory": "ambience" },
+      { "match": "horror|stinger|suspense", "subcategory": "horror" },
+      { "match": "creature|monster|droid", "subcategory": "creatures" },
+      { "match": "ui|loot|pickup|arcade|chiptune|retro|cartoon|casual|progression|musical", "subcategory": "ui" },
+      { "match": "magic|arcane|spell|alchemy|portal|sci-?fi|tech|telemetry", "subcategory": "magic" },
+      { "match": "combat|weapon|explosion|melee|impact|ballistic|siege|boss", "subcategory": "combat" },
+      { "subcategory": "foley" }
+    ],
+    "backgrounds": [
+      { "match": "skybox|hdri|\\b360\\b|panorama", "subcategory": "skyboxes" },
+      { "match": "parallax", "subcategory": "parallax" },
+      { "match": "anime|\\bvn\\b|visual-novel", "subcategory": "anime" },
+      { "match": "arena|battle|title|stadium|battlemap|overworld|tabletop", "subcategory": "arenas" },
+      { "match": "horror|crypt|dark|postapoc|wasteland|grim|liminal", "subcategory": "dark" },
+      { "match": "fantasy-kingdoms|surreal", "subcategory": "fantasy" },
+      { "match": "interior|tavern|\\brooms?\\b", "subcategory": "interiors" },
+      { "match": "sci-?fi|space|cosmos|cyber|neon|alien|orbital", "subcategory": "scifi" },
+      { "match": "urban|city|pirate|wildwest|wild-west|steampunk|east-asian|ancient|racing|niche|seasonal|frontier", "subcategory": "city" },
+      { "match": "natur|biome|underwater|volcanic|forest|desert|adventure|casual|simulation", "subcategory": "nature" },
+      { "subcategory": "fantasy" }
+    ],
+    "textures": [
+      { "match": "decal|poster|billboard|sign|stencil|road|footprint|graffiti|cartograph|weathering", "subcategory": "decals" },
+      { "match": "foliage", "subcategory": "foliage" },
+      { "match": "shader|greybox|utility|crt|holofoil|halftone|trim|masks", "subcategory": "utility" },
+      { "match": "^tileset|autotile|2d-.*tiles?\\b|tileset", "subcategory": "tiles" },
+      { "match": "stylized|sculta|\\buv\\b", "subcategory": "stylized" },
+      { "match": "stone|brick|marble|cobble|plaster|ceramic|mosaic|porcelain|runestone|roof|paving|arch-textures", "subcategory": "stone" },
+      { "match": "metal|rust|sci-?fi|hull|cyber|carbon|camo|gold-trim|stained-glass", "subcategory": "metal" },
+      { "match": "wood|fabric|leather|bamboo|carpet", "subcategory": "wood" },
+      { "match": "terrain|sand|\\bice\\b|snow|mud|magma|volcanic|bark|alien|asphalt|nature|biome|geology", "subcategory": "terrain" },
+      { "subcategory": "pbr" }
+    ],
+    "ui": [
+      { "match": "card|tcg|ccg|tarot|deckbuilder", "subcategory": "cards" },
+      { "match": "dialogue|speech|bubble|\\bvn\\b|emote|narrative|lore-books|comic", "subcategory": "dialogue" },
+      { "match": "controller|keyboard|touch|gamepad|joystick", "subcategory": "input" },
+      { "match": "cursor|reticle|crosshair|marker|\\bpins?\\b|ping|radar|optics", "subcategory": "cursors" },
+      { "match": "emblem|crest|badge|rank|sigil|guild|banner", "subcategory": "emblems" },
+      { "match": "hud|bars?\\b|gauge|cooldown|speedometer|vitals|cockpit|minimap|radial|weather|orbs|rhythm|gacha|idle|hacking|blueprint|wrist", "subcategory": "hud" },
+      { "subcategory": "kits" }
+    ],
+    "icons": [
+      { "match": "^(style|world)-", "subcategory": "objects" },
+      { "match": "skill|spell|abilit|talent|perk|psionic|\\bmmo\\b|vfx-skill", "subcategory": "skills" },
+      { "match": "status|buff|vital|weather|hazard|accessibility|minimap|tactical-hud|condition|glyph", "subcategory": "status" },
+      { "match": "achievement|troph|rank|medal|heraldry|emblem|crest|faction|guild|badge|synergy|banner|marker", "subcategory": "achievements" },
+      { "match": "weapon|arsenal|armou?r|gear-|equipment|swords|bows|shields|helms|jewelry|rings|cyberware|cybernetics|arms", "subcategory": "weapons" },
+      { "match": "craft|ores?\\b|herb|food|cooking|bakery|cafe|culinary|farm|harvest|material|pelts|economy|survival|gourmet", "subcategory": "crafting" },
+      { "match": "potion|loot|relic|scroll|grimoire|\\bkeys?\\b|gem|currency|chest|gacha|mana|curse|boon|consumable|alchemy|tome|idle|prestige|pixel-rpg|toon-adventure|tabletop", "subcategory": "items" },
+      { "subcategory": "objects" }
+    ],
+    "effects": [
+      { "match": "telegraph|circle|portal|rift|rune|aura", "subcategory": "auras" },
+      { "match": "weather|smoke|steam|dust|water|godray|particles|lighting-overlays", "subcategory": "weather" },
+      { "match": "slash|hit|impact|smear|spark|comic|fighting", "subcategory": "impacts" },
+      { "match": "lightning|plasma|cyber|sci-?fi|beam|laser|shield|barrier|energy|tesla|cosmic", "subcategory": "energy" },
+      { "match": "fire|explosion|ember|magma|boom", "subcategory": "fire" },
+      { "match": "projectile|bullet", "subcategory": "projectiles" },
+      { "subcategory": "magic" }
+    ],
+    "characters": [
+      { "match": "8dir|4dir|top-?down|8-direction|4-direction", "subcategory": "topdown" },
+      { "match": "fight|brawler|martial|boxing", "subcategory": "fighters" },
+      { "match": "boss", "subcategory": "bosses" },
+      { "match": "mount|companion|familiar|steed", "subcategory": "mounts" },
+      { "match": "animal|wildlife|livestock|\\bpets?\\b|fish|dinosaur|megafauna|prehistoric|insect|species|ranch", "subcategory": "animals" },
+      { "match": "\\bnpcs?\\b|villager|citizen|townsfolk|staff|athlete", "subcategory": "npcs" },
+      { "match": "\\bhero|class|trooper|operative|adventurer|mercs|soldier|forces|warfare|cast\\b|military", "subcategory": "heroes" },
+      { "subcategory": "monsters" }
+    ],
+    "vehicles": [
+      { "match": "\\bmechs?\\b|mecha|drone|robot|walker|exosuit|power-armou?r|turret", "subcategory": "mechs" },
+      { "match": "airship|\\bsky|starship|starfighter|\\bair\\b|zeppelin|aircraft|shmup", "subcategory": "air" },
+      { "match": "ships?\\b|naval|submarine|boat|galleon|fleet|warship", "subcategory": "sea" },
+      { "match": "land|tank|kart|racing|\\bcars?\\b", "subcategory": "ground" },
+      { "match": "carriage|wagon|chariot|siege", "subcategory": "fantasy" },
+      { "subcategory": "ground" }
+    ],
+    "buildings": [
+      { "match": "destructible|damage", "subcategory": "destructible" },
+      { "match": "\\biso\\b|isometric|\\brts\\b", "subcategory": "isometric" },
+      { "match": "cliff|ledge|platform|gates|doors|walls|bridges|\\bhex\\b|barricade|fortif|locks", "subcategory": "level" },
+      { "match": "sci-?fi|cyber|city|modern|colony|station", "subcategory": "modern" },
+      { "subcategory": "fantasy" }
+    ],
+    "props": [
+      { "match": "chess|mahjong|domino|tarot|card|dice|board|puzzle|match-?3|casino|poker|solitaire|billiards|parlor|tcg|deckbuilder|word-tiles|ttrpg|tabletop", "subcategory": "tabletop" },
+      { "match": "seasonal|festival|holiday", "subcategory": "seasonal" },
+      { "match": "farm|crop|cooking|kitchen|bakery|\\bfood\\b|garden|harvest|orchard|ranch|restaurant|\\bcafe\\b", "subcategory": "farming" },
+      { "match": "sports|music|instrument|minigame|arcade|fishing|aquarium|stadium|\\bdj\\b|skate|boxing|rhythm|hypercasual", "subcategory": "hobby" },
+      { "match": "\\bworld-|style-|genre|showcase|historical|niche|wasteland|pirate|steampunk|venue", "subcategory": "themed" },
+      { "match": "biome|foliage|flora|\\btrees?\\b|plant|nature|crystal|forest|meadow|desert|arctic|underwater|botanical", "subcategory": "nature" },
+      { "match": "dungeon|trap|hazard|shrine|souls|roguelike|metroidvania|doors|survival", "subcategory": "dungeon" },
+      { "match": "factory|sci-?fi|\\blab\\b|console|industrial|tech|tower-defense|turret|idle|generator|cyber|science|contraption|microbio|nanobot", "subcategory": "machines" },
+      { "match": "furniture|interior|tavern|home|hotel|school|office|\\brooms?\\b|lighting|containers|market|signage|tycoon|heraldry|banners", "subcategory": "furniture" },
+      { "match": "loot|chest|treasure|pickup|projectile|currency|relic|interactive", "subcategory": "loot" },
+      { "match": "weapon|equipment|arsenal|tactical", "subcategory": "weapons" },
+      { "subcategory": "themed" }
+    ]
+  }
+}

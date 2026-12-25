@@ -1,17 +1,42 @@
 {
   "id": "fantasy-models",
+  "slug": "fantasy-3d-models",
+  "title": "Fantasy 3D models",
   "name": "Fantasy 3D models",
   "genre": "Fantasy",
-  "category": "3D models",
+  "category": "models",
+  "subcategory": "props",
   "type": "model",
-  "description": "Armoured knights and a carved stone column as textured static GLBs.",
+  "description": "Armoured knights and a carved stone column as textured static GLBs. Contains 4 GLB 3D models, 8,000 to 14,000 triangles.",
+  "keywords": [
+    "fantasy",
+    "prop",
+    "furniture",
+    "weapon",
+    "chest",
+    "tool",
+    "decoration",
+    "armour",
+    "knight",
+    "hero",
+    "banded",
+    "cloak",
+    "column",
+    "crown",
+    "crowned",
+    "gold",
+    "iron",
+    "mask",
+    "pillar",
+    "ruins"
+  ],
   "games": [
     "laser-sword-arena"
   ],
   "assets": [
-    {"id":"fantasy-models/crowned-gold-knight","format":"glb","name":"Crowned gold knight","description":"A full-body armoured knight with a gold crown, blue cape and ornate plates, for fantasy hero or royal scenes.","tags":["model","knight","armour","crown","hero","fantasy"],"bytes":2610636,"sha256":"45dbf7daeaed17e216314e4aa3e912d5879da5625574544238d8b510b3d9aea8","game":"laser-sword-arena","gameTitle":"Jesith","triangles":14000,"meshes":16,"animations":0,"skinned":false,"extensions":["EXT_texture_webp"],"textures":2,"url":"https://openassets.antgames.ai/files/fantasy-models/crowned-gold-knight.glb","preview":"https://openassets.antgames.ai/previews/fantasy-models/crowned-gold-knight.webp"},
-    {"id":"fantasy-models/iron-mask-knight","format":"glb","name":"Iron mask knight","description":"A full-body armoured knight with a closed iron mask helmet and a dark navy cloak, for fantasy hero or guard roles.","tags":["model","knight","iron mask","armour","cloak","fantasy"],"bytes":2117768,"sha256":"691ef73b6fdef8abd65181d2895403b1fe14e312d5e34dbe6cf824d316bacd7d","game":"laser-sword-arena","gameTitle":"Jesith","triangles":14000,"meshes":16,"animations":0,"skinned":false,"extensions":["EXT_texture_webp"],"textures":2,"url":"https://openassets.antgames.ai/files/fantasy-models/iron-mask-knight.glb","preview":"https://openassets.antgames.ai/previews/fantasy-models/iron-mask-knight.webp"},
-    {"id":"fantasy-models/banded-stone-column","format":"glb","name":"Banded stone column","description":"A tall grey stone column with teal stripes and carved bands at top and bottom, for ruins, temples or sci-fi halls.","tags":["model","column","pillar","stone","ruins","temple"],"bytes":1496692,"sha256":"c3f365ebd2695b0d47596cf02e8a021c87ab9649d895da48a4522920c8348e99","game":"laser-sword-arena","gameTitle":"Jesith","triangles":8000,"meshes":1,"animations":0,"skinned":false,"extensions":["EXT_texture_webp"],"textures":2,"url":"https://openassets.antgames.ai/files/fantasy-models/banded-stone-column.glb","preview":"https://openassets.antgames.ai/previews/fantasy-models/banded-stone-column.webp"},
-    {"id":"fantasy-models/teal-sash-knight","format":"glb","name":"Teal sash knight","description":"A full-body silver armoured knight with a teal crest and teal sash streamers, for fantasy hero or guard roles.","tags":["model","knight","sash","teal","armour","hero"],"bytes":2203488,"sha256":"e08155aa9c2d58436238e73db0b697d028d213736b8f13832bf76ee74d565451","game":"laser-sword-arena","gameTitle":"Jesith","triangles":14000,"meshes":16,"animations":0,"skinned":false,"extensions":["EXT_texture_webp"],"textures":2,"url":"https://openassets.antgames.ai/files/fantasy-models/teal-sash-knight.glb","preview":"https://openassets.antgames.ai/previews/fantasy-models/teal-sash-knight.webp"}
+    {"id":"fantasy-models/crowned-gold-knight","format":"glb","name":"Crowned gold knight","description":"A full-body armoured knight with a gold crown, blue cape and ornate plates, for fantasy hero or royal scenes.","tags":["knight","crowned","gold","armour","crown","hero"],"subject":"knight","bytes":2610636,"sha256":"45dbf7daeaed17e216314e4aa3e912d5879da5625574544238d8b510b3d9aea8","game":"laser-sword-arena","gameTitle":"Jesith","triangles":14000,"meshes":16,"animations":0,"skinned":false,"extensions":["EXT_texture_webp"],"textures":2,"url":"https://openassets.antgames.ai/files/fantasy-models/crowned-gold-knight.glb","preview":"https://openassets.antgames.ai/previews/fantasy-models/crowned-gold-knight.webp"},
+    {"id":"fantasy-models/iron-mask-knight","format":"glb","name":"Iron mask knight","description":"A full-body armoured knight with a closed iron mask helmet and a dark navy cloak, for fantasy hero or guard roles.","tags":["knight","iron","mask","armour","cloak"],"subject":"knight","bytes":2117768,"sha256":"691ef73b6fdef8abd65181d2895403b1fe14e312d5e34dbe6cf824d316bacd7d","game":"laser-sword-arena","gameTitle":"Jesith","triangles":14000,"meshes":16,"animations":0,"skinned":false,"extensions":["EXT_texture_webp"],"textures":2,"url":"https://openassets.antgames.ai/files/fantasy-models/iron-mask-knight.glb","preview":"https://openassets.antgames.ai/previews/fantasy-models/iron-mask-knight.webp"},
+    {"id":"fantasy-models/banded-stone-column","format":"glb","name":"Banded stone column","description":"A tall grey stone column with teal stripes and carved bands at top and bottom, for ruins, temples or sci-fi halls.","tags":["column","banded","stone","pillar","ruins","temple"],"subject":"column","bytes":1496692,"sha256":"c3f365ebd2695b0d47596cf02e8a021c87ab9649d895da48a4522920c8348e99","game":"laser-sword-arena","gameTitle":"Jesith","triangles":8000,"meshes":1,"animations":0,"skinned":false,"extensions":["EXT_texture_webp"],"textures":2,"url":"https://openassets.antgames.ai/files/fantasy-models/banded-stone-column.glb","preview":"https://openassets.antgames.ai/previews/fantasy-models/banded-stone-column.webp"},
+    {"id":"fantasy-models/teal-sash-knight","format":"glb","name":"Teal sash knight","description":"A full-body silver armoured knight with a teal crest and teal sash streamers, for fantasy hero or guard roles.","tags":["knight","teal","sash","armour","hero"],"subject":"knight","bytes":2203488,"sha256":"e08155aa9c2d58436238e73db0b697d028d213736b8f13832bf76ee74d565451","game":"laser-sword-arena","gameTitle":"Jesith","triangles":14000,"meshes":16,"animations":0,"skinned":false,"extensions":["EXT_texture_webp"],"textures":2,"url":"https://openassets.antgames.ai/files/fantasy-models/teal-sash-knight.glb","preview":"https://openassets.antgames.ai/previews/fantasy-models/teal-sash-knight.webp"}
   ]
 }

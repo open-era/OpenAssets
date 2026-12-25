@@ -1,0 +1,23 @@
+{
+  "about": "Words at the end of a file name that say which part of a group a file is: a frame, a pose, a facing, a material map, a state, an expression, a growth stage or a layer. A group is the files of one pack whose names are equal once these trailing words are removed. The order of each list is the display order.",
+  "maps": ["albedo", "basecolor", "diffuse", "color", "normal", "roughness", "metalness", "metallic", "ao", "orm", "height", "displacement", "bump", "specular", "emissive", "opacity", "mask"],
+  "mapNames": {
+    "albedo": "albedo map", "basecolor": "base colour map", "diffuse": "diffuse map", "color": "colour map", "normal": "normal map",
+    "roughness": "roughness map", "metalness": "metalness map", "metallic": "metalness map", "ao": "ambient occlusion map",
+    "orm": "ORM map (occlusion, roughness, metalness)", "height": "height map", "displacement": "displacement map", "bump": "bump map",
+    "specular": "specular map", "emissive": "emissive map", "opacity": "opacity map", "mask": "mask"
+  },
+  "actions": [
+    "idle", "idl", "breathe", "ready", "stance", "walk", "step", "run", "sprint", "dash", "jump", "rise", "fall", "land", "air", "glide", "fly", "hover", "swim", "climb", "crawl", "crouch", "slide", "wall", "roll", "dodge",
+    "atk", "attack", "windup", "strike", "slash", "follow", "recover", "combo", "heavy", "light", "cross", "kick", "punch", "grab", "throw", "shoot", "fire", "primary", "secondary", "aim", "reload", "swap", "cast", "channel", "special", "charge", "ult", "ultimate", "summon", "beam", "breath", "slam", "roar", "taunt",
+    "guard", "block", "parry", "hurt", "hit", "stagger", "ko", "knockout", "knockdown", "down", "defeat", "death", "die", "dead", "victory", "win", "spawn", "emerge", "intro", "enrage", "phase",
+    "sit", "sleep", "eat", "graze", "rest", "play", "happy", "perch", "peck", "sniff", "wag", "bark", "pose", "action", "anim", "loop", "cycle", "start", "end", "mid", "peak", "impact", "spark", "surge", "swirl", "fade", "thin", "burst", "trail", "core", "flash", "dissipate", "build", "release", "ignite", "linger"
+  ],
+  "directions": ["dir", "n", "ne", "e", "se", "s", "sw", "w", "nw", "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest", "up", "down", "left", "right", "front", "back", "side", "rear", "facing"],
+  "directionNames": { "n": "north", "ne": "north-east", "e": "east", "se": "south-east", "s": "south", "sw": "south-west", "w": "west", "nw": "north-west" },
+  "states": ["intact", "pristine", "new", "worn", "chipped", "cracked", "damaged", "heavy", "ruined", "broken", "burning", "destroyed", "rubble", "wreck", "open", "opened", "closed", "shut", "half", "empty", "full", "lit", "unlit", "on", "off", "active", "inactive", "charged", "depleted", "locked", "unlocked", "normal", "hover", "hovered", "pressed", "disabled", "selected", "focused", "checked", "unchecked", "default", "idle"],
+  "expressions": ["neutral", "happy", "joy", "smile", "smug", "laugh", "excited", "angry", "furious", "glare", "sad", "crying", "hurt", "pained", "surprised", "shocked", "scared", "afraid", "fearful", "worried", "nervous", "embarrassed", "blush", "determined", "confident", "thinking", "pensive", "calculating", "tired", "sleepy", "disgusted", "wink", "serious", "calm"],
+  "stages": ["seed", "seedling", "sprout", "sapling", "young", "growing", "vine", "bud", "flowering", "bloom", "mature", "ripe", "harvest", "withered", "dead", "egg", "baby", "juvenile", "adult", "elder", "tier", "stage", "level", "lv", "layer", "phase", "evo"],
+  "numbered": "^(f|frame|s|stage|t|tier|l|lv|layer|p|phase|v|var|variant|evo)?\\d{1,3}$",
+  "letters": ["a", "b", "c", "d"]
+}

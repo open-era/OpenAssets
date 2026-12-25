@@ -24,7 +24,8 @@ node tools/assets.mjs find --each "<q1>" "<q2>" ... [--limit 5] [--indexed] [--j
 node tools/assets.mjs show <pack/item> [--json]
 node tools/assets.mjs fetch <pack/item> [...] --out <directory> [--json]
 
-Search filters include --format glb, --max-kb 500, --max-triangles 20000,
+Filter by home with --category characters, --subcategory monsters, --style pixel
+(categories: catalog/_taxonomy.json). Search filters include --format glb, --max-kb 500, --max-triangles 20000,
 --min-width 1024, --transparent, --animated, --loop, --no-draco, --max-seconds 2.
 Find supports plain-English & 10-language keyword search with calibrated p*q ranking,
 weak-match detection. For many searches, build the split index once with
@@ -51,7 +52,7 @@ function parse(args) {
       flags[key] = true;
       continue;
     }
-    if (!['genre', 'type', 'format', 'out', ...numeric].includes(key)) {
+    if (!['genre', 'type', 'format', 'out', 'category', 'subcategory', 'style', ...numeric].includes(key)) {
       throw new Error('Unknown option ' + arg);
     }
     const value = args[++i];
@@ -72,17 +73,32 @@ function parse(args) {
 const normalize = text => String(text).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const compact = text => normalize(text).replaceAll(' ', '');
 
-function matchingPacks({ genre, type }) {
+// The labels packs used before they had a category; --type still accepts them.
+const TYPE_LABELS = { sprite: 'Sprites', icon: 'Icons', model: '3D models', background: 'Backgrounds', portrait: 'Portraits',
+  texture: 'Textures', ui: 'UI elements', music: 'Music', sound: 'Sound effects' };
+
+function matchingPacks({ genre, type, category, subcategory }) {
   const genreKey = genre && compact(genre);
   const typeKey = type && compact(type);
+  // A category is a taxonomy slug or name (catalog/_taxonomy.json): "characters", "Buildings & map tiles".
+  const home = (value, list) => {
+    const key = compact(value);
+    return list.filter(c => compact(c.slug) === key || compact(c.name) === key).map(c => c.slug);
+  };
+  const cats = catalog.taxonomy?.categories ?? [];
+  const catSlugs = category && home(category, cats);
+  const subSlugs = subcategory && home(subcategory, cats.filter(c => !catSlugs || catSlugs.includes(c.slug)).flatMap(c => c.subcategories));
   return catalog.collections.filter(pack =>
     (!genre || compact(pack.genre) === genreKey) &&
-    (!type || compact(pack.type) === typeKey || compact(pack.category) === typeKey)
+    (!type || compact(pack.type) === typeKey || compact(TYPE_LABELS[pack.type] ?? '') === typeKey || compact(pack.category) === typeKey) &&
+    (!category || catSlugs.includes(pack.category)) &&
+    (!subcategory || subSlugs.includes(pack.subcategory))
   );
 }
 
 function meetsConstraints(asset, flags) {
   if (flags.format && compact(asset.format) !== compact(flags.format)) return false;
+  if (flags.style && compact(asset.style ?? '') !== compact(flags.style)) return false;
   if (flags.transparent && !asset.alpha) return false;
   if (flags['no-draco'] && asset.extensions?.includes('KHR_draco_mesh_compression')) return false;
   if (flags['min-width'] && !(asset.width >= flags['min-width'])) return false;
@@ -313,13 +329,21 @@ export async function findAssets(query, flags = {}, sharedStore = null) {
   // The index is a local build. After a pull it can be older than the catalogue: then search the catalogue itself.
   const current = hasIndex && JSON.parse(await readFile(path.join(indexDir, 'manifest.json'), 'utf8')).count === catalog.count;
   if (flags.indexed && !current) throw new Error('The keyword index is out of date. Run: node tools/keywords.mjs');
-  const useIndex = current && flags.indexed !== false;
+  // Category, subcategory and style filters run on the catalogue itself (the split index does not hold them yet).
+  const homeFilter = flags.category || flags.subcategory || flags.style;
+  if (flags.indexed && homeFilter) throw new Error('--category, --subcategory and --style work without --indexed');
+  const useIndex = current && flags.indexed !== false && !homeFilter;
   if (useIndex) {
     const store = sharedStore ?? createIndexStore(indexDir);
     const raw = await findIndexed(query, store, flags);
     return formatFindResult(query, raw, true);
   }
-  const raw = rank(catalog.assets, query, flags);
+  let pool = catalog.assets;
+  if (homeFilter) {
+    const packs = new Set(matchingPacks(flags).map(pack => pack.id));
+    pool = pool.filter(asset => packs.has(asset.id.split('/')[0]) && (!flags.style || compact(asset.style ?? '') === compact(flags.style)));
+  }
+  const raw = rank(pool, query, flags);
   return formatFindResult(query, raw, false);
 }
 
@@ -336,7 +360,7 @@ export async function main([command, ...args]) {
   switch (command) {
     case 'packs':
       return print(matchingPacks(flags), pack =>
-        `${pack.id}  ${pack.genre} / ${pack.category}  ${pack.count} ${pack.count === 1 ? 'file' : 'files'}  ${pack.manifest}`);
+        `${pack.id}  ${pack.genre} / ${pack.category}${pack.subcategory ? '/' + pack.subcategory : ''}  ${pack.count} ${pack.count === 1 ? 'file' : 'files'}  ${pack.manifest}`);
     case 'search':
       return print(search(values.join(' '), flags), asset =>
         `${asset.id}  ${asset.name}  ${asset.format}  ${asset.bytes} bytes  ${asset.licenseId}\n  ${asset.description}\n  ${asset.url}`);

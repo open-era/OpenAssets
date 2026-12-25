@@ -1,14 +1,29 @@
 {
   "id": "horror-music",
+  "slug": "horror-music",
+  "title": "Horror music",
   "name": "Horror music",
   "genre": "Horror",
-  "category": "Music",
+  "category": "music",
+  "subcategory": "dark",
   "type": "music",
-  "description": "A heavy storm theme with deep cello, low bass clarinet and slow marimba.",
+  "description": "A heavy storm theme with deep cello, low bass clarinet and slow marimba. Contains 1 WAV music track, 46.0 to 46.0 seconds long.",
+  "keywords": [
+    "horror",
+    "dark",
+    "suspense",
+    "tension",
+    "stealth",
+    "creepy",
+    "cello",
+    "drone",
+    "heavy",
+    "storm"
+  ],
   "games": [
     "scentwright"
   ],
   "assets": [
-    {"id":"horror-music/heavy-storm-cello","format":"wav","name":"Heavy storm cello","description":"A heavy, dark piece with deep sustained cello, low bass clarinet and slow marimba drops, for storms.","tags":["music","dark","storm","cello","heavy","drone"],"bytes":8832078,"sha256":"2e6cdab2e1f4c1c4f5a424abeeeb6755e3ced94d0237f8e3b229255069589aa8","game":"scentwright","gameTitle":"Scentwright","sampleRate":48000,"channels":2,"seconds":46,"url":"https://openassets.antgames.ai/files/horror-music/heavy-storm-cello.wav"}
+    {"id":"horror-music/heavy-storm-cello","format":"wav","name":"Heavy storm cello","description":"A heavy, dark piece with deep sustained cello, low bass clarinet and slow marimba drops, for storms.","tags":["heavy","storm","cello","drone"],"bytes":8832078,"sha256":"2e6cdab2e1f4c1c4f5a424abeeeb6755e3ced94d0237f8e3b229255069589aa8","game":"scentwright","gameTitle":"Scentwright","sampleRate":48000,"channels":2,"seconds":46,"url":"https://openassets.antgames.ai/files/horror-music/heavy-storm-cello.wav"}
   ]
 }

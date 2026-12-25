@@ -1,15 +1,40 @@
 {
   "id": "tabletop-parlor-backgrounds",
+  "slug": "tabletop-parlor-backgrounds",
+  "title": "Tabletop parlor backgrounds",
   "name": "Tabletop parlor backgrounds",
   "genre": "Strategy",
-  "category": "Backgrounds",
+  "category": "backgrounds",
+  "subcategory": "arenas",
   "type": "background",
-  "description": "Felt, tavern wood, parchment and neon grid playmat boards for card and tabletop games.",
+  "description": "Felt, tavern wood, parchment and neon grid playmat boards for card and tabletop games. Contains 4 PNG backgrounds, mostly 1536×1024.",
+  "keywords": [
+    "tabletop",
+    "parlor",
+    "arena",
+    "battle",
+    "stage",
+    "stadium",
+    "title screen",
+    "menu",
+    "battlemap",
+    "board",
+    "playmat",
+    "painted",
+    "casino",
+    "cyberpunk",
+    "felt",
+    "green",
+    "grid",
+    "mahogany",
+    "neon",
+    "parchment"
+  ],
   "games": [],
   "assets": [
-    {"id":"tabletop-parlor-backgrounds/playmat-casino-green-felt","format":"png","name":"Casino green felt","description":"Tabletop card game playmat surface, flat top-down view of a luxurious emerald-green tabletop card parlor playmat with subtle stitched gold corner border filigree.","tags":["background","strategy","tabletop","playmat","board","painted","casino","green","felt"],"bytes":2854374,"sha256":"772d8361100adf1e2d2866708273e5de2a5e498e03101bfa83d7ee03a2515a8a","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-cards-tabletop-parlor/backgrounds/playmat-casino-green-felt.png"},
-    {"id":"tabletop-parlor-backgrounds/playmat-neon-grid-mat","format":"png","name":"Neon grid mat","description":"Tabletop card game playmat surface, flat top-down view of a dark obsidian futuristic holographic arena playmat with glowing subtle electric-cyan geometric zone grid lines.","tags":["background","strategy","tabletop","playmat","board","cyberpunk","neon","grid"],"bytes":1766020,"sha256":"a06acc86f02e19f54a36d6d8392b254397aa35255e0c5dc2b0c2b5b1c1d2d600","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-cards-tabletop-parlor/backgrounds/playmat-neon-grid-mat.png"},
-    {"id":"tabletop-parlor-backgrounds/playmat-parchment-map","format":"png","name":"Parchment map","description":"Tabletop card game playmat surface, flat top-down view of an aged warm cartographic parchment tabletop mat decorated with delicate compass rose corners and sea-wave border lines.","tags":["background","strategy","tabletop","playmat","board","painted","parchment","map"],"bytes":3055788,"sha256":"40d838ae2a8c21c80388beef2c45063343d46e04069d38d2fea5a418eb77c37b","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-cards-tabletop-parlor/backgrounds/playmat-parchment-map.png"},
-    {"id":"tabletop-parlor-backgrounds/playmat-parlor-mahogany","format":"png","name":"Parlor mahogany","description":"Tabletop card game playmat surface, flat top-down view of a polished dark mahogany guild parlor wood tabletop inlaid with thin antique brass framing lines, clean edge-to-edge top-down view.","tags":["background","strategy","tabletop","playmat","board","painted","parlor","mahogany"],"bytes":2548392,"sha256":"8f3b29274b389af4ca37edb89e2082713d3e573ad0442106a9f69ac6412edf45","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-cards-tabletop-parlor/backgrounds/playmat-parlor-mahogany.png"}
+    {"id":"tabletop-parlor-backgrounds/playmat-casino-green-felt","format":"png","name":"Casino green felt","description":"Tabletop card game playmat surface, flat top-down view of a luxurious emerald-green tabletop card parlor playmat with subtle stitched gold corner border filigree.","tags":["casino","green","felt","painted","tabletop","playmat","board"],"style":"painted","bytes":2854374,"sha256":"772d8361100adf1e2d2866708273e5de2a5e498e03101bfa83d7ee03a2515a8a","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-cards-tabletop-parlor/backgrounds/playmat-casino-green-felt.png"},
+    {"id":"tabletop-parlor-backgrounds/playmat-neon-grid-mat","format":"png","name":"Neon grid mat","description":"Tabletop card game playmat surface, flat top-down view of a dark obsidian futuristic holographic arena playmat with glowing subtle electric-cyan geometric zone grid lines.","tags":["neon","grid","tabletop","playmat","board","cyberpunk"],"bytes":1766020,"sha256":"a06acc86f02e19f54a36d6d8392b254397aa35255e0c5dc2b0c2b5b1c1d2d600","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-cards-tabletop-parlor/backgrounds/playmat-neon-grid-mat.png"},
+    {"id":"tabletop-parlor-backgrounds/playmat-parchment-map","format":"png","name":"Parchment map","description":"Tabletop card game playmat surface, flat top-down view of an aged warm cartographic parchment tabletop mat decorated with delicate compass rose corners and sea-wave border lines.","tags":["parchment","map","painted","tabletop","playmat","board"],"style":"painted","bytes":3055788,"sha256":"40d838ae2a8c21c80388beef2c45063343d46e04069d38d2fea5a418eb77c37b","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-cards-tabletop-parlor/backgrounds/playmat-parchment-map.png"},
+    {"id":"tabletop-parlor-backgrounds/playmat-parlor-mahogany","format":"png","name":"Parlor mahogany","description":"Tabletop card game playmat surface, flat top-down view of a polished dark mahogany guild parlor wood tabletop inlaid with thin antique brass framing lines, clean edge-to-edge top-down view.","tags":["parlor","mahogany","painted","tabletop","playmat","board"],"style":"painted","bytes":2548392,"sha256":"8f3b29274b389af4ca37edb89e2082713d3e573ad0442106a9f69ac6412edf45","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-cards-tabletop-parlor/backgrounds/playmat-parlor-mahogany.png"}
   ]
 }

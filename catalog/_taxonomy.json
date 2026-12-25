@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "slug": "characters",
+      "name": "Characters & creatures",
+      "description": "Heroes, NPCs, monsters, bosses, animals and mounts as 2D sprites and animation frames, plus dialogue portraits.",
+      "keywords": ["character", "creature", "hero", "enemy", "monster", "npc", "animal", "animation", "sprite sheet", "portrait"],
+      "subcategories": [
+        { "slug": "heroes", "name": "Heroes & player characters", "description": "Playable heroes with idle, walk, attack and other animation frames.", "keywords": ["hero", "player", "knight", "mage", "warrior", "rogue", "animation", "walk cycle"] },
+        { "slug": "npcs", "name": "NPCs & townsfolk", "description": "Villagers, merchants, guards and other non-player characters.", "keywords": ["npc", "villager", "merchant", "townsfolk", "citizen", "guard"] },
+        { "slug": "monsters", "name": "Monsters & enemies", "description": "Enemies, mobs and bestiary creatures for combat.", "keywords": ["monster", "enemy", "mob", "creature", "undead", "demon", "alien", "slime"] },
+        { "slug": "bosses", "name": "Bosses", "description": "Large boss characters and multi-phase boss animations.", "keywords": ["boss", "giant", "titan", "dragon", "final boss", "phase"] },
+        { "slug": "animals", "name": "Animals & pets", "description": "Wildlife, farm animals, pets, fish and dinosaurs.", "keywords": ["animal", "pet", "wildlife", "farm animal", "fish", "bird", "dinosaur"] },
+        { "slug": "mounts", "name": "Mounts & companions", "description": "Rideable mounts, familiars and companion creatures or robots.", "keywords": ["mount", "steed", "horse", "companion", "familiar", "pet"] },
+        { "slug": "fighters", "name": "Fighting-game characters", "description": "Brawlers and martial artists with strike, block and combo poses.", "keywords": ["fighter", "fighting game", "brawler", "martial arts", "combo", "punch", "kick"] },
+        { "slug": "topdown", "name": "Top-down & directional characters", "description": "Characters drawn from above in 4 or 8 facing directions for RPG and tactics maps.", "keywords": ["top-down", "8-direction", "4-direction", "rpg", "walk cycle", "isometric character"] },
+        { "slug": "parts", "name": "Paper-doll & rig parts", "description": "Hair, outfits, armour, wings and body parts to assemble or rig characters.", "keywords": ["paper doll", "character creator", "outfit", "hair", "rig", "body parts", "customization"] },
+        { "slug": "portraits", "name": "Portraits & expressions", "description": "Dialogue busts and visual-novel portraits, often in several facial expressions.", "keywords": ["portrait", "avatar", "dialogue", "visual novel", "expression", "face", "bust"] }
+      ]
+    },
+    {
+      "slug": "props",
+      "name": "Props & items",
+      "description": "Objects to place in a scene: furniture, loot, traps, plants, machines, board-game pieces and more, cut out on transparent backgrounds.",
+      "keywords": ["prop", "item", "object", "furniture", "loot", "decoration", "pickup", "cutout"],
+      "subcategories": [
+        { "slug": "loot", "name": "Loot, chests & pickups", "description": "Treasure, chests, coins, keys, power-ups and collectibles.", "keywords": ["loot", "chest", "treasure", "pickup", "coin", "key", "power-up", "collectible"] },
+        { "slug": "weapons", "name": "Weapons & equipment", "description": "Weapons, armour, gear and equipment shown as props.", "keywords": ["weapon", "sword", "gun", "armour", "shield", "equipment", "gear"] },
+        { "slug": "furniture", "name": "Furniture & interiors", "description": "Tables, beds, shelves, kitchen, tavern, lab and home interior props.", "keywords": ["furniture", "interior", "table", "chair", "shelf", "decor", "room"] },
+        { "slug": "dungeon", "name": "Dungeon, traps & hazards", "description": "Traps, doors, gates, shrines, torches and dungeon set dressing.", "keywords": ["dungeon", "trap", "hazard", "spikes", "door", "gate", "shrine", "torch"] },
+        { "slug": "nature", "name": "Trees, plants & rocks", "description": "Trees, bushes, flowers, crystals, rocks and other natural scenery.", "keywords": ["tree", "plant", "bush", "flower", "rock", "crystal", "foliage", "mushroom"] },
+        { "slug": "farming", "name": "Farming, food & cooking", "description": "Crops and growth stages, livestock props, cooking stations and dishes.", "keywords": ["farm", "crop", "harvest", "cooking", "kitchen", "food", "garden"] },
+        { "slug": "machines", "name": "Machines & sci-fi props", "description": "Factory machines, consoles, terminals, turrets and technology.", "keywords": ["machine", "factory", "console", "terminal", "sci-fi", "industrial", "turret", "tech"] },
+        { "slug": "tabletop", "name": "Cards, dice & board games", "description": "Playing cards, chess and mahjong pieces, dice, tokens, casino and puzzle pieces.", "keywords": ["card", "dice", "chess", "board game", "token", "casino", "puzzle", "match-3"] },
+        { "slug": "hobby", "name": "Sports, music & minigames", "description": "Sports gear, instruments, arcade and minigame props.", "keywords": ["sports", "ball", "instrument", "music", "arcade", "minigame", "fishing"] },
+        { "slug": "themed", "name": "Themed worlds & style kits", "description": "Mixed prop sets built around one setting or one art style.", "keywords": ["themed", "world", "setting", "style kit", "steampunk", "wild west", "cyberpunk"] },
+        { "slug": "seasonal", "name": "Holiday & event props", "description": "Seasonal decorations for festivals and live events.", "keywords": ["holiday", "seasonal", "festival", "halloween", "christmas", "event"] }
+      ]
+    },
+    {
+      "slug": "buildings",
+      "name": "Buildings & map tiles",
+      "description": "Houses, castles, city blocks, isometric buildings, platform ledges and modular map pieces.",
+      "keywords": ["building", "house", "castle", "architecture", "isometric", "map tile", "modular", "level design"],
+      "subcategories": [
+        { "slug": "fantasy", "name": "Medieval & fantasy buildings", "description": "Cottages, taverns, castles, towers and village buildings.", "keywords": ["medieval", "castle", "village", "cottage", "tavern", "tower"] },
+        { "slug": "modern", "name": "Modern & sci-fi buildings", "description": "City blocks, colonies, stations and futuristic architecture.", "keywords": ["city", "modern", "sci-fi", "skyscraper", "station", "colony", "cyberpunk"] },
+        { "slug": "isometric", "name": "Isometric buildings & rooms", "description": "Isometric buildings, rooms and modular pieces for city builders and tactics games.", "keywords": ["isometric", "iso", "city builder", "rts", "tactics", "2.5d"] },
+        { "slug": "destructible", "name": "Destructible & damage states", "description": "Objects and buildings in intact, damaged and destroyed states.", "keywords": ["destructible", "damage", "broken", "rubble", "states", "ruined"] },
+        { "slug": "level", "name": "Platforms, walls & level pieces", "description": "Platform ledges, walls, gates, bridges and pieces to build levels and maps.", "keywords": ["platform", "ledge", "wall", "bridge", "gate", "level", "tile", "strategy map"] }
+      ]
+    },
+    {
+      "slug": "backgrounds",
+      "name": "Backgrounds & skyboxes",
+      "description": "Full scenes, parallax layers and 360-degree skyboxes for menus, levels and visual novels.",
+      "keywords": ["background", "backdrop", "scene", "landscape", "environment", "parallax", "skybox", "wallpaper"],
+      "subcategories": [
+        { "slug": "fantasy", "name": "Fantasy & mythic scenes", "description": "Kingdoms, castles, ruins, temples and magical places.", "keywords": ["fantasy", "kingdom", "castle", "ruins", "temple", "magic", "mythic"] },
+        { "slug": "scifi", "name": "Sci-fi, space & cyberpunk", "description": "Space vistas, planets, stations, starship interiors and neon cities.", "keywords": ["sci-fi", "space", "planet", "nebula", "cyberpunk", "neon", "station"] },
+        { "slug": "nature", "name": "Nature & landscapes", "description": "Forests, mountains, deserts, oceans, caves and other natural landscapes.", "keywords": ["nature", "landscape", "forest", "mountain", "desert", "ocean", "cave", "underwater"] },
+        { "slug": "city", "name": "Cities, towns & historic places", "description": "Modern streets, historic cities, pirate ports, Wild West towns and world cultures.", "keywords": ["city", "town", "street", "historic", "pirate", "western", "steampunk"] },
+        { "slug": "interiors", "name": "Interiors & rooms", "description": "Taverns, shops, homes, halls and other indoor scenes.", "keywords": ["interior", "room", "indoor", "tavern", "shop", "hall", "home"] },
+        { "slug": "dark", "name": "Horror & dark scenes", "description": "Crypts, haunted places, wastelands and eerie liminal spaces.", "keywords": ["horror", "dark", "haunted", "crypt", "wasteland", "post-apocalyptic", "creepy"] },
+        { "slug": "arenas", "name": "Battle arenas & title screens", "description": "Fighting stages, battle maps, stadiums and title-screen art.", "keywords": ["arena", "battle", "stage", "stadium", "title screen", "menu", "battlemap"] },
+        { "slug": "anime", "name": "Anime & visual-novel scenes", "description": "Anime-style school, town and room backgrounds for visual novels.", "keywords": ["anime", "visual novel", "vn", "school", "classroom", "slice of life"] },
+        { "slug": "parallax", "name": "Parallax layers", "description": "Side-scrolling backgrounds split into depth layers that tile horizontally.", "keywords": ["parallax", "layers", "side-scroller", "platformer", "tileable", "scrolling"] },
+        { "slug": "skyboxes", "name": "Skyboxes & 360 panoramas", "description": "Equirectangular 360-degree skies and environment panoramas for 3D scenes.", "keywords": ["skybox", "360", "panorama", "equirectangular", "hdri", "sky", "environment map"] }
+      ]
+    },
+    {
+      "slug": "textures",
+      "name": "Textures & materials",
+      "description": "Seamless PBR materials with their maps, 2D tiles, decals, trims and shader textures.",
+      "keywords": ["texture", "material", "pbr", "seamless", "tileable", "normal map", "decal", "surface"],
+      "subcategories": [
+        { "slug": "pbr", "name": "PBR materials (mixed)", "description": "Seamless PBR material sets with albedo, normal, roughness and other maps.", "keywords": ["pbr", "material", "albedo", "normal map", "roughness", "seamless"] },
+        { "slug": "stone", "name": "Stone, brick & tiles", "description": "Stone, brick, marble, cobblestone, plaster and ceramic tile materials.", "keywords": ["stone", "brick", "marble", "cobblestone", "tile", "concrete", "plaster"] },
+        { "slug": "metal", "name": "Metal & sci-fi surfaces", "description": "Metal, rust, hull panels, carbon and other technical surfaces.", "keywords": ["metal", "steel", "rust", "sci-fi", "hull", "panel", "carbon"] },
+        { "slug": "wood", "name": "Wood, fabric & leather", "description": "Wood planks, bark, fabrics, carpets, leather and woven materials.", "keywords": ["wood", "planks", "fabric", "cloth", "leather", "carpet", "wicker"] },
+        { "slug": "terrain", "name": "Terrain & nature", "description": "Ground, sand, snow, ice, mud, lava, moss and other natural surfaces.", "keywords": ["terrain", "ground", "grass", "sand", "snow", "ice", "mud", "lava"] },
+        { "slug": "stylized", "name": "Stylized surfaces", "description": "Hand-painted and stylized surface textures.", "keywords": ["stylized", "hand-painted", "toon", "painted", "surface"] },
+        { "slug": "tiles", "name": "2D tiles & tilesets", "description": "Seamless tiles and auto-tile pieces for 2D maps.", "keywords": ["tileset", "tile", "2d", "terrain tile", "autotile", "seamless"] },
+        { "slug": "decals", "name": "Decals & overlays", "description": "Cracks, stains, markings, signs, posters and other overlays.", "keywords": ["decal", "overlay", "crack", "blood", "graffiti", "sign", "poster", "stain"] },
+        { "slug": "foliage", "name": "Foliage cards", "description": "Leaf, grass and flower cards with transparency for 3D vegetation.", "keywords": ["foliage", "leaves", "grass", "alpha card", "vegetation", "flowers"] },
+        { "slug": "utility", "name": "Shader & utility textures", "description": "Noise, masks, gradients, LUTs, trims and prototyping grids.", "keywords": ["shader", "noise", "mask", "gradient", "lut", "greybox", "trim sheet", "utility"] }
+      ]
+    },
+    {
+      "slug": "vehicles",
+      "name": "Vehicles & mechs",
+      "description": "Cars, tanks, ships, aircraft, spaceships, carriages and mechs as 2D sprites.",
+      "keywords": ["vehicle", "car", "tank", "ship", "spaceship", "aircraft", "mech", "boat"],
+      "subcategories": [
+        { "slug": "ground", "name": "Cars, trucks & tanks", "description": "Ground vehicles from karts and cars to tanks and siege engines.", "keywords": ["car", "truck", "tank", "kart", "bike", "siege engine", "racing"] },
+        { "slug": "sea", "name": "Ships, boats & submarines", "description": "Galleons, warships, boats and submarines.", "keywords": ["ship", "boat", "galleon", "warship", "submarine", "naval", "pirate ship"] },
+        { "slug": "air", "name": "Aircraft, airships & spaceships", "description": "Planes, helicopters, airships, starfighters and capital ships.", "keywords": ["aircraft", "plane", "airship", "spaceship", "starfighter", "shmup", "helicopter"] },
+        { "slug": "mechs", "name": "Mechs, drones & robots", "description": "Battle mechs, walkers, drones, turrets and modular robot parts.", "keywords": ["mech", "robot", "drone", "walker", "exosuit", "turret"] },
+        { "slug": "fantasy", "name": "Fantasy & historical transport", "description": "Carriages, wagons, chariots and other pre-modern transport.", "keywords": ["carriage", "wagon", "cart", "chariot", "caravan", "medieval"] }
+      ]
+    },
+    {
+      "slug": "effects",
+      "name": "Visual effects",
+      "description": "Animated flipbook frames and single sprites for explosions, magic, slashes, beams, weather and auras.",
+      "keywords": ["vfx", "effect", "particle", "flipbook", "explosion", "magic", "spell", "animation"],
+      "subcategories": [
+        { "slug": "fire", "name": "Fire & explosions", "description": "Flames, embers, explosions, smoke bursts and lava.", "keywords": ["fire", "explosion", "flame", "blast", "ember", "smoke", "lava"] },
+        { "slug": "magic", "name": "Magic & elemental spells", "description": "Arcane, holy, ice, poison, nature and dark spell effects.", "keywords": ["magic", "spell", "arcane", "holy", "ice", "poison", "elemental", "heal"] },
+        { "slug": "energy", "name": "Lightning, energy & sci-fi", "description": "Lightning, plasma, lasers, beams, shields and sci-fi weapon effects.", "keywords": ["lightning", "electric", "plasma", "laser", "beam", "shield", "energy", "sci-fi"] },
+        { "slug": "impacts", "name": "Slashes, hits & impacts", "description": "Sword trails, hit sparks, impact bursts and comic action effects.", "keywords": ["slash", "hit", "impact", "spark", "sword trail", "punch", "combo"] },
+        { "slug": "auras", "name": "Auras, circles & portals", "description": "Magic circles, auras, portals, rifts and area telegraphs.", "keywords": ["aura", "magic circle", "portal", "rift", "rune", "telegraph", "area of effect"] },
+        { "slug": "weather", "name": "Weather, smoke & water", "description": "Rain, snow, fog, smoke, dust, water splashes and light overlays.", "keywords": ["weather", "rain", "snow", "smoke", "dust", "water", "splash", "god rays"] },
+        { "slug": "projectiles", "name": "Projectiles", "description": "Bullets, arrows, missiles and magic projectiles.", "keywords": ["projectile", "bullet", "arrow", "missile", "fireball", "shot"] }
+      ]
+    },
+    {
+      "slug": "ui",
+      "name": "UI & HUD",
+      "description": "Panels, buttons, bars, frames, cursors, card frames and input prompts for game interfaces.",
+      "keywords": ["ui", "hud", "interface", "menu", "button", "panel", "frame", "gui"],
+      "subcategories": [
+        { "slug": "kits", "name": "UI kits & panels", "description": "Matching panels, windows, buttons and controls in one style, often 9-slice.", "keywords": ["ui kit", "panel", "window", "button", "9-slice", "theme", "skin"] },
+        { "slug": "hud", "name": "HUD, bars & gauges", "description": "Health and resource bars, gauges, cooldowns, minimaps and cockpit HUDs.", "keywords": ["hud", "health bar", "gauge", "cooldown", "minimap", "progress bar", "speedometer"] },
+        { "slug": "cursors", "name": "Cursors, reticles & markers", "description": "Mouse cursors, crosshairs, waypoints and map markers.", "keywords": ["cursor", "crosshair", "reticle", "marker", "waypoint", "map pin", "ping"] },
+        { "slug": "cards", "name": "Card frames & backs", "description": "Trading-card frames, card backs, tarot frames and mana symbols.", "keywords": ["card frame", "tcg", "ccg", "card back", "tarot", "deckbuilder"] },
+        { "slug": "dialogue", "name": "Dialogue & speech", "description": "Dialogue boxes, nameplates, choice menus, speech bubbles and emotes.", "keywords": ["dialogue", "speech bubble", "text box", "visual novel", "nameplate", "emote"] },
+        { "slug": "input", "name": "Input prompts & touch controls", "description": "Gamepad, keyboard and mouse glyphs, virtual joysticks and touch gestures.", "keywords": ["controller", "gamepad", "keyboard", "button prompt", "touch", "joystick", "mobile"] },
+        { "slug": "emblems", "name": "Badges, crests & emblems", "description": "Rank badges, crests, seals, banners and decorative emblems.", "keywords": ["badge", "crest", "emblem", "rank", "seal", "banner", "medal"] }
+      ]
+    },
+    {
+      "slug": "icons",
+      "name": "Icons",
+      "description": "Square inventory, skill, status and achievement icons, usually on transparent backgrounds.",
+      "keywords": ["icon", "inventory", "item icon", "skill icon", "rpg icon", "symbol"],
+      "subcategories": [
+        { "slug": "weapons", "name": "Weapons & armour", "description": "Swords, bows, guns, shields, helmets, armour and accessories.", "keywords": ["weapon", "sword", "bow", "gun", "armour", "helmet", "shield", "ring"] },
+        { "slug": "items", "name": "Potions, loot & treasure", "description": "Potions, scrolls, keys, gems, coins, chests and relics.", "keywords": ["potion", "scroll", "gem", "coin", "chest", "relic", "key", "loot"] },
+        { "slug": "skills", "name": "Skills & spells", "description": "Ability, spell and talent icons for skill bars and skill trees.", "keywords": ["skill", "spell", "ability", "talent", "magic", "skill tree"] },
+        { "slug": "status", "name": "Status effects & HUD", "description": "Buffs, debuffs, conditions, weather and HUD symbols.", "keywords": ["status", "buff", "debuff", "condition", "hud", "weather"] },
+        { "slug": "crafting", "name": "Crafting, food & resources", "description": "Ores, herbs, materials, food, drinks and harvest icons.", "keywords": ["crafting", "resource", "ore", "herb", "material", "food", "drink"] },
+        { "slug": "achievements", "name": "Achievements, ranks & crests", "description": "Achievement badges, trophies, rank medals, faction and guild crests.", "keywords": ["achievement", "trophy", "medal", "rank", "badge", "crest", "heraldry"] },
+        { "slug": "objects", "name": "Everyday & themed objects", "description": "Household, modern, sci-fi, musical and themed object icons.", "keywords": ["object", "item", "tool", "gadget", "instrument", "household"] }
+      ]
+    },
+    {
+      "slug": "models",
+      "name": "3D models",
+      "description": "GLB models for three.js, Babylon.js, Godot, Unity and other engines, from low-poly props to characters.",
+      "keywords": ["3d", "model", "glb", "gltf", "mesh", "low-poly", "three.js"],
+      "subcategories": [
+        { "slug": "characters", "name": "Characters & creatures", "description": "Heroes, monsters, robots and animals.", "keywords": ["character", "monster", "robot", "animal", "creature", "mech"] },
+        { "slug": "props", "name": "Props & items", "description": "Furniture, weapons, chests, tools and decorations.", "keywords": ["prop", "furniture", "weapon", "chest", "tool", "decoration"] },
+        { "slug": "buildings", "name": "Buildings & architecture", "description": "Houses, ruins, temples, corridors and modular kit pieces.", "keywords": ["building", "house", "ruins", "temple", "corridor", "modular", "architecture"] },
+        { "slug": "vehicles", "name": "Vehicles & spaceships", "description": "Cars, trucks, ships, aircraft and spaceships.", "keywords": ["vehicle", "car", "ship", "spaceship", "aircraft", "truck"] },
+        { "slug": "nature", "name": "Nature & terrain", "description": "Trees, rocks, crystals and landscape pieces.", "keywords": ["tree", "rock", "crystal", "nature", "plant", "terrain"] }
+      ]
+    },
+    {
+      "slug": "music",
+      "name": "Music",
+      "description": "Instrumental tracks and loops for menus, exploration, battles, bosses and jingles.",
+      "keywords": ["music", "soundtrack", "bgm", "loop", "theme", "song", "instrumental"],
+      "subcategories": [
+        { "slug": "battle", "name": "Battle & boss", "description": "Combat themes, boss fights and intense action tracks.", "keywords": ["battle", "boss", "combat", "action", "epic", "intense"] },
+        { "slug": "exploration", "name": "Exploration & adventure", "description": "Overworld, town, travel and adventure themes.", "keywords": ["exploration", "adventure", "overworld", "town", "orchestral", "journey"] },
+        { "slug": "cozy", "name": "Cozy & casual", "description": "Light, cheerful and relaxed tracks for casual and cozy games.", "keywords": ["cozy", "casual", "calm", "cheerful", "relaxing", "puzzle"] },
+        { "slug": "dark", "name": "Horror & suspense", "description": "Dark ambient, tension and stealth tracks.", "keywords": ["horror", "dark", "suspense", "tension", "stealth", "creepy", "ambient"] },
+        { "slug": "electronic", "name": "Sci-fi & electronic", "description": "Synthwave, cyberpunk, electronic and space ambient tracks.", "keywords": ["sci-fi", "electronic", "synthwave", "cyberpunk", "space", "techno"] },
+        { "slug": "retro", "name": "Retro & chiptune", "description": "8-bit and 16-bit style chiptune music.", "keywords": ["chiptune", "8-bit", "16-bit", "retro", "arcade", "pixel"] },
+        { "slug": "world", "name": "World, historic & genre", "description": "Music in regional, historic or genre styles: East Asian, Western, pirate, noir and more.", "keywords": ["world music", "historic", "east asian", "western", "pirate", "jazz", "folk"] },
+        { "slug": "jingles", "name": "Jingles & stingers", "description": "Short victory, defeat, level-up and reward cues.", "keywords": ["jingle", "stinger", "fanfare", "victory", "game over", "level up"] }
+      ]
+    },
+    {
+      "slug": "sounds",
+      "name": "Sound effects",
+      "description": "One-shot sound effects and ambient loops for combat, magic, UI, creatures, vehicles and environments.",
+      "keywords": ["sound", "sfx", "sound effect", "audio", "foley", "ambience", "noise"],
+      "subcategories": [
+        { "slug": "combat", "name": "Combat & weapons", "description": "Swords, guns, impacts, explosions and battle sounds.", "keywords": ["combat", "weapon", "sword", "gun", "impact", "explosion", "hit"] },
+        { "slug": "magic", "name": "Magic & sci-fi", "description": "Spells, portals, lasers and futuristic technology sounds.", "keywords": ["magic", "spell", "laser", "sci-fi", "portal", "energy"] },
+        { "slug": "ui", "name": "UI, rewards & arcade", "description": "Clicks, confirms, pickups, coins, level-ups and retro arcade blips.", "keywords": ["ui", "click", "button", "pickup", "coin", "level up", "arcade", "chiptune"] },
+        { "slug": "ambience", "name": "Ambience & weather", "description": "Ambient beds, weather, nature and crowd loops.", "keywords": ["ambience", "ambient", "loop", "weather", "rain", "wind", "nature", "crowd"] },
+        { "slug": "creatures", "name": "Creatures & voices", "description": "Monster roars, animal calls and creature sounds.", "keywords": ["creature", "monster", "roar", "growl", "animal", "voice"] },
+        { "slug": "foley", "name": "Foley, footsteps & mechanisms", "description": "Footsteps, doors, locks, machinery, crafting, vehicles and household foley.", "keywords": ["foley", "footsteps", "door", "mechanism", "machine", "vehicle", "crafting"] },
+        { "slug": "horror", "name": "Horror & stingers", "description": "Scary stingers, whispers, heartbeats and musical hits.", "keywords": ["horror", "stinger", "scary", "whisper", "suspense", "jump scare"] }
+      ]
+    }
+  ]
+}

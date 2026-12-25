@@ -1,18 +1,43 @@
 {
   "id": "simulation-icons",
+  "slug": "simulation-icons",
+  "title": "Simulation icons",
   "name": "Simulation icons",
   "genre": "Simulation",
-  "category": "Icons",
+  "category": "icons",
+  "subcategory": "objects",
   "type": "icon",
-  "description": "Vehicles and farm tools cut out on transparent backgrounds for transport and farming menus.",
+  "description": "Vehicles and farm tools cut out on transparent backgrounds for transport and farming menus. Contains 5 PNG icons, mostly 1536×1024, with transparent backgrounds.",
+  "keywords": [
+    "simulation",
+    "object",
+    "tool",
+    "gadget",
+    "instrument",
+    "household",
+    "vehicle",
+    "farm",
+    "town",
+    "travel",
+    "wooden",
+    "animal",
+    "bicycle",
+    "bike",
+    "bus",
+    "car",
+    "garden",
+    "kids",
+    "pink",
+    "plough"
+  ],
   "games": [
     "wondersky-school"
   ],
   "assets": [
-    {"id":"simulation-icons/yellow-school-bus","format":"png","name":"Yellow school bus","description":"A cheerful yellow school bus with a windscreen, round lights and black wheels, cut out as a town or travel vehicle icon.","tags":["icon","bus","school","vehicle","travel","town","transparent"],"bytes":2133826,"sha256":"ceb25d2491b5334f2eba549c882c15f151713c08b79aff634009cfaef2c0c261","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-icons/yellow-school-bus.png","preview":"https://openassets.antgames.ai/previews/simulation-icons/yellow-school-bus.webp"},
-    {"id":"simulation-icons/wooden-wheeled-plough","format":"png","name":"Wooden wheeled plough","description":"A wooden wheeled plough with a metal blade and a spoked wheel on soil, cut out for farm, garden or gardening icons.","tags":["icon","plough","farm","wooden","garden","tool","transparent"],"bytes":2055599,"sha256":"7d636157cd5133f8ae7af266c6c222876c173f31dbd6ec1425a330e2c141ff48","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-icons/wooden-wheeled-plough.png","preview":"https://openassets.antgames.ai/previews/simulation-icons/wooden-wheeled-plough.webp"},
-    {"id":"simulation-icons/pink-kids-bicycle","format":"png","name":"Pink kids' bicycle","description":"A pink child's bicycle with a wicker basket, bell and training wheels, cut out as a travel or town item icon.","tags":["icon","bicycle","bike","travel","kids","vehicle","transparent"],"bytes":2043763,"sha256":"f26f3982f52296b26f6174d2de1fe84dde626f294f6793d04c804cb6ffdd860a","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-icons/pink-kids-bicycle.png","preview":"https://openassets.antgames.ai/previews/simulation-icons/pink-kids-bicycle.webp"},
-    {"id":"simulation-icons/red-toy-car","format":"png","name":"Red toy car","description":"A cheerful red toy car with big round headlights and brown wheels, cut out as a town or racing vehicle icon.","tags":["icon","car","vehicle","toy","racing","town","transparent"],"bytes":2241526,"sha256":"ac121400ef2c3c80c61ed5c95a2cc4bd6cd7abb5363d0a4dc3d97aa306b8abf8","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-icons/red-toy-car.png","preview":"https://openassets.antgames.ai/previews/simulation-icons/red-toy-car.webp"},
-    {"id":"simulation-icons/wooden-water-trough","format":"png","name":"Wooden water trough","description":"A rustic wooden trough with iron bands filled with clear blue water, cut out for farm, animal or garden icons.","tags":["icon","trough","water","farm","wooden","animal","transparent"],"bytes":2082426,"sha256":"e76678baf2439dd40f8236f97e356232ae13fde5d429474ebc6c87879358066a","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-icons/wooden-water-trough.png","preview":"https://openassets.antgames.ai/previews/simulation-icons/wooden-water-trough.webp"}
+    {"id":"simulation-icons/yellow-school-bus","format":"png","name":"Yellow school bus","description":"A cheerful yellow school bus with a windscreen, round lights and black wheels, cut out as a town or travel vehicle icon.","tags":["bus","yellow","school","vehicle","travel","town"],"subject":"bus","bytes":2133826,"sha256":"ceb25d2491b5334f2eba549c882c15f151713c08b79aff634009cfaef2c0c261","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-icons/yellow-school-bus.png","preview":"https://openassets.antgames.ai/previews/simulation-icons/yellow-school-bus.webp"},
+    {"id":"simulation-icons/wooden-wheeled-plough","format":"png","name":"Wooden wheeled plough","description":"A wooden wheeled plough with a metal blade and a spoked wheel on soil, cut out for farm, garden or gardening icons.","tags":["plough","wooden","wheeled","farm","garden","tool"],"subject":"plough","bytes":2055599,"sha256":"7d636157cd5133f8ae7af266c6c222876c173f31dbd6ec1425a330e2c141ff48","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-icons/wooden-wheeled-plough.png","preview":"https://openassets.antgames.ai/previews/simulation-icons/wooden-wheeled-plough.webp"},
+    {"id":"simulation-icons/pink-kids-bicycle","format":"png","name":"Pink kids' bicycle","description":"A pink child's bicycle with a wicker basket, bell and training wheels, cut out as a travel or town item icon.","tags":["bicycle","pink","kids","bike","travel","vehicle"],"subject":"bicycle","bytes":2043763,"sha256":"f26f3982f52296b26f6174d2de1fe84dde626f294f6793d04c804cb6ffdd860a","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-icons/pink-kids-bicycle.png","preview":"https://openassets.antgames.ai/previews/simulation-icons/pink-kids-bicycle.webp"},
+    {"id":"simulation-icons/red-toy-car","format":"png","name":"Red toy car","description":"A cheerful red toy car with big round headlights and brown wheels, cut out as a town or racing vehicle icon.","tags":["car","red","toy","vehicle","racing","town"],"subject":"car","bytes":2241526,"sha256":"ac121400ef2c3c80c61ed5c95a2cc4bd6cd7abb5363d0a4dc3d97aa306b8abf8","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-icons/red-toy-car.png","preview":"https://openassets.antgames.ai/previews/simulation-icons/red-toy-car.webp"},
+    {"id":"simulation-icons/wooden-water-trough","format":"png","name":"Wooden water trough","description":"A rustic wooden trough with iron bands filled with clear blue water, cut out for farm, animal or garden icons.","tags":["trough","wooden","water","farm","animal"],"subject":"trough","bytes":2082426,"sha256":"e76678baf2439dd40f8236f97e356232ae13fde5d429474ebc6c87879358066a","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-icons/wooden-water-trough.png","preview":"https://openassets.antgames.ai/previews/simulation-icons/wooden-water-trough.webp"}
   ]
 }

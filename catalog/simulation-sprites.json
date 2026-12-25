@@ -1,14 +1,35 @@
 {
   "id": "simulation-sprites",
+  "slug": "simulation-sprites",
+  "title": "Simulation sprites",
   "name": "Simulation sprites",
   "genre": "Simulation",
-  "category": "Sprites",
+  "category": "props",
+  "subcategory": "themed",
   "type": "sprite",
-  "description": "A rope-wrapped mooring post cut out on a transparent background for harbour scenes.",
+  "description": "A rope-wrapped mooring post cut out on a transparent background for harbour scenes. Contains 1 PNG sprite, mostly 1246×1262, with transparent backgrounds.",
+  "keywords": [
+    "simulation",
+    "themed",
+    "world",
+    "setting",
+    "style kit",
+    "steampunk",
+    "wild west",
+    "cyberpunk",
+    "dock",
+    "harbour",
+    "mooring",
+    "post",
+    "rope",
+    "sailing",
+    "wood",
+    "wrapped"
+  ],
   "games": [
     "wondersky-school"
   ],
   "assets": [
-    {"id":"simulation-sprites/rope-wrapped-mooring-post","format":"png","name":"Rope wrapped mooring post","description":"A wooden mooring post with a coil of rope, cut out for harbour, dock or sailing scenes.","tags":["sprite","harbour","dock","rope","wood","sailing","transparent"],"bytes":1532287,"sha256":"0c0a8d6d951bc1bc9fb7318c7b8eeb49a9bca9732dd053061fefc1d1f573369f","width":1246,"height":1262,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-sprites/rope-wrapped-mooring-post.png","preview":"https://openassets.antgames.ai/previews/simulation-sprites/rope-wrapped-mooring-post.webp"}
+    {"id":"simulation-sprites/rope-wrapped-mooring-post","format":"png","name":"Rope wrapped mooring post","description":"A wooden mooring post with a coil of rope, cut out for harbour, dock or sailing scenes.","tags":["post","rope","wrapped","mooring","harbour","dock","wood","sailing"],"subject":"post","bytes":1532287,"sha256":"0c0a8d6d951bc1bc9fb7318c7b8eeb49a9bca9732dd053061fefc1d1f573369f","width":1246,"height":1262,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/simulation-sprites/rope-wrapped-mooring-post.png","preview":"https://openassets.antgames.ai/previews/simulation-sprites/rope-wrapped-mooring-post.webp"}
   ]
 }

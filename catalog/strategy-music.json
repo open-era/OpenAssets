@@ -1,16 +1,40 @@
 {
   "id": "strategy-music",
+  "slug": "strategy-music",
+  "title": "Strategy music",
   "name": "Strategy music",
   "genre": "Strategy",
-  "category": "Music",
+  "category": "music",
+  "subcategory": "world",
   "type": "music",
-  "description": "Driving battle themes with heavy drums for desert and naval fights.",
+  "description": "Driving battle themes with heavy drums for desert and naval fights. Contains 2 WAV music tracks, 40.0 to 44.0 seconds long.",
+  "keywords": [
+    "strategy",
+    "world music",
+    "historic",
+    "east asian",
+    "western",
+    "pirate",
+    "jazz",
+    "folk",
+    "battle",
+    "brass",
+    "cinematic",
+    "desert",
+    "drums",
+    "duel",
+    "naval",
+    "percussion",
+    "tense",
+    "tension",
+    "warship"
+  ],
   "games": [
     "heliograph",
     "warship-workshop"
   ],
   "assets": [
-    {"id":"strategy-music/desert-battle-tension","format":"wav","name":"Desert battle tension","description":"A tense cinematic battle track with frame drums, a low drone and plucked strings for desert fights.","tags":["music","battle","tense","desert","percussion","cinematic"],"bytes":8448078,"sha256":"0db6d258dca22534f1984d1920cb08c1961effbb4501b14cdbd24d3af6b498c8","game":"heliograph","gameTitle":"Heliograph","sampleRate":48000,"channels":2,"seconds":44,"url":"https://openassets.antgames.ai/files/strategy-music/desert-battle-tension.wav"},
-    {"id":"strategy-music/naval-duel-drums","format":"wav","name":"Naval duel drums","description":"Driving battle music for two warships, with pounding war drums, steel percussion and a heavy brass horn.","tags":["music","battle","drums","naval","warship","brass"],"bytes":7680078,"sha256":"d7b7d47c5585eed50c89accae12e3056b709678bef34d0fa3d42a20329141587","game":"warship-workshop","gameTitle":"Warship Workshop","sampleRate":48000,"channels":2,"seconds":40,"url":"https://openassets.antgames.ai/files/strategy-music/naval-duel-drums.wav"}
+    {"id":"strategy-music/desert-battle-tension","format":"wav","name":"Desert battle tension","description":"A tense cinematic battle track with frame drums, a low drone and plucked strings for desert fights.","tags":["desert","battle","tension","tense","percussion","cinematic"],"bytes":8448078,"sha256":"0db6d258dca22534f1984d1920cb08c1961effbb4501b14cdbd24d3af6b498c8","game":"heliograph","gameTitle":"Heliograph","sampleRate":48000,"channels":2,"seconds":44,"url":"https://openassets.antgames.ai/files/strategy-music/desert-battle-tension.wav"},
+    {"id":"strategy-music/naval-duel-drums","format":"wav","name":"Naval duel drums","description":"Driving battle music for two warships, with pounding war drums, steel percussion and a heavy brass horn.","tags":["naval","duel","drums","battle","warship","brass"],"bytes":7680078,"sha256":"d7b7d47c5585eed50c89accae12e3056b709678bef34d0fa3d42a20329141587","game":"warship-workshop","gameTitle":"Warship Workshop","sampleRate":48000,"channels":2,"seconds":40,"url":"https://openassets.antgames.ai/files/strategy-music/naval-duel-drums.wav"}
   ]
 }
