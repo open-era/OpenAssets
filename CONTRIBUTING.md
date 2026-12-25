@@ -6,7 +6,11 @@ OpenAssets maintains the public catalog, pack guides and command-line tool for [
 
 [Open an issue](https://github.com/open-era/OpenAssets/issues/new) to report a broken download, checksum mismatch, missing preview or incorrect label. Include the full asset ID, such as `casual-models/fox`. For asset requests, describe the genre, type and style you need. You can also share a link to a game you made with OpenAssets.
 
-The [visual library](https://openvfx.ai/assets/) publishes `catalog.json`, `index.json`, `packs/`, `README.md`, `llms.txt` and `NOTICE.txt` together. Report corrections in an issue so the next export includes them. Hand edits to these files get overwritten.
+## Changing the catalogue
+
+Each pack is one file, `catalog/<pack>.json`, with one asset per line. No file in Git lists all the packs, so changes to different packs never conflict. Fields that follow from the pack or the ID (genre, type, URL, page, licence) are left out, and `tools/catalog.mjs` fills them in. Check a change with `node tools/catalog.mjs check`.
+
+`catalog.json`, `index.json` and `registry/` are local builds and are not in Git: `node tools/catalog.mjs join` and `node tools/keywords.mjs` make them. The [visual library](https://openvfx.ai/assets/) builds its own copies from the pack files.
 
 ## CLI changes
 

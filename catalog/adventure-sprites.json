@@ -1,0 +1,16 @@
+{
+  "id": "adventure-sprites",
+  "name": "Adventure sprites",
+  "genre": "Adventure",
+  "category": "Sprites",
+  "type": "sprite",
+  "description": "Rocks, arches and a climber cut out on transparent backgrounds for platform and exploration scenes.",
+  "games": [
+    "wondersky-school"
+  ],
+  "assets": [
+    {"id":"adventure-sprites/ivy-stone-arch","format":"png","name":"Ivy stone arch","description":"A ruined stone archway covered in ivy and moss with rocks at its base, cut out as an adventure or ruins map piece.","tags":["sprite","arch","ruins","ivy","stone","adventure","transparent"],"bytes":2323179,"sha256":"369bc1e93f5606565cf39d294936b31bc7248c8f86b920a49793adaef6654e0a","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/adventure-sprites/ivy-stone-arch.png","preview":"https://openassets.antgames.ai/previews/adventure-sprites/ivy-stone-arch.webp"},
+    {"id":"adventure-sprites/child-climbing-rock","format":"png","name":"Child climbing rock","description":"A child in a red helmet climbing a grey rock with a rope, on a grassy base, cut out as an adventure or climbing prop.","tags":["sprite","climbing","rock","adventure","child","sport","transparent"],"bytes":1826264,"sha256":"593de70e22707bcf982c131cc4b6c97c8e4e563fbf9d211cc380f5a28cf1b04a","width":1254,"height":1254,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/adventure-sprites/child-climbing-rock.png","preview":"https://openassets.antgames.ai/previews/adventure-sprites/child-climbing-rock.webp"},
+    {"id":"adventure-sprites/mossy-rock-pile","format":"png","name":"Mossy rock pile","description":"A pile of three rounded grey and tan rocks with patches of moss, cut out as a landscape or path prop.","tags":["sprite","rock","moss","landscape","nature","prop","transparent"],"bytes":2375175,"sha256":"f7d64a671d56d8556984d49b10fa1c453b514718f639e3e8587828283b573848","width":1536,"height":1024,"alpha":true,"game":"wondersky-school","gameTitle":"Wondersky School","url":"https://openassets.antgames.ai/files/adventure-sprites/mossy-rock-pile.png","preview":"https://openassets.antgames.ai/previews/adventure-sprites/mossy-rock-pile.webp"}
+  ]
+}

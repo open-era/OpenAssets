@@ -1,0 +1,16 @@
+{
+  "id": "simulation-backgrounds",
+  "name": "Simulation backgrounds",
+  "genre": "Simulation",
+  "category": "Backgrounds",
+  "type": "background",
+  "description": "Industrial halls and city skylines for builders and management games.",
+  "games": [
+    "bridge-stress-test",
+    "laser-sword-arena"
+  ],
+  "assets": [
+    {"id":"simulation-backgrounds/river-city-skyline","format":"webp","name":"River city skyline","description":"A painted brick city skyline with arches, towers and chimneys on transparency, usable as a far-distance layer for bridge scenes.","tags":["background","city","skyline","painted","backdrop","bridge","transparent"],"bytes":177628,"sha256":"bf577ba4d0c927c37ec7a99952011a18e1a32cec8f970085a724c50b0f5ad3a8","width":2048,"height":1024,"alpha":true,"game":"bridge-stress-test","gameTitle":"Bridge Stress Test","url":"https://openassets.antgames.ai/files/simulation-backgrounds/river-city-skyline.webp","preview":"https://openassets.antgames.ai/previews/simulation-backgrounds/river-city-skyline.webp"},
+    {"id":"simulation-backgrounds/brass-pump-hall","format":"png","name":"Brass pump hall","description":"A dim industrial hall of brass pipes, valves and large gear wheels above a reflective wet floor, for factory level backdrops.","tags":["background","industrial","pipes","gears","machine","steampunk"],"bytes":2309870,"sha256":"8c01a8632aebecb3012e5edacf5836a8e3f14f393dbec60bcb127443758bc45a","width":2172,"height":724,"alpha":false,"game":"laser-sword-arena","gameTitle":"Jesith","url":"https://openassets.antgames.ai/files/simulation-backgrounds/brass-pump-hall.png","preview":"https://openassets.antgames.ai/previews/simulation-backgrounds/brass-pump-hall.webp"}
+  ]
+}

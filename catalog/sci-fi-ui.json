@@ -1,0 +1,15 @@
+{
+  "id": "sci-fi-ui",
+  "name": "Sci-fi UI elements",
+  "genre": "Sci-fi",
+  "category": "UI elements",
+  "type": "ui",
+  "description": "Bevelled metal header and button plates without text for futuristic menus.",
+  "games": [
+    "warship-workshop"
+  ],
+  "assets": [
+    {"id":"sci-fi-ui/dark-bevel-header-panel","format":"jpg","name":"Dark bevelled header panel","description":"A dark rectangular panel with a bevelled edge and corner studs, usable as a clean UI header frame without text.","tags":["ui","panel","frame","dark","header"],"bytes":389943,"sha256":"2e92bd319304b62119dd6147bc4a51e928ab0fcafaa21449f2d82f533ac6533b","width":1344,"height":756,"alpha":false,"game":"warship-workshop","gameTitle":"Warship Workshop","url":"https://openassets.antgames.ai/files/sci-fi-ui/dark-bevel-header-panel.jpg","preview":"https://openassets.antgames.ai/previews/sci-fi-ui/dark-bevel-header-panel.webp"},
+    {"id":"sci-fi-ui/gold-bevel-button-plate","format":"jpg","name":"Gold bevelled button plate","description":"A brushed gold rectangular plate with a dark bevelled frame, usable as a clean UI button background without text.","tags":["ui","button","gold","frame","plate"],"bytes":530760,"sha256":"cb6df2a58b12db35017be07286010682082aebaae1b44be55c2fc49b9b828ed9","width":1344,"height":756,"alpha":false,"game":"warship-workshop","gameTitle":"Warship Workshop","url":"https://openassets.antgames.ai/files/sci-fi-ui/gold-bevel-button-plate.jpg","preview":"https://openassets.antgames.ai/previews/sci-fi-ui/gold-bevel-button-plate.webp"}
+  ]
+}

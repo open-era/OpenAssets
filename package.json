@@ -8,6 +8,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test tools/assets.test.mjs tools/catalog.test.mjs tools/generate-image.test.mjs tools/find.test.mjs",
+    "catalog": "node tools/catalog.mjs",
     "keywords": "node tools/keywords.mjs",
     "generate-image": "node tools/generate-image.mjs"
   }

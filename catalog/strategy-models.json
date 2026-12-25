@@ -1,0 +1,15 @@
+{
+  "id": "strategy-models",
+  "name": "Strategy 3D models",
+  "genre": "Strategy",
+  "category": "3D models",
+  "type": "model",
+  "description": "Textured base buildings and power structures as static GLBs.",
+  "games": [
+    "apogee-keep"
+  ],
+  "assets": [
+    {"id":"strategy-models/green-flask-lab-building","format":"glb","name":"Green flask lab building","description":"A grey sci-fi lab building with a green glowing flask on top and glowing green panels, for base or science-station scenes.","tags":["model","lab","flask","building","science","base"],"bytes":291028,"sha256":"c619b894ba057fd314262270b48d7892e53a13c9a43418326db81837185f3ef7","game":"apogee-keep","gameTitle":"Apogee Keep","triangles":2000,"meshes":1,"animations":0,"skinned":false,"extensions":["EXT_texture_webp"],"textures":6,"url":"https://openassets.antgames.ai/files/strategy-models/green-flask-lab-building.glb","preview":"https://openassets.antgames.ai/previews/strategy-models/green-flask-lab-building.webp"},
+    {"id":"strategy-models/yellow-power-capacitor","format":"glb","name":"Yellow power capacitor","description":"A squat grey and yellow sci-fi power capacitor block with glowing vents and red pipes, for base or factory props.","tags":["model","capacitor","power","sci-fi","building","base"],"bytes":258912,"sha256":"f17ee16c8c6604f2e29387973cc1d89caf0b5ab7609f1c61e9502545fd0783fd","game":"apogee-keep","gameTitle":"Apogee Keep","triangles":1860,"meshes":1,"animations":0,"skinned":false,"extensions":["EXT_texture_webp"],"textures":6,"url":"https://openassets.antgames.ai/files/strategy-models/yellow-power-capacitor.glb","preview":"https://openassets.antgames.ai/previews/strategy-models/yellow-power-capacitor.webp"}
+  ]
+}

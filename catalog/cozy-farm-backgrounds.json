@@ -1,0 +1,15 @@
+{
+  "id": "cozy-farm-backgrounds",
+  "name": "Cozy storybook backgrounds",
+  "genre": "Casual",
+  "category": "Backgrounds",
+  "type": "background",
+  "description": "Pastoral coastal sky and watercolor parallax island, lighthouse and meadow layers for cozy games.",
+  "games": [],
+  "assets": [
+    {"id":"cozy-farm-backgrounds/plx-coast-l0-sky","format":"png","name":"Coast L0 sky","description":"Wide 2D pastoral coastal sky backdrop plate, soft watercolor azure sky with fluffy warm cream summer clouds fading gently to sunlit peach at the horizon.","tags":["background","casual","storybook","watercolor","cozy","parallax","painted","coast","sky"],"bytes":2383476,"sha256":"226669cb424d18b5bc26d81ec1d76fad05cc51c76dab96e4b524e8b62a23b1fa","width":1536,"height":1024,"alpha":false,"localPath":"generated/kit-cozy-storybook-farm/backgrounds/plx-coast-L0-sky.png"},
+    {"id":"cozy-farm-backgrounds/plx-coast-l1-islands","format":"png","name":"Coast L1 islands","description":"Isolated 2D side-scrolling far coastal islands parallax layer, gentle hazy pastel blue-green sea islets and calm sunlit horizon water band across the lower third.","tags":["background","casual","storybook","watercolor","cozy","parallax","transparent","painted","coast","islands"],"bytes":940948,"sha256":"03208f6339ce436a527499cc5e7a6dd806fe476aaddcf5aec3c9cf7eaece717c","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-cozy-storybook-farm/backgrounds/plx-coast-L1-islands.png"},
+    {"id":"cozy-farm-backgrounds/plx-coast-l2-lighthouse-cliff","format":"png","name":"Coast L2 lighthouse cliff","description":"Isolated 2D side-scrolling midground coastal bluff parallax layer, warm grassy coastal headland cliffs crowned with a cozy red-and-white striped stone lighthouse and tiny harbor cottages.","tags":["background","casual","storybook","watercolor","cozy","parallax","transparent","painted","coast","lighthouse","cliff"],"bytes":1214049,"sha256":"8c46a81c6b9ceafa34e94662a8b295ee8b5943d2140eb06d5b2e97cee1961cfc","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-cozy-storybook-farm/backgrounds/plx-coast-L2-lighthouse-cliff.png"},
+    {"id":"cozy-farm-backgrounds/plx-coast-l3-meadow","format":"png","name":"Coast L3 meadow","description":"Isolated 2D side-scrolling near coastal meadow parallax layer, rolling wildflower clover hill, weathered white picket fence and swaying coastal sea-oats along the bottom edge.","tags":["background","casual","storybook","watercolor","cozy","parallax","transparent","painted","coast","meadow"],"bytes":1402377,"sha256":"becc56c98b10a4e04c212ea8cdc486acb126ffe7d69b50ce3eaea3f054f40376","width":1536,"height":1024,"alpha":true,"localPath":"generated/kit-cozy-storybook-farm/backgrounds/plx-coast-L3-meadow.png"}
+  ]
+}

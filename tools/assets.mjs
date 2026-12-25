@@ -7,7 +7,11 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const catalog = JSON.parse(await readFile(new URL('../catalog.json', import.meta.url), 'utf8'));
+const root = fileURLToPath(new URL('../', import.meta.url));
+// A checkout holds one file per pack. A single catalog.json works too.
+const catalog = existsSync(path.join(root, 'catalog'))
+  ? (await import('./catalog.mjs')).readCatalog(root)
+  : JSON.parse(await readFile(path.join(root, 'catalog.json'), 'utf8'));
 const assetsById = new Map(catalog.assets.map(asset => [asset.id, asset]));
 
 const help = `OpenAssets · CC0 game art, 3D models and audio from Ant Games
@@ -23,7 +27,8 @@ node tools/assets.mjs fetch <pack/item> [...] --out <directory> [--json]
 Search filters include --format glb, --max-kb 500, --max-triangles 20000,
 --min-width 1024, --transparent, --animated, --loop, --no-draco, --max-seconds 2.
 Find supports plain-English & 10-language keyword search with calibrated p*q ranking,
-weak-match detection, and split index lookup (registry/k/v1/).
+weak-match detection. For many searches, build the split index once with
+node tools/keywords.mjs (registry/k/v1/, not in Git).
 Run packs to see available genre and type pairs. Search and find work offline.
 Fetch processes each distinct ID once, in the order supplied.
 All catalog assets are CC0 1.0 Universal. See LICENSE.txt or
@@ -305,7 +310,10 @@ export async function findAssets(query, flags = {}, sharedStore = null) {
   if (flags.indexed && !hasIndex) {
     throw new Error('Keyword index not found at registry/k/v1/manifest.json. Run: node tools/keywords.mjs');
   }
-  const useIndex = hasIndex && flags.indexed !== false;
+  // The index is a local build. After a pull it can be older than the catalogue: then search the catalogue itself.
+  const current = hasIndex && JSON.parse(await readFile(path.join(indexDir, 'manifest.json'), 'utf8')).count === catalog.count;
+  if (flags.indexed && !current) throw new Error('The keyword index is out of date. Run: node tools/keywords.mjs');
+  const useIndex = current && flags.indexed !== false;
   if (useIndex) {
     const store = sharedStore ?? createIndexStore(indexDir);
     const raw = await findIndexed(query, store, flags);

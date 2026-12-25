@@ -1,0 +1,17 @@
+{
+  "id": "title-screen-backgrounds",
+  "name": "Title screen backgrounds",
+  "genre": "Adventure",
+  "category": "Backgrounds",
+  "type": "background",
+  "description": "Wide key-art plates across anime, cozy, cyberpunk, fantasy and gothic styles for title and menu screens.",
+  "games": [],
+  "assets": [
+    {"id":"title-screen-backgrounds/title-anime-skyline","format":"png","name":"Anime skyline","description":"Widescreen game title screen key art backdrop illustration.","tags":["background","adventure","key-art","title-screen","menu","anime","title","skyline"],"bytes":2681172,"sha256":"1c5584602405de16bc9350e921b319ea02be8531c6560fc58d65caa575f46b2b","width":1536,"height":1024,"alpha":false,"localPath":"generated/titles/backgrounds/title-anime-skyline.png"},
+    {"id":"title-screen-backgrounds/title-cozy-valley","format":"png","name":"Cozy valley","description":"Widescreen game title screen key art backdrop illustration, idyllic sunlit pastoral farming valley vista with a red-roofed timber cottage, spinning windmill.","tags":["background","adventure","key-art","title-screen","menu","storybook","watercolor","cozy","painted","title","valley"],"bytes":3022628,"sha256":"77a436948fe462caadc3b3d91c8b0d53157a14216183384ba83b623f43fb5ccb","width":1536,"height":1024,"alpha":false,"localPath":"generated/titles/backgrounds/title-cozy-valley.png"},
+    {"id":"title-screen-backgrounds/title-fantasy-keep","format":"png","name":"Fantasy keep","description":"Widescreen game title screen key art backdrop illustration.","tags":["background","adventure","key-art","title-screen","menu","painted","title","fantasy","keep"],"bytes":2513436,"sha256":"2abfe28b5ac32b43dfb40c4bdc39a9a6d0bec25415bad4a17dc712c1582d51c1","width":1536,"height":1024,"alpha":false,"localPath":"generated/titles/backgrounds/title-fantasy-keep.png"},
+    {"id":"title-screen-backgrounds/title-gothic-manor","format":"png","name":"Gothic manor","description":"Aged rust, tarnished iron and soot tones, widescreen game title screen key art backdrop illustration.","tags":["background","adventure","key-art","title-screen","menu","grim","dark-fantasy","title","gothic","manor"],"bytes":2528767,"sha256":"58c287b437beeaa900a38b83e1ee6ec5c89a65af3b08d93ca14693fbc53498c6","width":1536,"height":1024,"alpha":false,"localPath":"generated/titles/backgrounds/title-gothic-manor.png"},
+    {"id":"title-screen-backgrounds/title-neon-starfleet","format":"png","name":"Neon starfleet","description":"Widescreen game title screen key art backdrop illustration.","tags":["background","adventure","key-art","title-screen","menu","cyberpunk","neon","title","starfleet"],"bytes":2856345,"sha256":"e1b5677d6a50559406db9372422a6ea83d7c28405c996a557a99a432a2e70c94","width":1536,"height":1024,"alpha":false,"localPath":"generated/titles/backgrounds/title-neon-starfleet.png"},
+    {"id":"title-screen-backgrounds/title-tabletop-parlor","format":"png","name":"Tabletop parlor","description":"Widescreen game title screen key art backdrop illustration, cozy candlelit grand guild parlor wooden table perspective with brass compass, leather-bound grimoire.","tags":["background","adventure","key-art","title-screen","menu","painted","title","tabletop","parlor"],"bytes":2599279,"sha256":"1efd31f0aa3ae94bf82c8b63e030c8199471aa5e1c9bbe924af75b5a2b79d8e5","width":1536,"height":1024,"alpha":false,"localPath":"generated/titles/backgrounds/title-tabletop-parlor.png"}
+  ]
+}

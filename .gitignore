@@ -1,14 +1,15 @@
 node_modules/
 my-game/
-generated/
-incoming-gemini/
-incoming-wave3/
-incoming-wave4/
-incoming-wave5/
-incoming-wave6/
-incoming-wave7/
-incoming-wave8/
+# Media lives on the server and is downloaded by URL. GitHub holds the catalogue and the tools.
+generated
+incoming-*
+# Local builds of the catalogue: node tools/catalog.mjs join, node tools/keywords.mjs
+/catalog.json
+/index.json
+/registry/
+/packs/
 .env
 .env.local
+.logs/
 .DS_Store
 Thumbs.db

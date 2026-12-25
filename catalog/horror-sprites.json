@@ -1,0 +1,19 @@
+{
+  "id": "horror-sprites",
+  "name": "Horror sprites",
+  "genre": "Horror",
+  "category": "Sprites",
+  "type": "sprite",
+  "description": "Six detailed mutant silhouettes on transparent backgrounds for survival encounters and character cards.",
+  "games": [
+    "biofuel-bastion"
+  ],
+  "assets": [
+    {"id":"horror-sprites/thorn-giant","format":"webp","name":"Thorn giant","description":"A towering mutant with spiked shoulders and exposed green ribs.","tags":["sprite","survival","monster","zombie","enemy","cutout","creature","transparent"],"bytes":50878,"sha256":"8778a1e8c26539d1a4218bfa9c24f1fcce1a901a3157d157ac956813b78a4f29","width":512,"height":512,"alpha":true,"game":"biofuel-bastion","gameTitle":"Biofuel Bastion","url":"https://openassets.antgames.ai/files/horror-sprites/thorn-giant.webp","preview":"https://openassets.antgames.ai/files/horror-sprites/thorn-giant.webp"},
+    {"id":"horror-sprites/feral-runner","format":"webp","name":"Feral runner","description":"A lean running undead creature with moss-green growths.","tags":["sprite","survival","monster","zombie","enemy","cutout","creature","transparent"],"bytes":44052,"sha256":"177d56831d721551f03b543bf6556a013e8cb87b36e9a7539390bb4f7673474b","width":512,"height":512,"alpha":true,"game":"biofuel-bastion","gameTitle":"Biofuel Bastion","url":"https://openassets.antgames.ai/files/horror-sprites/feral-runner.webp","preview":"https://openassets.antgames.ai/files/horror-sprites/feral-runner.webp"},
+    {"id":"horror-sprites/toxic-mutant","format":"webp","name":"Toxic mutant","description":"A bent mutant with a bright green sac and trailing tendrils.","tags":["sprite","survival","monster","zombie","enemy","cutout","creature","transparent"],"bytes":43292,"sha256":"4a5396a00c3a361b0eb7569a10fb53b8c7d8ec61fd569b42b188bdff5bda027b","width":512,"height":512,"alpha":true,"game":"biofuel-bastion","gameTitle":"Biofuel Bastion","url":"https://openassets.antgames.ai/files/horror-sprites/toxic-mutant.webp","preview":"https://openassets.antgames.ai/files/horror-sprites/toxic-mutant.webp"},
+    {"id":"horror-sprites/ironhide-mutant","format":"webp","name":"Ironhide mutant","description":"A broad hunched creature with oversized arms and glowing orange veins.","tags":["sprite","survival","monster","zombie","enemy","cutout","creature","transparent"],"bytes":56006,"sha256":"a8d4bedd8437faacfff5826c7260feaa1405ed94c07c12612c76721de5a89fc2","width":512,"height":512,"alpha":true,"game":"biofuel-bastion","gameTitle":"Biofuel Bastion","url":"https://openassets.antgames.ai/files/horror-sprites/ironhide-mutant.webp","preview":"https://openassets.antgames.ai/files/horror-sprites/ironhide-mutant.webp"},
+    {"id":"horror-sprites/swollen-horror","format":"webp","name":"Swollen horror","description":"A heavy, swollen creature with a mottled hide and clustered growths.","tags":["sprite","survival","monster","zombie","enemy","cutout","creature","transparent"],"bytes":40240,"sha256":"14eee8661a03e0c6b8a8bf7d0dca7c3b2a63eb5b6785f2de8a1e95ae02b6b0e6","width":512,"height":512,"alpha":true,"game":"biofuel-bastion","gameTitle":"Biofuel Bastion","url":"https://openassets.antgames.ai/files/horror-sprites/swollen-horror.webp","preview":"https://openassets.antgames.ai/files/horror-sprites/swollen-horror.webp"},
+    {"id":"horror-sprites/wandering-undead","format":"webp","name":"Wandering undead","description":"A gaunt undead figure in torn clothes with a lurching stance.","tags":["sprite","survival","monster","zombie","enemy","cutout","creature","transparent"],"bytes":35654,"sha256":"fa393b4c9c19152fad75bcf719dbd9b564725681e82f608761bf5aca38fab542","width":512,"height":512,"alpha":true,"game":"biofuel-bastion","gameTitle":"Biofuel Bastion","url":"https://openassets.antgames.ai/files/horror-sprites/wandering-undead.webp","preview":"https://openassets.antgames.ai/files/horror-sprites/wandering-undead.webp"}
+  ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * Build the deterministic FNV-1a split keyword index (registry/k/v1/) from catalog.json
+ * Build the deterministic FNV-1a split keyword index (registry/k/v1/) from the catalogue
  * (plus optional keywords/synonyms.json if present).
  *
  * Usage:
@@ -9,6 +9,7 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { readCatalog } from './catalog.mjs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -118,7 +119,7 @@ async function pruneStale(dir, keepNames) {
 }
 
 /**
- * Build `registry/k/v1/` deterministically from `catalog.json`.
+ * Build `registry/k/v1/` deterministically from the catalogue.
  * @param {{ root?: string, outDir?: string, buckets?: number, pageSize?: number, force?: boolean }} [opts]
  */
 export async function buildKeywordIndex(opts = {}) {
@@ -128,8 +129,7 @@ export async function buildKeywordIndex(opts = {}) {
   const pageSize = Number.isInteger(opts.pageSize) && opts.pageSize > 0 ? opts.pageSize : DEFAULT_PAGE_SIZE;
   const force = Boolean(opts.force);
 
-  const catalogPath = path.join(root, 'catalog.json');
-  const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
+  const catalog = readCatalog(root);
   const assets = Array.isArray(catalog.assets) ? catalog.assets : [];
 
   const index = buildIndex(assets, { buckets, pageSize });

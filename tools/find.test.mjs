@@ -23,10 +23,11 @@ import {
 } from '../core/find.mjs';
 import { buildKeywordIndex } from './keywords.mjs';
 import { findAssets } from './assets.mjs';
+import { readCatalog } from './catalog.mjs';
 
 const rootDir = fileURLToPath(new URL('../', import.meta.url));
 const cliPath = fileURLToPath(new URL('./assets.mjs', import.meta.url));
-const catalog = JSON.parse(await readFile(new URL('../catalog.json', import.meta.url), 'utf8'));
+const catalog = readCatalog();
 
 async function tempDir(t) {
   const dir = await mkdtemp(path.join(tmpdir(), 'openassets-find-'));
@@ -336,7 +337,8 @@ test('buildKeywordIndex generates deterministic k/v1/ files and supports keyword
   assert.equal(customHit.matches[0].id, 'sci-fi-backgrounds/ringed-planet');
 });
 
-test('checked-in registry/k/v1/ manifest is valid and CLI find / find --each work end-to-end', async () => {
+test('the built registry/k/v1/ index is valid and CLI find / find --each work end-to-end', async () => {
+  await buildKeywordIndex({ root: rootDir });
   const manifestPath = path.join(rootDir, 'registry', 'k', 'v1', 'manifest.json');
   assert.ok(existsSync(manifestPath), 'registry/k/v1/manifest.json must be built');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
@@ -409,7 +411,7 @@ test('assets.mjs getFile follows safe redirects between openassets.antgames.ai a
 
   const payload = 'redirected-star-bytes';
   const sha256 = createHash('sha256').update(payload).digest('hex');
-  const index = JSON.parse(await readFile(new URL('../index.json', import.meta.url), 'utf8'));
+  const { assets: _, ...index } = catalog;
   const assets = [
     {
       id: 'casual-icons/star',

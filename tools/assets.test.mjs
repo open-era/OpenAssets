@@ -8,9 +8,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { search } from './assets.mjs';
+import { readCatalog } from './catalog.mjs';
 
 const cli = fileURLToPath(new URL('./assets.mjs', import.meta.url));
-const index = JSON.parse(await readFile(new URL('../index.json', import.meta.url), 'utf8'));
+const { assets: _, ...index } = readCatalog();
 
 async function workspace(t) {
   const dir = await mkdtemp(path.join(tmpdir(), 'openassets-'));

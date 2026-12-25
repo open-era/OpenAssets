@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { checkCatalog, readCatalog, splitCatalog } from './catalog.mjs';
 
 const root = new URL('../', import.meta.url);
 const text = name => readFile(new URL(name, root), 'utf8');
-const index = JSON.parse(await text('index.json'));
-const { assets, ...metadata } = JSON.parse(await text('catalog.json'));
+const catalog = readCatalog();
+const { assets, ...index } = catalog;
 const readme = await text('README.md');
 const instructions = await text('llms.txt');
 
@@ -55,66 +59,42 @@ test('the asset dedication and CLI license are linked separately', async () => {
   assert.match(await text('tools/LICENSE'), /^MIT License/);
 });
 
-test('the index and catalog agree and each file appears only once', () => {
-  assert.deepEqual(index, metadata);
+test('every pack file is valid and every id, address and file appears once', () => {
+  assert.deepEqual(checkCatalog(catalog), []);
   assert.equal(index.count, assets.length);
-  assert.equal(index.collections.reduce((sum, pack) => sum + pack.count, 0), index.count);
-  assert.equal(new Set(index.collections.map(pack => pack.id)).size, index.collections.length);
-  // Names can repeat across art styles and formats. IDs and file contents must be unique.
-  for (const key of ['id', 'url', 'sha256']) {
-    const seen = new Map();
-    for (const asset of assets) {
-      const previous = seen.get(asset[key]);
-      assert.equal(previous, undefined, `Duplicate ${key} for ${previous} and ${asset.id}`);
-      seen.set(asset[key], asset.id);
-    }
+  for (const asset of assets) {
+    assert.equal(asset.license, index.licenses[asset.licenseId].url);
+    assert.equal(asset.licenseName, index.licenses[asset.licenseId].name);
+  }
+  for (const pack of index.collections) {
+    assert.equal(pack.manifest, `${index.library}${pack.id}/index.json`);
+    assert.ok(pack.name && pack.genre && pack.type && pack.description, pack.id);
   }
 });
 
-test('each pack has one guide, manifest and download row per asset', async () => {
-  const guides = await readdir(new URL('packs/', root));
-  assert.deepEqual(guides.sort(), index.collections.map(pack => pack.id + '.md').sort());
-  const byPack = Object.groupBy(assets, asset => asset.id.split('/')[0]);
+test('the check reports duplicates, bad addresses and missing text', () => {
+  const [a, b] = assets, check = rows => checkCatalog({ ...index, assets: rows }).filter(p => !p.startsWith('Empty pack'));
+  assert.deepEqual(check([a, b]), []);
+  assert.match(check([a, { ...b, sha256: a.sha256 }])[0], /Duplicate sha256/);
+  assert.match(check([{ ...a, url: 'https://example.com/x.png' }])[0], /Bad url/);
+  assert.match(check([{ ...a, tags: [] }])[0], /Missing text/);
+});
 
-  for (const pack of index.collections) {
-    const rows = byPack[pack.id];
-    assert.equal(rows?.length, pack.count, pack.id);
-    assert.equal(pack.url, index.library + pack.id + '/');
-    assert.equal(pack.manifest, pack.url + 'index.json');
-    assert.deepEqual(pack.licenseIds, ['cc0-1.0']);
-    assert.deepEqual(pack.formats, [...new Set(rows.map(asset => asset.format))]);
-    const guide = await text('packs/' + pack.id + '.md');
-    assert.ok(guide.includes('[CC0 1.0 Universal](../LICENSE.txt)'));
-    assert.ok(guide.includes(pack.manifest));
-    assert.equal(readme.split('](packs/' + pack.id + '.md)').length - 1, 1, pack.id);
-    assert.equal(instructions.split(pack.manifest).length - 1, 1, pack.id);
-
-    const downloads = guide.split('\n').filter(line => line.startsWith('| ['));
-    assert.equal(downloads.length, rows.length, pack.id);
-    for (const [i, asset] of rows.entries()) {
-      assert.ok(downloads[i].includes(`[${asset.name}](${asset.url})`), asset.id);
-      assert.ok(downloads[i].includes('`' + asset.id + '`'), asset.id);
-      assert.match(asset.id, /^[a-z0-9-]+\/[a-z0-9-]+$/);
-      assert.equal(asset.genre, pack.genre);
-      assert.equal(asset.type, pack.type);
-      const allowedUrls = [
-        `${index.mediaBase}files/${asset.id}.${asset.format}`,
-        `${index.library}files/${asset.id}.${asset.format}`,
-      ];
-      assert.ok(allowedUrls.includes(asset.url), asset.id);
-      assert.equal(asset.page, pack.url + '#' + asset.id.split('/')[1]);
-      if (asset.preview && asset.preview !== asset.url) {
-        const allowedPreviews = [
-          index.mediaBase + 'previews/' + asset.id + '.webp',
-          index.library + 'previews/' + asset.id + '.webp',
-        ];
-        assert.ok(allowedPreviews.includes(asset.preview), asset.id);
-      }
-      assert.ok(Number.isSafeInteger(asset.bytes) && asset.bytes > 0, asset.id);
-      assert.match(asset.sha256, /^[a-f0-9]{64}$/);
-      assert.ok(pack.licenseIds.includes(asset.licenseId));
-      assert.equal(asset.license, index.licenses[asset.licenseId].url);
-      assert.equal(asset.licenseName, index.licenses[asset.licenseId].name);
-    }
-  }
+test('a catalogue survives the split into pack files, and a change touches one file', t => {
+  const root = mkdtempSync(join(tmpdir(), 'openassets-split-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const collections = index.collections.slice(0, 4), ids = new Set(collections.map(p => p.id));
+  const small = { ...index, collections, assets: assets.filter(a => ids.has(a.id.split('/')[0])) };
+  small.count = small.assets.length;
+  assert.equal(splitCatalog(small, root).written, 4);
+  assert.deepEqual(readCatalog(root), small);
+  assert.equal(splitCatalog(small, root).written, 0);
+  small.assets = small.assets.map((a, i) => i ? a : { ...a, name: 'Renamed' });
+  const before = readdirSync(join(root, 'catalog')).map(f => readFileSync(join(root, 'catalog', f), 'utf8'));
+  assert.equal(splitCatalog(small, root).written, 1);
+  const after = readdirSync(join(root, 'catalog')).map(f => readFileSync(join(root, 'catalog', f), 'utf8'));
+  assert.equal(after.filter((body, i) => body !== before[i]).length, 1);
+  // Someone else's pack is never dropped by a split from an older local catalogue.
+  writeFileSync(join(root, 'catalog', 'new-pack.json'), '{}');
+  assert.throws(() => splitCatalog(small, root), /Pull and join first/);
 });
