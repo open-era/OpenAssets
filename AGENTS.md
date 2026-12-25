@@ -6,3 +6,4 @@
 - **Media never goes into Git.** GitHub blocks files over 100 MB and advises repositories under 1 GB. The files are served from openvfx.ai.
 - **Tests**: `npm test`, offline.
 - Making images: [docs/image-generation.md](docs/image-generation.md).
+- **Maintainers**: how this repository, the website and the server fit together is in `MAP.md` of the private `OpenVFX-site` repository. Nothing is uploaded by hand: a push here goes live by itself.
