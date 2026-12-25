@@ -136,6 +136,10 @@ export function splitCatalog(catalog, root = ROOT, { prune = false, prompts } = 
   const dir = join(root, 'catalog');
   mkdirSync(dir, { recursive: true });
   const { count, collections, assets, taxonomy, ...library } = catalog;
+  // Refuse an older catalogue before anything is written.
+  const keep = new Set(collections.map(p => p.id + '.json'));
+  const extra = readdirSync(dir).filter(name => !name.startsWith('_') && !keep.has(name));
+  if (extra.length && !prune) throw Error(`catalog/${extra[0]} is not in catalog.json. Pull and join first, or pass --prune to remove it.`);
   const file = join(dir, HEADER);
   const featured = existsSync(file) ? read(file).featured
     : collections.filter(p => p.games?.length).map(p => p.id);
@@ -169,17 +173,12 @@ export function splitCatalog(catalog, root = ROOT, { prune = false, prompts } = 
   // Packs that were not split this time still count for slug uniqueness.
   const others = existsSync(dir) ? readPackFiles(root, id => !collections.some(p => p.id === id)) : [];
   const enriched = enrichCatalog([...others, ...input], { prompts }).slice(others.length);
-  let written = 0, removed = 0;
+  let written = 0;
   for (const { pack, assets: list } of enriched) {
     written += save(join(dir, pack.id + '.json'), packText(pack, list, lib));
   }
-  const keep = new Set([HEADER, TAXONOMY, ...collections.map(p => p.id + '.json')]);
-  for (const name of readdirSync(dir)) if (!keep.has(name) && !name.startsWith('_')) {
-    if (!prune) throw Error(`catalog/${name} is not in catalog.json. Pull and join first, or pass --prune to remove it.`);
-    rmSync(join(dir, name));
-    removed++;
-  }
-  return { packs: collections.length, written, removed };
+  for (const name of extra) rmSync(join(dir, name));
+  return { packs: collections.length, written, removed: extra.length };
 }
 
 export function writeJoined(root = ROOT) {
