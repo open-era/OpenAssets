@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/sci-fi-portraits/) · [JSON manifest](https://openassets.antgames.ai/sci-fi-portraits/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/sci-fi-portraits/) · [JSON manifest](https://openvfx.ai/assets/sci-fi-portraits/index.json)
 
 # Sci-fi portraits
 

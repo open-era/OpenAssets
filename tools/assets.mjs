@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 /** Search the local OpenAssets catalog. Only fetch needs the network. */
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,12 +15,16 @@ ${catalog.library}
 
 node tools/assets.mjs packs [--genre fantasy] [--type sprite] [--json]
 node tools/assets.mjs search [words] [--genre sci-fi] [--type model] [--limit 10] [--json]
+node tools/assets.mjs find <words> [--type sprite] [--genre fantasy] [--format png] [--transparent] [--limit 10] [--indexed] [--json]
+node tools/assets.mjs find --each "<q1>" "<q2>" ... [--limit 5] [--indexed] [--json]
 node tools/assets.mjs show <pack/item> [--json]
 node tools/assets.mjs fetch <pack/item> [...] --out <directory> [--json]
 
 Search filters include --format glb, --max-kb 500, --max-triangles 20000,
---min-width 1024, --transparent, --no-draco, --max-seconds 2.
-Run packs to see available genre and type pairs. Search works offline.
+--min-width 1024, --transparent, --animated, --loop, --no-draco, --max-seconds 2.
+Find supports plain-English & 10-language keyword search with calibrated p*q ranking,
+weak-match detection, and split index lookup (registry/k/v1/).
+Run packs to see available genre and type pairs. Search and find work offline.
 Fetch processes each distinct ID once, in the order supplied.
 All catalog assets are CC0 1.0 Universal. See LICENSE.txt or
 ${catalog.repository}/blob/main/LICENSE.txt`;
@@ -27,7 +32,7 @@ ${catalog.repository}/blob/main/LICENSE.txt`;
 function parse(args) {
   const values = [];
   const flags = {};
-  const switches = ['json', 'transparent', 'no-draco'];
+  const switches = ['json', 'transparent', 'no-draco', 'each', 'indexed', 'animated', 'loop'];
   const numeric = ['limit', 'max-kb', 'min-width', 'max-triangles', 'max-seconds'];
 
   for (let i = 0; i < args.length; i++) {
@@ -134,11 +139,39 @@ function verified(data, asset) {
   return data.length === asset.bytes && createHash('sha256').update(data).digest('hex') === asset.sha256;
 }
 
+const ALLOWED_MEDIA_ORIGINS = new Set(['https://openvfx.ai', 'https://openassets.antgames.ai']);
+const REDIRECT_STATUSES = new Set([301, 302, 307, 308]);
+
+async function fetchMedia(startUrl) {
+  let current = startUrl;
+  for (let hop = 0; hop <= 2; hop++) {
+    const response = await fetch(current, { redirect: 'manual', signal: AbortSignal.timeout(180000) });
+    if (REDIRECT_STATUSES.has(response.status)) {
+      if (hop === 2) throw new Error(startUrl + ' exceeded maximum redirects');
+      const location = response.headers?.get('location');
+      if (!location) throw new Error(current + ' returned redirect without Location');
+      const next = new URL(location, current);
+      if (!ALLOWED_MEDIA_ORIGINS.has(next.origin)) {
+        throw new Error('Refusing redirect to disallowed origin ' + next.origin);
+      }
+      current = next.href;
+      continue;
+    }
+    if (!response.ok) throw new Error(current + ' returned HTTP ' + response.status);
+    return Buffer.from(await response.arrayBuffer());
+  }
+  throw new Error(startUrl + ' exceeded maximum redirects');
+}
+
 async function getFile(asset, directory) {
   const { id, format, url, bytes, sha256, licenseId, license } = asset;
+  const allowedUrls = [
+    `https://openvfx.ai/assets/files/${id}.${format}`,
+    `https://openassets.antgames.ai/files/${id}.${format}`,
+  ];
   if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(id) ||
       !/^(glb|png|webp|jpg|mp3|wav|ogg|hdr)$/.test(format) ||
-      url !== `https://openassets.antgames.ai/files/${id}.${format}`) {
+      !allowedUrls.includes(url)) {
     throw new Error('Invalid asset address');
   }
 
@@ -153,13 +186,133 @@ async function getFile(asset, directory) {
     if (error.code !== 'ENOENT') throw error;
   }
 
-  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(180000) });
-  if (!response.ok) throw new Error(url + ' returned HTTP ' + response.status);
-  const data = Buffer.from(await response.arrayBuffer());
+  const data = await fetchMedia(url);
   if (!verified(data, asset)) throw new Error('Checksum failed for ' + id);
   await mkdir(path.dirname(dest), { recursive: true });
   await writeFile(dest, data, { flag: 'wx' });
   return { ...details, status: 'downloaded' };
+}
+
+const NON_IMAGE_TYPES = new Set(['sound', 'music', 'model']);
+const NON_IMAGE_FORMATS = new Set(['mp3', 'wav', 'ogg', 'glb']);
+
+function buildGenerateHint(query, result) {
+  const type = result.filters?.type;
+  const format = result.filters?.format;
+  if ((type && NON_IMAGE_TYPES.has(type)) || (format && NON_IMAGE_FORMATS.has(format))) {
+    return null;
+  }
+  const slugBase = String(query || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    || (result.parsed?.tokens?.filter((t) => /^[a-z0-9-]+$/.test(t)).join('-'))
+    || 'custom-asset';
+  const slug = slugBase.slice(0, 48);
+  const isBg = type === 'background';
+  const isOpaque = isBg || type === 'texture' || type === 'portrait';
+  const size = isBg ? '1536x1024' : '1024x1024';
+  const bgFlag = isOpaque && !result.filters?.transparent ? '' : ' --background transparent';
+  return {
+    tool: 'tools/generate-image.mjs',
+    reason: result.matches.length
+      ? `Weak catalog match (best p=${result.bestP} < 0.5)`
+      : 'No strong catalog match found',
+    command: `node tools/generate-image.mjs ${JSON.stringify(query)} --out my-game/assets/${slug}.png --size ${size}${bgFlag}`,
+  };
+}
+
+function createIndexStore(indexDir) {
+  const cache = new Map();
+  return {
+    async get(relPath) {
+      if (cache.has(relPath)) return cache.get(relPath);
+      const fullPath = path.join(indexDir, relPath);
+      const data = JSON.parse(await readFile(fullPath, 'utf8'));
+      cache.set(relPath, data);
+      return data;
+    },
+  };
+}
+
+function formatFindResult(query, raw, indexed) {
+  const matches = raw.matches.map((m) => ({
+    id: m.id,
+    name: m.asset.name,
+    genre: m.asset.genre,
+    type: m.asset.type,
+    format: m.asset.format,
+    bytes: m.asset.bytes,
+    url: m.asset.url,
+    ...(m.asset.preview ? { preview: m.asset.preview } : {}),
+    p: m.p,
+    q: m.q,
+    score: m.score,
+    weak: m.weak,
+    why: m.why,
+    ...(m.asset.width !== undefined ? { width: m.asset.width, height: m.asset.height } : {}),
+    ...(m.asset.alpha !== undefined ? { alpha: m.asset.alpha } : {}),
+    ...(m.asset.triangles !== undefined ? { triangles: m.asset.triangles } : {}),
+    ...(m.asset.seconds !== undefined ? { seconds: m.asset.seconds } : {}),
+    ...(m.asset.bpm !== undefined ? { bpm: m.asset.bpm } : {}),
+    ...(m.asset.loop !== undefined ? { loop: m.asset.loop } : {}),
+    tags: m.asset.tags,
+    description: m.asset.description,
+  }));
+  const hint = raw.weak ? buildGenerateHint(query, raw) : null;
+  return {
+    query,
+    filters: raw.filters,
+    indexed,
+    weak: raw.weak,
+    bestP: raw.bestP,
+    total: raw.total,
+    matches,
+    ...(hint ? { hint } : {}),
+  };
+}
+
+function renderFindText(res) {
+  const lines = [];
+  const filterEntries = Object.entries(res.filters ?? {});
+  const filterNote = filterEntries.length
+    ? ` [${filterEntries.map(([k, v]) => (v === true ? k : `${k}=${v}`)).join(', ')}]`
+    : '';
+  lines.push(`Query: ${res.query || '(all)'}${filterNote}  (${res.total} total, best p=${res.bestP}${res.weak ? ', WEAK' : ''})`);
+  if (!res.matches.length) {
+    lines.push('  No matches.');
+  } else {
+    for (const m of res.matches) {
+      const weakTag = m.weak ? ' [weak]' : '';
+      lines.push(`  ${m.id}  ${m.name}  ${m.genre}/${m.type}  ${m.format}  p=${m.p} q=${m.q}${weakTag}`);
+      lines.push(`    why: ${m.why.join(', ')}`);
+      lines.push(`    ${m.url}`);
+    }
+  }
+  if (res.weak && res.hint) {
+    lines.push(`  Hint (${res.hint.reason}):`);
+    lines.push(`    ${res.hint.command}`);
+  }
+  return lines.join('\n');
+}
+
+export async function findAssets(query, flags = {}, sharedStore = null) {
+  const { rank, findIndexed } = await import('../core/find.mjs');
+  const indexDir = fileURLToPath(new URL('../registry/k/v1/', import.meta.url));
+  const hasIndex = existsSync(path.join(indexDir, 'manifest.json'));
+  if (flags.indexed && !hasIndex) {
+    throw new Error('Keyword index not found at registry/k/v1/manifest.json. Run: node tools/keywords.mjs');
+  }
+  const useIndex = hasIndex && flags.indexed !== false;
+  if (useIndex) {
+    const store = sharedStore ?? createIndexStore(indexDir);
+    const raw = await findIndexed(query, store, flags);
+    return formatFindResult(query, raw, true);
+  }
+  const raw = rank(catalog.assets, query, flags);
+  return formatFindResult(query, raw, false);
 }
 
 export async function main([command, ...args]) {
@@ -179,6 +332,27 @@ export async function main([command, ...args]) {
     case 'search':
       return print(search(values.join(' '), flags), asset =>
         `${asset.id}  ${asset.name}  ${asset.format}  ${asset.bytes} bytes  ${asset.licenseId}\n  ${asset.description}\n  ${asset.url}`);
+    case 'find': {
+      const indexDir = fileURLToPath(new URL('../registry/k/v1/', import.meta.url));
+      const hasIndex = existsSync(path.join(indexDir, 'manifest.json'));
+      const store = hasIndex ? createIndexStore(indexDir) : null;
+      if (flags.each) {
+        if (!values.length) throw new Error('Provide at least one query for --each');
+        const perFlags = { ...flags, limit: flags.limit ?? 5 };
+        const results = [];
+        for (const q of values) results.push(await findAssets(q, perFlags, store));
+        if (flags.json) {
+          console.log(JSON.stringify({ indexed: results[0]?.indexed ?? false, results }));
+        } else {
+          console.log(results.map(renderFindText).join('\n\n'));
+        }
+        return;
+      }
+      const query = values.join(' ');
+      const result = await findAssets(query, { ...flags, limit: flags.limit ?? 10 }, store);
+      console.log(flags.json ? JSON.stringify(result) : renderFindText(result));
+      return;
+    }
     case 'show':
       if (values.length !== 1) throw new Error('Supply an asset ID');
       console.log(JSON.stringify(getAsset(values[0]), null, flags.json ? 0 : 2));

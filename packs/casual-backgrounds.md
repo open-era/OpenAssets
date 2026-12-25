@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/casual-backgrounds/) · [JSON manifest](https://openassets.antgames.ai/casual-backgrounds/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/casual-backgrounds/) · [JSON manifest](https://openvfx.ai/assets/casual-backgrounds/index.json)
 
 # Casual backgrounds
 

@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/fantasy-music/) · [JSON manifest](https://openassets.antgames.ai/fantasy-music/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/fantasy-music/) · [JSON manifest](https://openvfx.ai/assets/fantasy-music/index.json)
 
 # Fantasy music
 

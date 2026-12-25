@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/adventure-music/) · [JSON manifest](https://openassets.antgames.ai/adventure-music/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/adventure-music/) · [JSON manifest](https://openvfx.ai/assets/adventure-music/index.json)
 
 # Adventure music
 

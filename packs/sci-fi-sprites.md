@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/sci-fi-sprites/) · [JSON manifest](https://openassets.antgames.ai/sci-fi-sprites/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/sci-fi-sprites/) · [JSON manifest](https://openvfx.ai/assets/sci-fi-sprites/index.json)
 
 # Sci-fi sprites
 

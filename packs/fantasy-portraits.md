@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/fantasy-portraits/) · [JSON manifest](https://openassets.antgames.ai/fantasy-portraits/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/fantasy-portraits/) · [JSON manifest](https://openvfx.ai/assets/fantasy-portraits/index.json)
 
 # Fantasy portraits
 

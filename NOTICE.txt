@@ -1,10 +1,10 @@
 Ant Games assets: CC0 1.0 Universal (public domain)
-https://openassets.antgames.ai/license.txt
+https://openvfx.ai/assets/license.txt
 
 Every file in the Ant Games asset catalog is dedicated to the public domain under CC0 1.0 Universal:
 https://creativecommons.org/publicdomain/zero/1.0/
 
-You can copy, modify, distribute and use the files for any purpose, including commercial projects, without asking permission. No credit is required. If you would like to give credit, use “Assets by Ant Games” and link to https://openassets.antgames.ai/.
+You can copy, modify, distribute and use the files for any purpose, including commercial projects, without asking permission. No credit is required. If you would like to give credit, use “Assets by Ant Games” and link to https://openvfx.ai/assets/ (note: https://openassets.antgames.ai/ is deprecated and redirects to https://openvfx.ai/assets/).
 
 CC0 covers the asset files only. It does not cover the Ant Games games, their source code, names, logos or trademarks. The OpenGames engine has its own license. The files come as they are, without warranty.
 

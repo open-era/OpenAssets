@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/simulation-icons/) · [JSON manifest](https://openassets.antgames.ai/simulation-icons/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/simulation-icons/) · [JSON manifest](https://openvfx.ai/assets/simulation-icons/index.json)
 
 # Simulation icons
 

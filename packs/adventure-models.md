@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/adventure-models/) · [JSON manifest](https://openassets.antgames.ai/adventure-models/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/adventure-models/) · [JSON manifest](https://openvfx.ai/assets/adventure-models/index.json)
 
 # Adventure 3D models
 

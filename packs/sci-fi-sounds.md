@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/sci-fi-sounds/) · [JSON manifest](https://openassets.antgames.ai/sci-fi-sounds/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/sci-fi-sounds/) · [JSON manifest](https://openvfx.ai/assets/sci-fi-sounds/index.json)
 
 # Sci-fi sound effects
 

@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/simulation-models/) · [JSON manifest](https://openassets.antgames.ai/simulation-models/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/simulation-models/) · [JSON manifest](https://openvfx.ai/assets/simulation-models/index.json)
 
 # Simulation 3D models
 

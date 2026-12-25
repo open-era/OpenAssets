@@ -14,13 +14,19 @@ test('the package, catalog and guides point to the public projects', async () =>
   const pkg = JSON.parse(await text('package.json'));
   const organization = 'https://github.com/open-era';
   assert.equal(index.repository, organization + '/OpenAssets');
-  assert.equal(index.library, 'https://openassets.antgames.ai/');
+  assert.equal(index.library, 'https://openvfx.ai/assets/');
+  assert.equal(index.deprecatedLibrary, 'https://openassets.antgames.ai/');
+  assert.equal(index.mediaBase, 'https://openassets.antgames.ai/');
   assert.equal(index.catalog, index.library + 'catalog.json');
   assert.equal(index.instructions, index.library + 'llms.txt');
   assert.equal(pkg.homepage, index.library);
   assert.equal(pkg.repository, index.repository + '.git');
   assert.ok((await text('CONTRIBUTING.md')).includes(`](${index.repository})`));
-  for (const doc of [readme, instructions]) assert.ok(doc.includes('git clone ' + pkg.repository));
+  for (const doc of [readme, instructions]) {
+    assert.ok(doc.includes('git clone ' + pkg.repository));
+    assert.ok(doc.includes(index.library));
+    assert.ok(doc.includes(index.deprecatedLibrary) && /deprecated/i.test(doc));
+  }
 
   const companions = { OpenGames: 'https://opengames.antgames.ai/', OpenVFX: 'https://openvfx.ai/' };
   for (const [name, site] of Object.entries(companions)) {
@@ -91,10 +97,18 @@ test('each pack has one guide, manifest and download row per asset', async () =>
       assert.match(asset.id, /^[a-z0-9-]+\/[a-z0-9-]+$/);
       assert.equal(asset.genre, pack.genre);
       assert.equal(asset.type, pack.type);
-      assert.equal(asset.url, `${index.library}files/${asset.id}.${asset.format}`);
+      const allowedUrls = [
+        `${index.mediaBase}files/${asset.id}.${asset.format}`,
+        `${index.library}files/${asset.id}.${asset.format}`,
+      ];
+      assert.ok(allowedUrls.includes(asset.url), asset.id);
       assert.equal(asset.page, pack.url + '#' + asset.id.split('/')[1]);
       if (asset.preview && asset.preview !== asset.url) {
-        assert.equal(asset.preview, index.library + 'previews/' + asset.id + '.webp');
+        const allowedPreviews = [
+          index.mediaBase + 'previews/' + asset.id + '.webp',
+          index.library + 'previews/' + asset.id + '.webp',
+        ];
+        assert.ok(allowedPreviews.includes(asset.preview), asset.id);
       }
       assert.ok(Number.isSafeInteger(asset.bytes) && asset.bytes > 0, asset.id);
       assert.match(asset.sha256, /^[a-f0-9]{64}$/);

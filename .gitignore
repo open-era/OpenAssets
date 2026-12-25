@@ -1,4 +1,14 @@
 node_modules/
 my-game/
+generated/
+incoming-gemini/
+incoming-wave3/
+incoming-wave4/
+incoming-wave5/
+incoming-wave6/
+incoming-wave7/
+incoming-wave8/
+.env
+.env.local
 .DS_Store
 Thumbs.db

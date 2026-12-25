@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/casual-sprites/) · [JSON manifest](https://openassets.antgames.ai/casual-sprites/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/casual-sprites/) · [JSON manifest](https://openvfx.ai/assets/casual-sprites/index.json)
 
 # Casual sprites
 

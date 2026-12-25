@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/casual-icons/) · [JSON manifest](https://openassets.antgames.ai/casual-icons/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/casual-icons/) · [JSON manifest](https://openvfx.ai/assets/casual-icons/index.json)
 
 # Casual icons
 

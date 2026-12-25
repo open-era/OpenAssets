@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/sci-fi-models/) · [JSON manifest](https://openassets.antgames.ai/sci-fi-models/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/sci-fi-models/) · [JSON manifest](https://openvfx.ai/assets/sci-fi-models/index.json)
 
 # Sci-fi 3D models
 

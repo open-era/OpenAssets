@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/strategy-icons/) · [JSON manifest](https://openassets.antgames.ai/strategy-icons/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/strategy-icons/) · [JSON manifest](https://openvfx.ai/assets/strategy-icons/index.json)
 
 # Strategy icons
 

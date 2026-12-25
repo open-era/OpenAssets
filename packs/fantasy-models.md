@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/fantasy-models/) · [JSON manifest](https://openassets.antgames.ai/fantasy-models/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/fantasy-models/) · [JSON manifest](https://openvfx.ai/assets/fantasy-models/index.json)
 
 # Fantasy 3D models
 

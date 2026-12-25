@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/adventure-textures/) · [JSON manifest](https://openassets.antgames.ai/adventure-textures/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/adventure-textures/) · [JSON manifest](https://openvfx.ai/assets/adventure-textures/index.json)
 
 # Adventure textures
 

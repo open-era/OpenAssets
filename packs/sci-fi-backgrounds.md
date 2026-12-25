@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/sci-fi-backgrounds/) · [JSON manifest](https://openassets.antgames.ai/sci-fi-backgrounds/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/sci-fi-backgrounds/) · [JSON manifest](https://openvfx.ai/assets/sci-fi-backgrounds/index.json)
 
 # Sci-fi backgrounds
 

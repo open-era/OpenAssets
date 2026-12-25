@@ -35,7 +35,8 @@ test('model search respects file budgets and geometry constraints', () => {
 });
 
 test('sprite, audio and background search uses technical metadata', () => {
-  const sprites = search('stag', { type: 'sprite', transparent: true });
+  const sprites = search('frost stag', { type: 'sprite', transparent: true });
+  assert.ok(sprites.length > 0 && sprites.every(asset => asset.alpha === true));
   assert.ok(sprites.some(asset => asset.id === 'fantasy-sprites/frost-stag'));
   assert.ok(search('', { genre: 'sci-fi', type: 'background', 'min-width': 3840 }).length > 1);
   const sounds = search('', { type: 'sound', 'max-seconds': 1 });

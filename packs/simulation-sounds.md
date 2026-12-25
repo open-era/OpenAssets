@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/simulation-sounds/) · [JSON manifest](https://openassets.antgames.ai/simulation-sounds/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/simulation-sounds/) · [JSON manifest](https://openvfx.ai/assets/simulation-sounds/index.json)
 
 # Simulation sound effects
 

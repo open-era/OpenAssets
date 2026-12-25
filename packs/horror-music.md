@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/horror-music/) · [JSON manifest](https://openassets.antgames.ai/horror-music/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/horror-music/) · [JSON manifest](https://openvfx.ai/assets/horror-music/index.json)
 
 # Horror music
 

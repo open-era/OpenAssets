@@ -3,10 +3,12 @@
   "private": true,
   "description": "Search CC0 game art, 3D models and audio offline and fetch individual files with SHA-256 verification.",
   "type": "module",
-  "homepage": "https://openassets.antgames.ai/",
+  "homepage": "https://openvfx.ai/assets/",
   "repository": "https://github.com/open-era/OpenAssets.git",
   "engines": { "node": ">=22" },
   "scripts": {
-    "test": "node --test tools/assets.test.mjs tools/catalog.test.mjs"
+    "test": "node --test tools/assets.test.mjs tools/catalog.test.mjs tools/generate-image.test.mjs tools/find.test.mjs",
+    "keywords": "node tools/keywords.mjs",
+    "generate-image": "node tools/generate-image.mjs"
   }
 }

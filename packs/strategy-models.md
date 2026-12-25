@@ -1,6 +1,6 @@
 <!-- Generated from the Ant Games asset catalog. -->
 
-[OpenAssets](../README.md) · [Browse and preview](https://openassets.antgames.ai/strategy-models/) · [JSON manifest](https://openassets.antgames.ai/strategy-models/index.json)
+[OpenAssets](../README.md) · [Browse and preview](https://openvfx.ai/assets/strategy-models/) · [JSON manifest](https://openvfx.ai/assets/strategy-models/index.json)
 
 # Strategy 3D models
 
