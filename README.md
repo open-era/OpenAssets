@@ -1,6 +1,6 @@
 # OpenAssets
 
-Browse **over 49,000 CC0 game assets in more than 660 packs** on [OpenVFX Assets](https://openvfx.ai/assets/) (dedicated to the public domain by Ant Games). Find 3D models, sprites, backgrounds, icons, portraits, textures, music and sound effects by genre and type.
+Browse **over 110,000 CC0 game assets in more than 1,500 packs** on [OpenVFX Assets](https://openvfx.ai/assets/) (dedicated to the public domain by Ant Games). Find 3D models, sprites, backgrounds, icons, portraits, textures, music and sound effects by genre and type.
 
 > **Deprecation notice:** `https://openassets.antgames.ai/` is deprecated and now redirects to [https://openvfx.ai/assets/](https://openvfx.ai/assets/). Please update bookmarks, agent guides, and integrations to `https://openvfx.ai/assets/`. Existing `files/` and `previews/` CDN asset URLs remain supported for backward compatibility.
 
