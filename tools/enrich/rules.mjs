@@ -80,7 +80,6 @@ export function singular(word) {
 /** True for a production code: w14, f01, s03, b106, abm, hme ... */
 export function isCode(token, R = rules()) {
   const t = String(token).toLowerCase();
-  if (/^mk\d$/.test(t)) return false; // "MK5" is a weapon mark that players know
   return R.codes.has(t) || R.codePatterns.some(re => re.test(t));
 }
 
