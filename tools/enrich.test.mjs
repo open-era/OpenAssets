@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { checkCatalog, readCatalog, readPackFiles, splitCatalog } from './catalog.mjs';
-import {
+import { dropSections,
   badName, badTag, boilerplate, enrichCatalog, enrichPack, promptContent, shortSlug, singular, splitPart, validHome,
 } from './enrich/rules.mjs';
 
@@ -134,4 +134,15 @@ test('asset search filters by category, subcategory and style and keeps old type
   const music = run('packs', '--category', 'music');
   assert.ok(music.length && music.every(p => p.type === 'music'));
   assert.ok(run('search', 'stag', '--type', 'Sprites', '--limit', '3').length > 0);
+});
+
+test('a sheet section in front of a name is dropped, and variants of one item are left alone', () => {
+  const item = (name, i) => ({ id: `p/a${i}`, name, description: `${name}, a sprite.`, tags: ['x'] });
+  const names = ['Barrels crates salt fish box', 'Barrels crates wooden pallet stack', 'Barrels crates tall rum cask', 'Barrels crates open apple crate', 'Barrels crates sealed oil drum',
+    ...['Red', 'Blue', 'Green', 'Gold', 'Pink'].map(c => `Chocolate chip cookies box ${c}`)];
+  const { packs, dropped } = dropSections([{ pack: { id: 'p', type: 'sprite' }, assets: names.map(item) }]);
+  assert.equal(dropped, 5);
+  assert.equal(packs[0].assets[0].name, 'Salt fish box');
+  assert.equal(packs[0].assets[0].description, 'Salt fish box, a sprite.');
+  assert.equal(packs[0].assets[5].name, 'Chocolate chip cookies box Red');
 });

@@ -636,7 +636,58 @@ function orderPack(p) {
  * Enrich every pack. `packs` is a list of { pack, assets } in pack-file shape.
  * Descriptions repeated word for word by many different files count as boilerplate.
  */
-export function enrichCatalog(packs, { prompts, R = rules() } = {}) {
+export function enrichCatalog(packs, options = {}) {
+  let list = enrichOnce(packs, options);
+  for (let i = 0; i < 4; i++) {
+    const { packs: next, dropped } = dropSections(list);
+    if (!dropped) break;
+    list = enrichOnce(next, options);
+  }
+  return list;
+}
+
+/**
+ * Sheets are made in sections, and names came out as "Bionic arms Chrome Cyber Arm". The section says nothing about the
+ * one item, and makes a search for "barrel" find every crate of "Barrels crates". A section is a plural phrase that at
+ * least 5 items of a pack start with, followed by at least 4 different words.
+ */
+export function dropSections(packs) {
+  let dropped = 0;
+  const words = a => a.name.replace(/,.*$/, '').split(/\s+/);
+  const lead = (x, k) => x.slice(0, k).join(' ').toLowerCase();
+  const next = packs.map(({ pack, assets }) => {
+    if (!['sprite', 'icon', 'ui'].includes(pack.type)) return { pack, assets };
+    const seen = new Map();
+    for (const a of assets) {
+      const x = words(a);
+      for (const k of [2, 3, 4]) if (x.length >= k + 2) {
+        const e = seen.get(lead(x, k)) ?? { items: new Set(), after: new Set() };
+        e.items.add(a.group ?? a.id);
+        e.after.add(x[k].toLowerCase());
+        seen.set(lead(x, k), e);
+      }
+    }
+    const isSection = (x, k) => {
+      const text = lead(x, k), e = seen.get(text);
+      return /^[a-z' -]+$/.test(text) && /(?:[a-z]{2}[^aiuos\W]|[aeo])s$/.test(text.split(' ').find(w => /[^aius]s$/.test(w)) ?? '')
+        && e.items.size >= 5 && e.after.size >= 4;
+    };
+    let changed = false;
+    const list = assets.map(a => {
+      const x = words(a), k = [4, 3, 2].find(n => x.length >= n + 2 && isSection(x, n));
+      if (!k) return a;
+      changed = true;
+      dropped++;
+      const head = x.slice(0, k).join(' '), rest = a.name.slice(head.length).trim();
+      const name = rest[0].toUpperCase() + rest.slice(1);
+      return { ...a, name, ...(a.description?.startsWith(a.name) ? { description: name + a.description.slice(a.name.length) } : {}) };
+    });
+    return changed ? { pack, assets: list } : { pack, assets };
+  });
+  return { packs: next, dropped };
+}
+
+function enrichOnce(packs, { prompts, R = rules() } = {}) {
   const run = repeated => {
     const used = new Map();
     for (const { pack } of packs) if (pack.slug) used.set(pack.slug, pack.id);
