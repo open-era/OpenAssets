@@ -45,6 +45,7 @@
  "wave10-2d-pipe-circuit-contraption-sprites": { "category": "props", "subcategory": "tabletop" },
  "wave10-2d-restaurant-staff-decor-sprites": { "category": "props", "subcategory": "furniture" },
  "wave10-2d-school-campus-tycoon-sprites": { "category": "props", "subcategory": "furniture" },
+ "wave10-2d-sports-field-court-sprites": { "category": "characters", "subcategory": "heroes" },
  "wave10-2d-vfx-flipbook-elemental": { "category": "effects", "subcategory": "magic" },
  "wave10-3d-space-mechs": { "category": "models", "subcategory": "vehicles" },
  "wave10-sfx-boss-cosmic-impacts": { "category": "sounds", "subcategory": "combat" },
@@ -96,6 +97,6 @@
  "wave9-2d-sports-arcade-minigames": { "category": "props", "subcategory": "hobby" },
  "wave9-2d-tactical-hud-icons": { "category": "icons", "subcategory": "weapons" },
  "wave9-2d-vfx-flipbook-combat": { "category": "effects", "subcategory": "impacts" },
- "wave9-2d-ww1-ww2-warfare": { "category": "vehicles", "subcategory": "ground" },
+ "wave9-2d-ww1-ww2-warfare": { "category": "buildings", "subcategory": "level" },
  "world-foliage-building-sprites": { "category": "props", "subcategory": "nature" }
 }

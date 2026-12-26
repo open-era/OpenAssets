@@ -38,12 +38,12 @@ function defaults(pack, asset, library) {
   };
 }
 // One field order everywhere, so the same data always gives the same bytes.
-const ORDER = ['id', 'genre', 'type', 'format', 'name', 'description', 'tags', 'group', 'groupName', 'part', 'order', 'style',
+const ORDER = ['id', 'genre', 'type', 'category', 'subcategory', 'format', 'name', 'description', 'tags', 'group', 'groupName', 'part', 'order', 'style',
   'subject', 'bytes', 'sha256', 'width', 'height', 'alpha', 'game', 'gameTitle', 'sampleRate', 'channels', 'seconds', 'triangles',
   'meshes', 'animations', 'skinned', 'extensions', 'textures', 'clips', 'bpm', 'key', 'loop', 'loopStart', 'loopEnd', 'localPath',
   'url', 'preview', 'page', 'license', 'licenseId', 'licenseName', 'related'];
 /** Asset fields people read and the rules improve. Split keeps them from catalog/ when the raw catalogue comes again. */
-export const CURATED_ASSET = ['name', 'description', 'tags', 'group', 'groupName', 'part', 'order', 'style', 'subject'];
+export const CURATED_ASSET = ['category', 'subcategory', 'name', 'description', 'tags', 'group', 'groupName', 'part', 'order', 'style', 'subject'];
 /** Pack fields the rules and hand decisions set. */
 export const CURATED_PACK = ['slug', 'title', 'name', 'category', 'subcategory', 'description', 'keywords'];
 const PACK_ORDER = ['id', 'slug', 'title', 'name', 'genre', 'category', 'subcategory', 'type', 'description', 'keywords', 'games'];
@@ -201,10 +201,15 @@ export function checkCatalog(catalog) {
   const packs = new Set(catalog.collections.map(p => p.id));
   const repeated = repeatedDescriptions(catalog.assets);
   const groups = new Map();
+  const tax = catalog.taxonomy;
   for (const a of catalog.assets) {
     if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(a.id) || !packs.has(packOf(a))) problems.push(`Bad id ${a.id}`);
     if (!bases.some(base => a.url === `${base}files/${a.id}.${a.format}`)) problems.push(`Bad url for ${a.id}`);
     if (!Number.isSafeInteger(a.bytes) || a.bytes <= 0 || !/^[a-f0-9]{64}$/.test(a.sha256)) problems.push(`Bad size or hash for ${a.id}`);
+    if (tax && (a.category !== undefined || a.subcategory !== undefined)) {
+      if (!a.category || !a.subcategory) problems.push(`Missing category for asset ${a.id}`);
+      else if (!validHome(a.category, a.subcategory, compileTaxonomy(tax))) problems.push(`Unknown category ${a.category}/${a.subcategory} for asset ${a.id}`);
+    }
     if (!a.name || !a.description || !a.tags?.length) { problems.push(`Missing text for ${a.id}`); continue; }
     if (badName(a.name)) problems.push(`Production code in name of ${a.id}: ${a.name}`);
     const codeTags = a.tags.filter(t => badTag(t));
@@ -218,7 +223,6 @@ export function checkCatalog(catalog) {
   }
   for (const [key, n] of groups) if (n < 2) problems.push(`Empty group ${key}: one file`);
   const slugs = new Map();
-  const tax = catalog.taxonomy;
   for (const p of catalog.collections) {
     if (!p.count) problems.push(`Empty pack ${p.id}`);
     if (tax) {

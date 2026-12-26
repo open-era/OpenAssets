@@ -134,6 +134,15 @@ test('asset search filters by category, subcategory and style and keeps old type
   const music = run('packs', '--category', 'music');
   assert.ok(music.length && music.every(p => p.type === 'music'));
   assert.ok(run('search', 'stag', '--type', 'Sprites', '--limit', '3').length > 0);
+  // Per-asset category/subcategory overrides take precedence over the pack home.
+  const airliner = run('search', 'airliner', '--category', 'vehicles', '--subcategory', 'air', '--limit', '10');
+  assert.ok(airliner.some(a => a.id === 'modern-scifi-fantasy-vehicle-sprites/w7-air-airliner'));
+  const airlinerInGround = run('search', 'airliner', '--category', 'vehicles', '--subcategory', 'ground', '--limit', '10');
+  assert.ok(!airlinerInGround.some(a => a.id === 'modern-scifi-fantasy-vehicle-sprites/w7-air-airliner'));
+  const kiosk = run('search', 'kiosk', '--category', 'buildings', '--subcategory', 'modern', '--limit', '20');
+  assert.ok(kiosk.some(a => a.id === 'modular-world-building-sprites/arch-cyb-kiosk'));
+  const mech = run('search', 'assault battle mech', '--category', 'vehicles', '--subcategory', 'mechs', '--limit', '10');
+  assert.ok(mech.some(a => a.id === 'npc-mount-vehicle-sprites/mech-assault-biped'));
 });
 
 test('a sheet section in front of a name is dropped, and variants of one item are left alone', () => {

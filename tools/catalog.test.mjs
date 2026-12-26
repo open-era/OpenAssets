@@ -78,6 +78,9 @@ test('the check reports duplicates, bad addresses and missing text', () => {
   assert.match(check([a, { ...b, sha256: a.sha256 }])[0], /Duplicate sha256/);
   assert.match(check([{ ...a, url: 'https://example.com/x.png' }])[0], /Bad url/);
   assert.match(check([{ ...a, tags: [] }])[0], /Missing text/);
+  assert.deepEqual(check([{ ...a, category: 'vehicles', subcategory: 'air' }]), []);
+  assert.match(check([{ ...a, category: 'vehicles' }])[0], /Missing category for asset/);
+  assert.match(check([{ ...a, category: 'vehicles', subcategory: 'nowhere' }])[0], /Unknown category vehicles\/nowhere for asset/);
 });
 
 test('a catalogue survives the split into pack files, and a change touches one file', t => {

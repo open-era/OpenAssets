@@ -77,9 +77,7 @@ const compact = text => normalize(text).replaceAll(' ', '');
 const TYPE_LABELS = { sprite: 'Sprites', icon: 'Icons', model: '3D models', background: 'Backgrounds', portrait: 'Portraits',
   texture: 'Textures', ui: 'UI elements', music: 'Music', sound: 'Sound effects' };
 
-function matchingPacks({ genre, type, category, subcategory }) {
-  const genreKey = genre && compact(genre);
-  const typeKey = type && compact(type);
+function resolveHomeSlugs({ category, subcategory }) {
   // A category is a taxonomy slug or name (catalog/_taxonomy.json): "characters", "Buildings & map tiles".
   const home = (value, list) => {
     const key = compact(value);
@@ -88,6 +86,13 @@ function matchingPacks({ genre, type, category, subcategory }) {
   const cats = catalog.taxonomy?.categories ?? [];
   const catSlugs = category && home(category, cats);
   const subSlugs = subcategory && home(subcategory, cats.filter(c => !catSlugs || catSlugs.includes(c.slug)).flatMap(c => c.subcategories));
+  return { catSlugs, subSlugs };
+}
+
+function matchingPacks({ genre, type, category, subcategory }) {
+  const genreKey = genre && compact(genre);
+  const typeKey = type && compact(type);
+  const { catSlugs, subSlugs } = resolveHomeSlugs({ category, subcategory });
   return catalog.collections.filter(pack =>
     (!genre || compact(pack.genre) === genreKey) &&
     (!type || compact(pack.type) === typeKey || compact(TYPE_LABELS[pack.type] ?? '') === typeKey || compact(pack.category) === typeKey) &&
@@ -137,10 +142,17 @@ function relevance(asset, tokens, query) {
 export function search(words, flags = {}) {
   const tokens = normalize(words).split(' ').filter(Boolean);
   const query = tokens.join('');
-  const packs = new Set(matchingPacks(flags).map(pack => pack.id));
+  const packMap = new Map(matchingPacks({ genre: flags.genre, type: flags.type }).map(pack => [pack.id, pack]));
+  const { catSlugs, subSlugs } = resolveHomeSlugs(flags);
   const matches = [];
   for (const asset of catalog.assets) {
-    if (!packs.has(asset.id.split('/')[0]) || !meetsConstraints(asset, flags)) continue;
+    const pack = packMap.get(asset.id.split('/')[0]);
+    if (!pack) continue;
+    const effCat = asset.category ?? pack.category;
+    const effSub = asset.subcategory ?? pack.subcategory;
+    if (flags.category && !catSlugs.includes(effCat)) continue;
+    if (flags.subcategory && !subSlugs.includes(effSub)) continue;
+    if (!meetsConstraints(asset, flags)) continue;
     const score = relevance(asset, tokens, query);
     if (score >= 0) matches.push({ asset, score });
   }
