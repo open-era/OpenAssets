@@ -1,0 +1,33 @@
+{
+  "id": "medieval-goblin-battle-sfx",
+  "slug": "medieval-goblin-battle-sfx",
+  "title": "Medieval goblin battle sound effects",
+  "name": "Medieval goblin battle sound effects",
+  "genre": "Fantasy",
+  "category": "sounds",
+  "subcategory": "creatures",
+  "type": "sound",
+  "description": "Synthesized 44.1 kHz 16-bit stereo medieval fantasy goblin creature combat sound effects featuring a raspy descending goblin death groan with light gear and shield collapse thud. Contains 1 WAV sound effect, 0.8 to 0.8 seconds long.",
+  "keywords": [
+    "goblin",
+    "death",
+    "die",
+    "defeat",
+    "groan",
+    "medieval",
+    "fantasy",
+    "night",
+    "monster",
+    "creature",
+    "enemy",
+    "battle",
+    "combat",
+    "voice",
+    "sfx",
+    "sound"
+  ],
+  "games": [],
+  "assets": [
+    {"id":"medieval-goblin-battle-sfx/sfx-goblin-death-groan","format":"wav","name":"Goblin death groan","description":"Raspy high-pitched medieval goblin death groan descending into a dying vocal-fry croak followed by a light body and wooden buckler collapse thud in stereo, 0.82 seconds.","tags":["goblin","death","die","defeat","groan","medieval","fantasy","night","monster","creature","enemy","voice","thud"],"bytes":144692,"sha256":"e7538cab637e3073e7e92969714531da98a238477893a2b7173f91434b13f51a","sampleRate":44100,"channels":2,"seconds":0.82,"localPath":"generated/medieval-goblin-battle-sfx/sound/sfx-goblin-death-groan.wav"}
+  ]
+}
