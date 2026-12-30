@@ -627,7 +627,8 @@ function assignBirdFlyerParts(islands, gBox) {
       labels.set(isl, isl.cx < midX ? 'leg_l' : 'leg_r');
     } else if (isl.cz < body.cz - body.sz * 0.30 && isl.cy <= body.maxY + H * 0.10) {
       labels.set(isl, 'tail');
-    } else if (isl.cy >= body.maxY - H * 0.14 || isl.cz > body.cz + body.sz * 0.22) {
+    } else if ((isl.cy >= body.maxY - H * 0.14 || isl.cz > body.cz + body.sz * 0.22) && isl.minY >= body.cy - body.sy * 0.12) {
+      // Head/beak/eyes (must sit in upper half — never pull a full-height white penguin belly into head!)
       labels.set(isl, 'head');
     } else {
       labels.set(isl, 'body');
@@ -807,16 +808,19 @@ function assignBipedParts(islands, gBox, meta = {}, hasTail = false) {
     }
   }
 
-  // 3. Legs: paired left/right lower islands below torso waist (including multi-segment mech legs & boots!)
+  // 3. Legs: paired left/right lower islands grounded under the hip/pelvis column!
+  //    NEVER grab floating hands, glowing fists, or sword crossguards hanging laterally at arm X-offset!
+  const legL = [];
+  const legR = [];
   if (!fullHeightRobe) {
     const legCands = [];
     for (const isl of islands) {
       if (labels.has(isl)) continue;
       const xOff = Math.abs(isl.cx - symX);
-      const isLow = isl.maxY <= torso.minY + H * 0.16 && isl.cy < torso.cy - H * 0.08;
-      // Boots / lower legs / upper legs of mechs (e.g. mech-assault-biped-heavy where thighs reach torso.minY + 0.12*H)
-      const isMechLeg = isl.minY < torso.minY + H * 0.05 && isl.maxY <= torso.minY + H * 0.22 && xOff > torsoHalfW * 0.28 && xOff < torsoHalfW * 1.20;
-      if ((isLow || isMechLeg) && xOff > Math.min(W * 0.03, torsoHalfW * 0.18)) {
+      const touchesGround = isl.minY <= minY + H * 0.14;
+      const isBelowWaist = isl.maxY <= torso.minY + H * 0.22 && isl.cy < torso.cy - H * 0.06;
+      const insideHipWidth = xOff > Math.min(W * 0.02, torsoHalfW * 0.14) && xOff <= Math.max(torsoHalfW * 1.18, W * 0.36);
+      if (touchesGround && isBelowWaist && insideHipWidth) {
         legCands.push(isl);
       }
     }
@@ -824,7 +828,31 @@ function assignBipedParts(islands, gBox, meta = {}, hasTail = false) {
     const hasRight = legCands.some((i) => i.cx >= symX);
     if (hasLeft && hasRight) {
       for (const isl of legCands) {
-        labels.set(isl, isl.cx < symX ? 'leg_l' : 'leg_r');
+        const side = isl.cx < symX ? 'leg_l' : 'leg_r';
+        labels.set(isl, side);
+        (side === 'leg_l' ? legL : legR).push(isl);
+      }
+      // Attach upper-thigh / knee segments stacked directly above a grounded leg inside the leg X column
+      let grewLeg = true;
+      while (grewLeg) {
+        grewLeg = false;
+        for (const isl of islands) {
+          if (labels.has(isl)) continue;
+          if (isl.maxY > torso.minY + H * 0.22 || isl.cy >= torso.cy - H * 0.06) continue;
+          const xOff = Math.abs(isl.cx - symX);
+          if (xOff > torsoHalfW * 1.08) continue;
+          const sideList = isl.cx < symX ? legL : legR;
+          const alignedAboveLeg = sideList.some((lg) => {
+            const alignedX = Math.abs(isl.cx - lg.cx) <= Math.max(lg.sx * 0.55, torsoHalfW * 0.32);
+            return alignedX && boxDist3(isl, lg) < H * 0.08;
+          });
+          if (alignedAboveLeg) {
+            const side = isl.cx < symX ? 'leg_l' : 'leg_r';
+            labels.set(isl, side);
+            sideList.push(isl);
+            grewLeg = true;
+          }
+        }
       }
     }
   }
@@ -883,21 +911,62 @@ function assignBipedParts(islands, gBox, meta = {}, hasTail = false) {
     }
   }
 
-  // 6. Remaining islands: weapons/shields/hands/belts/chest-plates -> assign by proximity!
-  const remaining = islands.filter((i) => !labels.has(i));
-  for (const isl of remaining) {
-    const xOff = Math.abs(isl.cx - symX);
-    if (xOff <= torsoHalfW * 0.65 && isl.cy >= torso.minY - H * 0.08 && isl.cy <= torso.maxY + H * 0.06) {
-      labels.set(isl, 'body');
-      continue;
+  // 6. Iterative proximity flood-fill for hands, fists, sword hilts/crossguards, shields, weapon blades, belts & boots:
+  //    Hands/fists/hilts hanging below waist height at arm X-offset MUST merge into arm_l / arm_r, NEVER leg_l / leg_r!
+  const legOuterX = (legL.length || legR.length)
+    ? Math.max(...[...legL, ...legR].map((lg) => Math.max(Math.abs(lg.minX - symX), Math.abs(lg.maxX - symX))))
+    : torsoHalfW * 0.90;
+
+  let grewRem = true;
+  while (grewRem) {
+    grewRem = false;
+    for (const isl of islands) {
+      if (labels.has(isl)) continue;
+      const xOff = Math.abs(isl.cx - symX);
+      // Central belt / buckle / chest emblem stays on torso
+      if (xOff <= torsoHalfW * 0.65 && isl.cy >= torso.minY - H * 0.08 && isl.cy <= torso.maxY + H * 0.06) {
+        labels.set(isl, 'body');
+        grewRem = true;
+        continue;
+      }
+      const dArmL = armL.length ? Math.min(...armL.map((a) => boxDist3(isl, a))) : Infinity;
+      const dArmR = armR.length ? Math.min(...armR.map((a) => boxDist3(isl, a))) : Infinity;
+      const dLegL = legL.length ? Math.min(...legL.map((l) => boxDist3(isl, l))) : Infinity;
+      const dLegR = legR.length ? Math.min(...legR.map((l) => boxDist3(isl, l))) : Infinity;
+      const dT = boxDist3(isl, torso);
+
+      // Lateral islands outside the torso/leg column belong to the arm/weapon chain on their side!
+      const isLeft = isl.cx < symX;
+      const dSameArm = isLeft ? dArmL : dArmR;
+      const dSameLeg = isLeft ? dLegL : dLegR;
+      const outsideLegCol = xOff > Math.max(torsoHalfW * 0.90, legOuterX - 0.02);
+
+      if (dSameArm < H * 0.14 && (outsideLegCol || dSameArm <= Math.min(dSameLeg, dT) + H * 0.03)) {
+        const part = isLeft ? 'arm_l' : 'arm_r';
+        labels.set(isl, part);
+        (isLeft ? armL : armR).push(isl);
+        grewRem = true;
+      } else if (!outsideLegCol && dSameLeg < H * 0.08 && dSameLeg < dSameArm && dSameLeg < dT && isl.maxY <= torso.minY + H * 0.16) {
+        const part = isLeft ? 'leg_l' : 'leg_r';
+        labels.set(isl, part);
+        (isLeft ? legL : legR).push(isl);
+        grewRem = true;
+      }
     }
+  }
+
+  // Final pass for any still-unassigned islands (e.g. distant weapon blade tip or floating pauldrons)
+  for (const isl of islands) {
+    if (labels.has(isl)) continue;
+    const xOff = Math.abs(isl.cx - symX);
+    const isLeft = isl.cx < symX;
     const dL = armL.length ? Math.min(...armL.map((a) => boxDist3(isl, a))) : Infinity;
     const dR = armR.length ? Math.min(...armR.map((a) => boxDist3(isl, a))) : Infinity;
     const dT = boxDist3(isl, torso);
-    if (dL < dR && dL <= dT + H * 0.05 && isl.cx < symX) {
+    if (isLeft && dL < dR && (xOff > torsoHalfW * 0.85 || dL <= dT + H * 0.05)) {
       labels.set(isl, 'arm_l');
       armL.push(isl);
-    } else if (dR <= dL && dR <= dT + H * 0.05 && isl.cx >= symX) {
+    } else if (!isLeft && dR <= dL && (xOff > torsoHalfW * 0.85 || dR <= dT + H * 0.05)) {
       labels.set(isl, 'arm_r');
       armR.push(isl);
     } else {
@@ -1018,10 +1087,11 @@ function computeJointPivot(partName, partBox, partIslands, bodyBox) {
     return [px, py, cz];
   }
   if (low.startsWith('wing_')) {
-    // Wing root at inner X edge touching body
+    // Wing root at inner X edge touching body; tall hanging flippers pivot near their upper shoulder!
     const side = low.endsWith('_l') ? -1 : 1;
     const px = side < 0 ? partBox.maxX : partBox.minX;
-    return [px, cy, cz];
+    const py = sy > sx * 1.25 ? partBox.maxY - sy * 0.14 : cy;
+    return [px, py, cz];
   }
   if (low === 'tail') {
     // Tail root at forward-most Z edge touching body

@@ -153,11 +153,56 @@ test('segmentGlbBuffer falls back to spatial partition on watertight single-isla
   assert.equal(res.triangles, 12);
 });
 
+test('segmentGlbBuffer assigns low-hanging hands, magma fists, and sword crossguards to arm_l/arm_r, NEVER leg_l/leg_r', () => {
+  const glb = makeMergedGlb([
+    makeBox(0.50, 0.65, 0.30, 0, 1.02, 0),       // torso: Y=[0.70..1.35], X=[-0.25..0.25]
+    makeBox(0.32, 0.32, 0.32, 0, 1.54, 0),       // head:  Y=[1.38..1.70]
+    makeBox(0.16, 0.70, 0.16, -0.15, 0.35, 0),   // leg_l: Y=[0.00..0.70], X=[-0.23..-0.07]
+    makeBox(0.16, 0.70, 0.16,  0.15, 0.35, 0),   // leg_r: Y=[0.00..0.70], X=[0.07..0.23]
+    makeBox(0.16, 0.56, 0.16, -0.38, 1.02, 0),   // arm_l sleeve: Y=[0.74..1.30], X=[-0.46..-0.30]
+    makeBox(0.16, 0.56, 0.16,  0.38, 1.02, 0),   // arm_r sleeve: Y=[0.74..1.30], X=[0.30..0.46]
+    // Floating hands & sword crossguard hanging BELOW torso.minY (0.70) at arm X-offset (±0.38)!
+    makeBox(0.14, 0.14, 0.14, -0.38, 0.64, 0),   // left hand/fist: Y=[0.57..0.71]
+    makeBox(0.14, 0.14, 0.14,  0.38, 0.64, 0),   // right hand/fist: Y=[0.57..0.71]
+    makeBox(0.22, 0.06, 0.06,  0.42, 0.68, 0.10),// sword crossguard touching right hand: Y=[0.65..0.71]
+    makeBox(0.05, 0.85, 0.05,  0.42, 1.12, 0.10),// sword blade rising above crossguard: Y=[0.70..1.55]
+  ]);
+  const res = segmentGlbBuffer(glb, { id: 'test/hero-paladin', name: 'Hero Paladin' });
+  assert.equal(res.skipped, false);
+  const { json } = parseGlbChunks(res.buffer);
+  const worldBoundsOf = (nodeName) => {
+    const nd = json.nodes.find((n) => n.name === nodeName);
+    assert.ok(nd, `missing node ${nodeName}`);
+    const t = nd.translation || [0, 0, 0];
+    const m = json.meshes[nd.mesh];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const pr of m.primitives) {
+      const acc = json.accessors[pr.attributes.POSITION];
+      minX = Math.min(minX, acc.min[0] + t[0]); maxX = Math.max(maxX, acc.max[0] + t[0]);
+      minY = Math.min(minY, acc.min[1] + t[1]); maxY = Math.max(maxY, acc.max[1] + t[1]);
+    }
+    return { minX, maxX, minY, maxY };
+  };
+  const legL = worldBoundsOf('leg_l');
+  const legR = worldBoundsOf('leg_r');
+  const armL = worldBoundsOf('arm_l');
+  const armR = worldBoundsOf('arm_r');
+  // Legs must NEVER steal hand/crossguard geometry from the arm X-column!
+  assert.ok(legL.minX > -0.28, `leg_l must not steal left hand (minX=${legL.minX})`);
+  assert.ok(legR.maxX < 0.28, `leg_r must not steal right hand/crossguard (maxX=${legR.maxX})`);
+  // Arms MUST include the low hands (minY <= 0.60) and the full sword blade (maxY >= 1.50)!
+  assert.ok(armL.minY <= 0.60, `arm_l must include low hanging left hand (minY=${armL.minY})`);
+  assert.ok(armR.minY <= 0.60 && armR.maxY >= 1.50, `arm_r must include right hand + crossguard + blade (Y=[${armR.minY}..${armR.maxY}])`);
+});
+
 test('real OpenAssets character GLB (paladin, dragon, bear, assault mech) segment cleanly when OPENASSETS_SRC is provided', () => {
   const srcRoot = process.env.OPENASSETS_SRC || '';
   if (!srcRoot || !existsSync(srcRoot)) return;
   const samples = [
     ['generated/wave9-3d-heroes-creatures/model/char-hero-paladin.glb', 'wave9-3d-heroes-creatures/char-hero-paladin', ['body', 'head', 'arm_l', 'arm_r', 'leg_l', 'leg_r']],
+    ['generated/wave9-3d-heroes-creatures/model/char-hero-astronaut.glb', 'wave9-3d-heroes-creatures/char-hero-astronaut', ['body', 'head', 'arm_l', 'arm_r', 'leg_l', 'leg_r']],
+    ['generated/wave9-3d-heroes-creatures/model/enm-goblin-scout.glb', 'wave9-3d-heroes-creatures/enm-goblin-scout', ['body', 'head', 'arm_l', 'arm_r', 'leg_l', 'leg_r']],
+    ['generated/wave10-3d-monsters-robots/model/mob-magma-golem-boss.glb', 'wave10-3d-monsters-robots/mob-magma-golem-boss', ['body', 'head', 'arm_l', 'arm_r', 'leg_l', 'leg_r']],
     ['generated/wave9-3d-heroes-creatures/model/enm-dragon-boss.glb', 'wave9-3d-heroes-creatures/enm-dragon-boss', ['body', 'head', 'leg_fl', 'leg_fr', 'leg_rl', 'leg_rr', 'wing_l', 'wing_r', 'tail']],
     ['generated/wave9-3d-animals-mounts/model/ani-bear-grizzly.glb', 'wave9-3d-animals-mounts/ani-bear-grizzly', ['body', 'head', 'leg_fl', 'leg_fr', 'leg_rl', 'leg_rr', 'tail']],
     ['generated/wave16-3d-mechs-robots/model/mech-assault-biped-heavy.glb', 'wave16-3d-mechs-robots/mech-assault-biped-heavy', ['body', 'arm_l', 'arm_r', 'leg_l', 'leg_r']],
@@ -171,5 +216,17 @@ test('real OpenAssets character GLB (paladin, dragon, bear, assault mech) segmen
       assert.ok(res.parts.includes(p), `${id} missing expected part "${p}" (got: ${res.parts.join(', ')})`);
     }
     assert.deepEqual(checkGlbBuffer(res.buffer, id), []);
+    // Invariant for humanoids/magma golem: legs must stay narrower than arm outer X (no detached fists/hands on legs!)
+    if (res.parts.includes('leg_r') && res.parts.includes('arm_r')) {
+      const { json } = parseGlbChunks(res.buffer);
+      const maxXOf = (nm) => {
+        const nd = json.nodes.find((n) => n.name === nm);
+        const t = nd.translation || [0, 0, 0];
+        return Math.max(...json.meshes[nd.mesh].primitives.map((pr) => json.accessors[pr.attributes.POSITION].max[0] + t[0]));
+      };
+      const legRMaxX = maxXOf('leg_r');
+      const armRMaxX = maxXOf('arm_r');
+      assert.ok(legRMaxX < armRMaxX - 0.08, `${id}: leg_r maxX (${legRMaxX.toFixed(2)}) must stay strictly inside arm_r maxX (${armRMaxX.toFixed(2)})`);
+    }
   }
 });
