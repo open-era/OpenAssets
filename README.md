@@ -38,6 +38,12 @@
 - **Other download formats** (`format=zip`, `format=json`, `format=preview`, single files): [Alternative formats](https://openvfx.ai/assets/alternatives/)
 <!-- guide:one-step:end -->
 
+## Results
+
+An AI coding agent built the same two games with and without OpenAssets and OpenVFX (used together).
+With them, builds took 61–66% less time, cost 35–40% less and needed 42–54% less code, averaged per game.
+A small test, with its limits stated: [openvfx.ai/results](https://openvfx.ai/results/)
+
 ## Companion project
 
 - [OpenVFX](https://openvfx.ai/) provides zlib-licensed 2D and 3D visual effects for browser games ([GitHub](https://github.com/open-era/OpenVFX) · [llms.txt](https://openvfx.ai/llms.txt)).
