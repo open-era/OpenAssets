@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { existsSync, readFileSync } from 'node:fs';
+import { checkGlbBuffer } from './catalog.mjs';
+import { inspectGlbArticulation, parseGlbChunks, segmentGlbBuffer } from './segment-characters.mjs';
+
+function pad4(buf, padByte = 0) {
+  const rem = buf.length % 4;
+  return rem ? Buffer.concat([buf, Buffer.alloc(4 - rem, padByte)]) : buf;
+}
+
+function makeBox(wx, hy, dz, cx, cy, cz) {
+  const hx = wx / 2, hh = hy / 2, hd = dz / 2;
+  const faces = [
+    { n: [0, 0, 1], v: [[-hx, -hh, hd], [hx, -hh, hd], [hx, hh, hd], [-hx, hh, hd]] },
+    { n: [0, 0, -1], v: [[hx, -hh, -hd], [-hx, -hh, -hd], [-hx, hh, -hd], [hx, hh, -hd]] },
+    { n: [1, 0, 0], v: [[hx, -hh, hd], [hx, -hh, -hd], [hx, hh, -hd], [hx, hh, hd]] },
+    { n: [-1, 0, 0], v: [[-hx, -hh, -hd], [-hx, -hh, hd], [-hx, hh, hd], [-hx, hh, -hd]] },
+    { n: [0, 1, 0], v: [[-hx, hh, hd], [hx, hh, hd], [hx, hh, -hd], [-hx, hh, -hd]] },
+    { n: [0, -1, 0], v: [[-hx, -hh, -hd], [hx, -hh, -hd], [hx, -hh, hd], [-hx, -hh, hd]] },
+  ];
+  const pos = [], norm = [], uv = [], idx = [];
+  let vi = 0;
+  for (const f of faces) {
+    for (let k = 0; k < 4; k++) {
+      pos.push(f.v[k][0] + cx, f.v[k][1] + cy, f.v[k][2] + cz);
+      norm.push(...f.n);
+    }
+    uv.push(0, 1, 1, 1, 1, 0, 0, 0);
+    idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3);
+    vi += 4;
+  }
+  return { pos, norm, uv, idx };
+}
+
+function makeMergedGlb(boxes) {
+  const pos = [], norm = [], uv = [], idx = [];
+  for (const b of boxes) {
+    const base = pos.length / 3;
+    pos.push(...b.pos); norm.push(...b.norm); uv.push(...b.uv);
+    for (const k of b.idx) idx.push(k + base);
+  }
+  const posArr = new Float32Array(pos);
+  const normArr = new Float32Array(norm);
+  const uvArr = new Float32Array(uv);
+  const idxArr = new Uint16Array(idx);
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+  for (let i = 0; i < posArr.length; i += 3) {
+    minX = Math.min(minX, posArr[i]); maxX = Math.max(maxX, posArr[i]);
+    minY = Math.min(minY, posArr[i + 1]); maxY = Math.max(maxY, posArr[i + 1]);
+    minZ = Math.min(minZ, posArr[i + 2]); maxZ = Math.max(maxZ, posArr[i + 2]);
+  }
+  const chunks = [];
+  let binLen = 0;
+  const bvs = [];
+  const pushBin = (typed, target) => {
+    const raw = Buffer.from(typed.buffer, typed.byteOffset, typed.byteLength);
+    const p = pad4(raw);
+    const byteOffset = binLen;
+    chunks.push(p);
+    binLen += p.length;
+    const i = bvs.length;
+    bvs.push({ buffer: 0, byteOffset, byteLength: raw.length, target });
+    return i;
+  };
+  const accs = [
+    { bufferView: pushBin(posArr, 34962), componentType: 5126, count: posArr.length / 3, type: 'VEC3', min: [minX, minY, minZ], max: [maxX, maxY, maxZ] },
+    { bufferView: pushBin(normArr, 34962), componentType: 5126, count: normArr.length / 3, type: 'VEC3' },
+    { bufferView: pushBin(uvArr, 34962), componentType: 5126, count: uvArr.length / 2, type: 'VEC2' },
+    { bufferView: pushBin(idxArr, 34963), componentType: 5123, count: idxArr.length, type: 'SCALAR' },
+  ];
+  const gltf = {
+    asset: { version: '2.0' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ name: 'solid_mesh', mesh: 0 }],
+    meshes: [{ name: 'solid_mesh', primitives: [{ attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, indices: 3, material: 0 }] }],
+    materials: [{ name: 'steel', pbrMetallicRoughness: { baseColorFactor: [0.6, 0.7, 0.8, 1], metallicFactor: 0.85, roughnessFactor: 0.3 } }],
+    accessors: accs,
+    bufferViews: bvs,
+    buffers: [{ byteLength: binLen }],
+  };
+  const jBuf = pad4(Buffer.from(JSON.stringify(gltf), 'utf8'), 0x20);
+  const bBuf = Buffer.concat(chunks);
+  const hdr = Buffer.alloc(12);
+  hdr.writeUInt32LE(0x46546c67, 0); hdr.writeUInt32LE(2, 4); hdr.writeUInt32LE(12 + 8 + jBuf.length + 8 + bBuf.length, 8);
+  const jh = Buffer.alloc(8); jh.writeUInt32LE(jBuf.length, 0); jh.writeUInt32LE(0x4e4f534a, 4);
+  const bh = Buffer.alloc(8); bh.writeUInt32LE(bBuf.length, 0); bh.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([hdr, jh, jBuf, bh, bBuf]);
+}
+
+test('segmentGlbBuffer splits single-mesh humanoid into named parts with exact joint pivots, ground contact, UVs, and idempotency', () => {
+  const glb = makeMergedGlb([
+    makeBox(0.56, 0.68, 0.34, 0, 1.04, 0),       // torso
+    makeBox(0.38, 0.40, 0.38, 0, 1.58, 0),       // head
+    makeBox(0.18, 0.58, 0.18, -0.40, 1.04, 0),   // arm_l
+    makeBox(0.18, 0.58, 0.18, 0.40, 1.04, 0),    // arm_r
+    makeBox(0.06, 0.90, 0.04, 0.48, 1.24, 0.15), // tall sword held in arm_r!
+    makeBox(0.20, 0.70, 0.22, -0.16, 0.35, 0),   // leg_l
+    makeBox(0.20, 0.70, 0.22, 0.16, 0.35, 0),    // leg_r
+  ]);
+
+  const res = segmentGlbBuffer(glb, { id: 'test/hero-knight', name: 'Hero knight' });
+  assert.equal(res.skipped, false);
+  assert.deepEqual(res.parts, ['body', 'head', 'arm_l', 'arm_r', 'leg_l', 'leg_r']);
+  assert.equal(res.triangles, 7 * 12);
+  assert.deepEqual(checkGlbBuffer(res.buffer, 'hero-knight.glb'), []);
+
+  // Verify arm_r shoulder pivot is near shoulder (~1.25), NOT dragged up to sword tip (1.69)!
+  assert.ok(res.pivots.arm_r[1] > 1.10 && res.pivots.arm_r[1] < 1.38, `arm_r pivot y should be at shoulder, got ${res.pivots.arm_r[1]}`);
+  // Verify world-space minY stays on y=0.000
+  const { json } = parseGlbChunks(res.buffer);
+  let minY = Infinity;
+  for (const nd of json.nodes) {
+    const ty = nd.translation?.[1] ?? 0;
+    const acc = json.accessors[json.meshes[nd.mesh].primitives[0].attributes.POSITION];
+    minY = Math.min(minY, acc.min[1] + ty);
+    assert.ok(json.meshes[nd.mesh].primitives[0].attributes.TEXCOORD_0 !== undefined, 'UVs preserved');
+    assert.ok(json.meshes[nd.mesh].primitives[0].attributes.NORMAL !== undefined, 'normals preserved');
+  }
+  assert.ok(Math.abs(minY) < 1e-4, `ground contact preserved, got minY=${minY}`);
+
+  // Idempotent on second run
+  const art = inspectGlbArticulation(res.buffer);
+  assert.equal(art.alreadyArticulated, true);
+  const second = segmentGlbBuffer(res.buffer, { id: 'test/hero-knight', name: 'Hero knight' });
+  assert.equal(second.skipped, true);
+  assert.equal(second.reason, 'already-articulated');
+});
+
+test('segmentGlbBuffer splits single-mesh quadruped into head, body, tail, and 4 legs', () => {
+  const glb = makeMergedGlb([
+    makeBox(0.54, 0.44, 1.12, 0, 0.72, 0),       // body
+    makeBox(0.36, 0.34, 0.38, 0, 0.96, 0.70),    // head
+    makeBox(0.14, 0.16, 0.56, 0, 0.84, -0.80),   // tail
+    makeBox(0.14, 0.54, 0.15, -0.22, 0.27, 0.42),
+    makeBox(0.14, 0.54, 0.15, 0.22, 0.27, 0.42),
+    makeBox(0.15, 0.54, 0.17, -0.22, 0.27, -0.40),
+    makeBox(0.15, 0.54, 0.17, 0.22, 0.27, -0.40),
+  ]);
+  const res = segmentGlbBuffer(glb, { id: 'test/wolf-timber', name: 'Timber wolf' });
+  assert.equal(res.skipped, false);
+  assert.deepEqual(res.parts, ['body', 'head', 'leg_fl', 'leg_fr', 'leg_rl', 'leg_rr', 'tail']);
+  assert.equal(res.triangles, 7 * 12);
+});
+
+test('segmentGlbBuffer falls back to spatial partition on watertight single-island character meshes', () => {
+  // Single monolithic tall box (1 island)
+  const glb = makeMergedGlb([makeBox(0.8, 1.8, 0.4, 0, 0.9, 0)]);
+  const res = segmentGlbBuffer(glb, { id: 'test/monolith-bot', name: 'Robot' });
+  assert.equal(res.skipped, false);
+  assert.ok(res.parts.length >= 2, `spatial fallback splits single-island mesh, got ${res.parts.join(',')}`);
+  assert.equal(res.triangles, 12);
+});
+
+test('real OpenAssets character GLB (paladin, dragon, bear, assault mech) segment cleanly when OPENASSETS_SRC is provided', () => {
+  const srcRoot = process.env.OPENASSETS_SRC || '';
+  if (!srcRoot || !existsSync(srcRoot)) return;
+  const samples = [
+    ['generated/wave9-3d-heroes-creatures/model/char-hero-paladin.glb', 'wave9-3d-heroes-creatures/char-hero-paladin', ['body', 'head', 'arm_l', 'arm_r', 'leg_l', 'leg_r']],
+    ['generated/wave9-3d-heroes-creatures/model/enm-dragon-boss.glb', 'wave9-3d-heroes-creatures/enm-dragon-boss', ['body', 'head', 'leg_fl', 'leg_fr', 'leg_rl', 'leg_rr', 'wing_l', 'wing_r', 'tail']],
+    ['generated/wave9-3d-animals-mounts/model/ani-bear-grizzly.glb', 'wave9-3d-animals-mounts/ani-bear-grizzly', ['body', 'head', 'leg_fl', 'leg_fr', 'leg_rl', 'leg_rr', 'tail']],
+    ['generated/wave16-3d-mechs-robots/model/mech-assault-biped-heavy.glb', 'wave16-3d-mechs-robots/mech-assault-biped-heavy', ['body', 'arm_l', 'arm_r', 'leg_l', 'leg_r']],
+  ];
+  for (const [rel, id, wantParts] of samples) {
+    const fp = `${srcRoot}/${rel}`;
+    if (!existsSync(fp)) continue;
+    const res = segmentGlbBuffer(readFileSync(fp), { id, name: id.split('/')[1] });
+    assert.equal(res.skipped, false);
+    for (const p of wantParts) {
+      assert.ok(res.parts.includes(p), `${id} missing expected part "${p}" (got: ${res.parts.join(', ')})`);
+    }
+    assert.deepEqual(checkGlbBuffer(res.buffer, id), []);
+  }
+});
