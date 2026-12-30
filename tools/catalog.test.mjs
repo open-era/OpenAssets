@@ -26,10 +26,15 @@ test('the package, catalog and guides point to the public projects', async () =>
   assert.equal(pkg.homepage, index.library);
   assert.equal(pkg.repository, index.repository + '.git');
   assert.ok((await text('CONTRIBUTING.md')).includes(`](${index.repository})`));
+  const canonicalOpenGamesWarn = 'use OpenGames (retired)';
   for (const doc of [readme, instructions]) {
-    assert.ok(doc.includes('git clone ' + pkg.repository));
+    assert.ok(doc.includes('**Using OpenVFX and OpenAssets in a game**'), 'must contain canonical one-route block');
+    assert.ok(doc.includes('find_assets') && doc.includes('format=js'), 'must teach one-step find_assets + format=js route');
     assert.ok(doc.includes(index.library));
-    assert.ok(doc.includes(index.deprecatedLibrary) && /deprecated/i.test(doc));
+    assert.doesNotMatch(doc, /\bgit\s+clone\b/i, 'agent guides must not recommend git clone');
+    assert.doesNotMatch(doc, /openassets\.antgames\.ai/i, 'agent guides must not link retired host');
+    assert.doesNotMatch(doc, /assets\/index\.json|catalog\.json|llms-full\.txt/i, 'agent guides must not link list/index files');
+    assert.doesNotMatch(doc, /\b110,000\b|use a Draco decoder|DRACOLoader|there are no archives/i, 'agent guides must not repeat stale claims');
   }
 
   const companions = { OpenVFX: 'https://openvfx.ai/' };
@@ -38,7 +43,7 @@ test('the package, catalog and guides point to the public projects', async () =>
     for (const doc of [readme, instructions]) assert.ok(doc.includes(`${organization}/${name}`));
   }
   for (const doc of [readme, instructions]) {
-    assert.doesNotMatch(doc, /opengames/i);
+    assert.doesNotMatch(doc.replaceAll(canonicalOpenGamesWarn, ''), /opengames/i);
   }
 });
 

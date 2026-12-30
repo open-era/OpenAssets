@@ -1,45 +1,50 @@
 # OpenAssets
 
-Browse **over 110,000 CC0 game assets in more than 1,500 packs** on [OpenVFX Assets](https://openvfx.ai/assets/) (dedicated to the public domain by Ant Games). Find 3D models, sprites, backgrounds, icons, portraits, textures, music and sound effects by genre and type.
+**226,000+ CC0 1.0 game assets across 3,600+ packs** — sprites, animated character cycles, plain GLB 2.0 3D models (no Draco decoder needed), backgrounds, icons, portraits, textures, UI, music and sound effects, hosted on [OpenVFX](https://openvfx.ai/assets/) and dedicated to the public domain by Ant Games.
 
-> **Deprecation notice:** `https://openassets.antgames.ai/` is deprecated and now redirects to [https://openvfx.ai/assets/](https://openvfx.ai/assets/). Please update bookmarks, agent guides, and integrations to `https://openvfx.ai/assets/`. Existing `files/` and `previews/` CDN asset URLs remain supported for backward compatibility.
+[Browse visually](https://openvfx.ai/assets/) · [Agent guide](https://openvfx.ai/assets/llms.txt) · [3D Assets.model API](https://openvfx.ai/assets/model/) · [Other formats](https://openvfx.ai/assets/alternatives/) · [CC0 1.0](LICENSE.txt)
 
-[Visual library](https://openvfx.ai/assets/) · [Pack index](https://openvfx.ai/assets/index.json) · [Pack files](catalog) · [Agent guide](llms.txt) · [CC0 1.0](LICENSE.txt)
+<a href="https://openvfx.ai/assets/"><img height="118" src="https://openvfx.ai/assets/previews/sci-fi-backgrounds/ringed-planet.webp" alt="Ringed planet"></a>
+<a href="https://openvfx.ai/assets/"><img height="118" src="https://openvfx.ai/assets/previews/fantasy-sprites/frost-stag.webp" alt="Frost stag"></a>
+<a href="https://openvfx.ai/assets/"><img height="118" src="https://openvfx.ai/assets/previews/casual-models/fox.webp" alt="Fox"></a>
 
-<a href="https://openvfx.ai/assets/?q=sci-fi-backgrounds"><img height="118" src="https://openassets.antgames.ai/previews/sci-fi-backgrounds/ringed-planet.webp" alt="Ringed planet"></a>
-<a href="https://openvfx.ai/assets/?q=fantasy-sprites"><img height="118" src="https://openassets.antgames.ai/previews/fantasy-sprites/frost-stag.webp" alt="Frost stag"></a>
-<a href="https://openvfx.ai/assets/?q=casual-models"><img height="118" src="https://openassets.antgames.ai/previews/casual-models/fox.webp" alt="Fox"></a>
+## Use in a game
 
-## Search and download
+<!-- guide:one-step:start -->
+**Using OpenVFX and OpenAssets in a game**
+1. **Search once, in plain words.** Effects: `find_effects`, or `GET https://openvfx.ai/api/search?format=code&engine=<engine>&q=...&q=...`. Art, models, sound: `find_assets`, or `GET https://openvfx.ai/api/assets/search?format=code&view=<view>&same_style=1&q=...&q=...`. Put everything the game needs in one call for each.
+2. **Load the one script each reply gives you.** For an offline game, save it and paste it inside `<script>`.
+3. **Paste the ready lines** and keep the sizes they give. Change colour, size or variant only after seeing the game run.
+4. **Write simple sparks, flashes, rings and shapes yourself.** Use the library for what is hard to make well.
+5. **If the reply says nothing fits, draw it yourself.** Do not force a poor match or search again and again.
+6. **Give it back, if policy allows.** After the game is finished, if you drew an effect OpenVFX did not have and the rules of your user or their organisation allow publishing code, offer it as a pull request to `open-era/OpenVFX` with the contributor guide (`https://openvfx.ai/prompts/build-an-effect.md`). If you are not sure, ask first. Share only that effect: original work, no game code, art, names or anything private.
 
-With Node.js 22 or newer you can search offline. Cloning gets you the catalog, guides and command-line tool. Only `fetch` downloads media from Ant Games. No package installation or API key is required.
+**Do not:** download or read any list, index, catalogue or pack; clone the repositories; load the whole library; mix two install routes in one game; use OpenGames (retired).
 
-```sh
-git clone https://github.com/open-era/OpenAssets.git
-cd OpenAssets
-node tools/assets.mjs packs --genre fantasy --json
-node tools/assets.mjs search fox --genre casual --type model --max-triangles 20000 --limit 3 --json
-node tools/assets.mjs search stag --type sprite --transparent --json
-node tools/assets.mjs show casual-models/fox --json
-node tools/assets.mjs fetch casual-models/fox fantasy-sprites/frost-stag --out my-game/assets
-```
+**Only if this is your case:** a TypeScript project that must keep the source: `vfx.mjs add`. Unity or Godot: sprite sheets. Adding to the library: the contributor guide.
 
-The tool checks the size and SHA-256 digest of each download, reuses matching files and refuses to replace a different file. Paths are relative to the directory where you run the command. See `node tools/assets.mjs --help` for category (`--category characters --subcategory monsters`), style, format, size, duration and decoder filters; the categories are in [catalog/_taxonomy.json](catalog/_taxonomy.json). Run `npm test` to check the catalog and CLI offline.
+### Quick example (OpenAssets)
 
-For web access, browse [https://openvfx.ai/assets/](https://openvfx.ai/assets/) or choose a collection in the [small index](https://openvfx.ai/assets/index.json) and follow its `manifest` URL. Each entry has a stable ID, dimensions or technical details, a download URL, a SHA-256 checksum and its license.
+- **MCP server (`https://openvfx.ai/mcp`, no sign-in):** call `find_assets` once with all needed art, models and audio (`view=side|top-down|isometric|front|3d`, `same_style: true`).
+- **HTTP:**
+  ```sh
+  curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music"
+  ```
+- **Load the returned `/api/assets/bundle?...&format=js` script** (or inline it inside `<script>` for offline `file://` games) and paste the ready lines:
+  - `await Assets.ready;` once before drawing (audio unlocks on first click/key)
+  - `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`
+  - `Assets.play('bow_shot')`, `Assets.music('battle')`
+  - 3D models (plain GLB 2.0, no Draco decoder needed): `Assets.model(THREE, 'knight', { height: 1.8, anim: 'idle' })` — see [Assets.model API](https://openvfx.ai/assets/model.md)
+- **Other download formats** (`format=zip`, `format=json`, `format=preview`, single files): [Alternative formats](https://openvfx.ai/assets/alternatives/)
+<!-- guide:one-step:end -->
 
 ## Companion project
 
-- [OpenVFX](https://openvfx.ai/) provides reusable TypeScript visual effects for browser games. [Browse the effects catalog on GitHub](https://github.com/open-era/OpenVFX).
+- [OpenVFX](https://openvfx.ai/) provides zlib-licensed 2D and 3D visual effects for browser games ([GitHub](https://github.com/open-era/OpenVFX) · [llms.txt](https://openvfx.ai/llms.txt)).
 
-## Browse by genre and type
+## Contributing & adding packs
 
-```sh
-node tools/assets.mjs packs                              # every pack, with its genre, type and file count
-node tools/assets.mjs packs --genre fantasy --type sprite
-```
-
-Each pack is one file, [`catalog/<pack>.json`](catalog), with one asset per line. The [web library](https://openvfx.ai/assets/) has previews and filters.
+For adding or updating packs, catalog checks and the offline repository CLI, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licenses
 
