@@ -18,6 +18,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { badName, badTag, boilerplate, codesIn, enrichCatalog, repeatedDescriptions, validHome } from './enrich/rules.mjs';
+import { computeModelFacts, findGlbPath, measureGlbFile, validateModelFacts } from './model-facts.mjs';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const HEADER = '_library.json';
@@ -40,7 +41,7 @@ function defaults(pack, asset, library) {
 // One field order everywhere, so the same data always gives the same bytes.
 const ORDER = ['id', 'genre', 'type', 'category', 'subcategory', 'format', 'name', 'description', 'tags', 'group', 'groupName', 'part', 'order', 'style',
   'subject', 'bytes', 'sha256', 'width', 'height', 'alpha', 'game', 'gameTitle', 'sampleRate', 'channels', 'seconds', 'triangles',
-  'meshes', 'animations', 'skinned', 'extensions', 'textures', 'clips', 'bpm', 'key', 'loop', 'loopStart', 'loopEnd', 'localPath',
+  'meshes', 'animations', 'skinned', 'extensions', 'textures', 'clips', 'modelFacts', 'bpm', 'key', 'loop', 'loopStart', 'loopEnd', 'localPath',
   'url', 'preview', 'page', 'license', 'licenseId', 'licenseName', 'related'];
 /** Asset fields people read and the rules improve. Split keeps them from catalog/ when the raw catalogue comes again. */
 export const CURATED_ASSET = ['category', 'subcategory', 'name', 'description', 'tags', 'group', 'groupName', 'part', 'order', 'style', 'subject'];
@@ -123,6 +124,9 @@ export function keepCurated(pack, rows, current) {
     if (!old) return row;
     const merged = { ...row };
     for (const k of CURATED_ASSET) if (old[k] !== undefined) merged[k] = old[k];
+    if (merged.modelFacts === undefined && old.modelFacts !== undefined && old.sha256 === row.sha256) {
+      merged.modelFacts = old.modelFacts;
+    }
     return merged;
   });
   return { pack: head, assets };
@@ -132,7 +136,7 @@ export function keepCurated(pack, rows, current) {
  * Write catalog/ from a full catalogue. Packs missing from it are removed only with `prune`.
  * Curated text already in catalog/ is kept, then the enrich rules fill what is missing (prompts: Map from loadPrompts).
  */
-export function splitCatalog(catalog, root = ROOT, { prune = false, prompts } = {}) {
+export function splitCatalog(catalog, root = ROOT, { prune = false, prompts, files = [] } = {}) {
   const dir = join(root, 'catalog');
   mkdirSync(dir, { recursive: true });
   const { count, collections, assets, taxonomy, ...library } = catalog;
@@ -173,6 +177,31 @@ export function splitCatalog(catalog, root = ROOT, { prune = false, prompts } = 
   // Packs that were not split this time still count for slug uniqueness.
   const others = existsSync(dir) ? readPackFiles(root, id => !collections.some(p => p.id === id)) : [];
   const enriched = enrichCatalog([...others, ...input], { prompts }).slice(others.length);
+  const fileRoots = Array.isArray(files) ? files.filter(Boolean) : (typeof files === 'string' && files ? [files] : []);
+  const factsProblems = [];
+  for (const entry of enriched) {
+    const { pack, assets: list } = entry;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      const is3d = pack.type === 'model' || a.type === 'model' || a.format === 'glb';
+      if (!is3d) continue;
+      if (fileRoots.length) {
+        const glbPath = findGlbPath(a.id, fileRoots);
+        if (glbPath) {
+          const measured = measureGlbFile(glbPath, a.id);
+          a.modelFacts = computeModelFacts(
+            { ...a, category: a.category || pack.category, subcategory: a.subcategory || pack.subcategory },
+            measured,
+          );
+        }
+      }
+      const probs = validateModelFacts(a.modelFacts, a.id);
+      if (probs.length) factsProblems.push(...probs);
+    }
+  }
+  if (factsProblems.length) {
+    throw Error(`Import failed: ${factsProblems.length} 3D modelFacts problem(s) (pass --files <glb-dir> to measure new GLBs):\n  - ${factsProblems.slice(0, 10).join('\n  - ')}`);
+  }
   let written = 0;
   for (const { pack, assets: list } of enriched) {
     written += save(join(dir, pack.id + '.json'), packText(pack, list, lib));
@@ -290,6 +319,9 @@ export function checkCatalog(catalog, opts = {}) {
     if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(a.id) || !packs.has(packOf(a))) problems.push(`Bad id ${a.id}`);
     if (!bases.some(base => a.url === `${base}files/${a.id}.${a.format}`)) problems.push(`Bad url for ${a.id}`);
     if (!Number.isSafeInteger(a.bytes) || a.bytes <= 0 || !/^[a-f0-9]{64}$/.test(a.sha256)) problems.push(`Bad size or hash for ${a.id}`);
+    if (a.type === 'model' || a.format === 'glb') {
+      problems.push(...validateModelFacts(a.modelFacts, a.id));
+    }
     if (a.format === 'glb' && Array.isArray(a.extensions)) {
       const badExts = a.extensions.filter(e => BLOCKED_GLB_EXTENSIONS.has(e) || !SAFE_GLB_EXTENSIONS.has(e));
       if (badExts.length) problems.push(`Unsupported offline GLB extension(s) [${badExts.join(', ')}] for ${a.id} — convert to plain GLB 2.0`);
@@ -347,7 +379,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (action === 'split') {
     const dir = flag('--prompts') ?? process.env.OPENASSETS_PROMPTS;
     const prompts = dir ? (await import('./enrich/prompts.mjs')).loadPrompts(dir) : undefined;
-    console.log(splitCatalog(read(join(ROOT, 'catalog.json')), ROOT, { prune: flags.includes('--prune'), prompts }));
+    const filesFlag = flag('--files');
+    const files = filesFlag ? filesFlag.split(',').map(s => s.trim()).filter(Boolean) : [];
+    console.log(splitCatalog(read(join(ROOT, 'catalog.json')), ROOT, { prune: flags.includes('--prune'), prompts, files }));
   } else if (action === 'join') console.log(writeJoined());
   else if (action === 'check') {
     const rootsFlag = flag('--roots');
