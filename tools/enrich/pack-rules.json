@@ -12,7 +12,7 @@
     { "type": "icon", "category": "icons" },
     { "type": "sprite", "match": "\\bvfx\\b|flipbook|explosion|slash|smear|hit-?spark|\\bauras?\\b|shockwave|\\bbeams?\\b|\\blasers?\\b|magic-circle|\\bportals?\\b|\\brifts?\\b|telegraph|weather|godray|particles|action-burst|lighting-overlays", "category": "effects" },
     { "type": "sprite", "match": "paperdoll|paper-doll|rig-parts|rig-ready|rigged|cosmetic|weakpoints", "category": "characters", "subcategory": "parts" },
-    { "type": "sprite", "match": "vehicle|ships?\\b|naval|submarine|airships?|aircraft|starship|starfighter|shmup|kart|carriage|wagon|siege-engine|mecha|\\bmechs?\\b|drones|walkers|exosuit|power-armou?r|warships|galleon", "category": "vehicles" },
+    { "type": "sprite", "match": "vehicle|ships?\\b|naval|submarine|airships?|aircraft|starship|starfighter|shmup|kart|carriage|wagon|siege-engine|mecha|\\bmechs?\\b|drones|walkers|exosuit|power-armou?r|warships|galleon|\\bcars?\\b|hovercars?|hover-?sedans?|speeders?|coupes?|roadsters?", "category": "vehicles" },
     { "type": "sprite", "match": "\\banim|\\bhero|enem(y|ies)|boss|monster|creature|bestiary|\\bnpcs?\\b|villager|citizen|mounts?\\b|companion|\\bpets?\\b|familiar|fighter|fighting|brawler|martial|trooper|operative|cultist|undead|aliens|mythic|yokai|folklore|8dir|4dir|top-?down|dinosaur|megafauna|livestock|wildlife|prehistoric|species|insect|\\bmobs?\\b|athlete|military-forces|warfare|soldier|cast\\b", "category": "characters" },
     { "type": "sprite", "match": "building|architecture|castle|\\biso\\b|isometric|modular|destructible|cliff|ledge|platformer-|walls|gates|bridges|barricade|fortification|\\bhex\\b|cottages|city-blocks|station-modules|upgrade-tiers|\\brts\\b", "category": "buildings" },
     { "type": "sprite", "category": "props" }
@@ -30,12 +30,13 @@
       { "match": "chiptune|retro", "subcategory": "retro" },
       { "match": "horror|stealth|dark-dungeon|roguelike", "subcategory": "dark" },
       { "match": "boss|battle|combat|action", "subcategory": "battle" },
-      { "match": "sci-?fi|cyber|synth|electro|space", "subcategory": "electronic" },
+      { "match": "sci-?fi|cyber|synth|electro|space|racing|motorsport|touge|high-octane|drift|outrun|eurobeat", "subcategory": "electronic" },
       { "match": "east-asian|frontier|pirate|western|historical|anime|strategy|tactical", "subcategory": "world" },
-      { "match": "cozy|casual|lofi|menu|seasonal|tavern|racing|sports|arcade", "subcategory": "cozy" },
+      { "match": "cozy|casual|lofi|menu|seasonal|tavern|sports|arcade", "subcategory": "cozy" },
       { "subcategory": "exploration" }
     ],
     "sounds": [
+      { "match": "motorsport|pit-?stops?|pit-?lanes?|\\bt[iy]res?\\b|drift|skids?|kerbs?|chassis|race-?engines?|racing|hover-?traffic|urban-?traffic|\\bvehicles?\\b", "subcategory": "foley" },
       { "match": "ambien|ambience|loops|weather|nature|wildlife|crowd|biome", "subcategory": "ambience" },
       { "match": "horror|stinger|suspense", "subcategory": "horror" },
       { "match": "creature|monster|droid", "subcategory": "creatures" },
@@ -52,9 +53,10 @@
       { "match": "horror|crypt|dark|postapoc|wasteland|grim|liminal", "subcategory": "dark" },
       { "match": "fantasy-kingdoms|surreal", "subcategory": "fantasy" },
       { "match": "interior|tavern|\\brooms?\\b", "subcategory": "interiors" },
+      { "match": "motorsport|formula|grand-?prix|pit-?lanes?|pit-?garages?|circuit-?pits|street-?circuits?|touge.*garage|drift.*garage", "subcategory": "city" },
       { "match": "sci-?fi|space|cosmos|cyber|neon|alien|orbital", "subcategory": "scifi" },
       { "match": "urban|city|pirate|wildwest|wild-west|steampunk|east-asian|ancient|racing|niche|seasonal|frontier", "subcategory": "city" },
-      { "match": "natur|biome|underwater|volcanic|forest|desert|adventure|casual|simulation", "subcategory": "nature" },
+      { "match": "natur|biome|underwater|volcanic|forest|desert|adventure|casual|simulation|ice-?rally|rally-?stages?|gravel-?rally|dirt-?stages?", "subcategory": "nature" },
       { "subcategory": "fantasy" }
     ],
     "textures": [

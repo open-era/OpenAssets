@@ -300,6 +300,35 @@ export function checkGlbFile(filePath, label = filePath) {
   }
 }
 
+const MOTORSPORT_FOLEY_RE = /(?:motorsport|pit[- ]?stops?|pit[- ]?lanes?|\bt[iy]res?\b|drift|skids?|kerbs?|chassis|race[- ]?engines?|racing|hover[- ]?traffic|urban[- ]?traffic)/i;
+const COMBAT_SFX_RE = /\b(?:combat|weapons?|blasters?|rifles?|gunfire|swords?|melee|siege|martial|ballistics?|explosions?|boss|plasma|lasers?)\b/i;
+const MOTORSPORT_AMBIENCE_MISMATCH_RE = /(?:motorsport|pit[- ]?stops?|pit[- ]?lanes?|race[- ]?engines?|racing.*engines?|hover[- ]?traffic)/i;
+const VEHICLE_SPRITE_PACK_RE = /(?:\b(?:racing|rally|classic|muscle|vintage|sport)\b.*\bcars?\b|\bcars?\b.*\bracing\b|\bhovercars?\b|\bhover[- ]?sedans?\b|\bspeeders?\b)/i;
+const MOTORSPORT_BG_RE = /(?:motorsport|pit[- ]?lanes?|pit[- ]?garages?|circuit[- ]?pits|formula|grand[- ]?prix|street[- ]?circuits?|rally[- ]?stages?|racetrack|speedway|touge)/i;
+const RACING_MUSIC_RE = /(?:high[- ]?octane|racing|motorsport|touge|drift|grand[- ]?prix|speedway)/i;
+
+/** Catch cross-domain taxonomy misclassifications (motorsport/vehicle foley, racing cars, pit-lane backgrounds, racing music). */
+export function checkPackTaxonomy(pack) {
+  const problems = [];
+  const label = `${pack.id ?? ''} ${pack.title ?? pack.name ?? ''}`.toLowerCase();
+  if (pack.category === 'sounds' && pack.subcategory === 'combat' && MOTORSPORT_FOLEY_RE.test(label) && !COMBAT_SFX_RE.test(label)) {
+    problems.push(`Misclassified motorsport/vehicle foley pack ${pack.id} under sounds/combat (expected sounds/foley)`);
+  }
+  if (pack.category === 'sounds' && pack.subcategory === 'ambience' && MOTORSPORT_AMBIENCE_MISMATCH_RE.test(label)) {
+    problems.push(`Misclassified motorsport/vehicle foley pack ${pack.id} under sounds/ambience (expected sounds/foley)`);
+  }
+  if (pack.type === 'sprite' && pack.category === 'props' && VEHICLE_SPRITE_PACK_RE.test(label)) {
+    problems.push(`Misclassified vehicle sprite pack ${pack.id} under props/${pack.subcategory} (expected vehicles/*)`);
+  }
+  if (pack.category === 'backgrounds' && pack.subcategory === 'fantasy' && MOTORSPORT_BG_RE.test(label)) {
+    problems.push(`Misclassified motorsport/racing background pack ${pack.id} under backgrounds/fantasy`);
+  }
+  if (pack.category === 'music' && pack.subcategory === 'cozy' && RACING_MUSIC_RE.test(label)) {
+    problems.push(`Misclassified racing music pack ${pack.id} under music/cozy`);
+  }
+  return problems;
+}
+
 /** Problems that would break the site or a download, or make the text useless to people. */
 export function checkCatalog(catalog, opts = {}) {
   const problems = [], bases = [catalog.library, catalog.mediaBase];
@@ -355,6 +384,7 @@ export function checkCatalog(catalog, opts = {}) {
     if (tax) {
       if (!p.category || !p.subcategory) problems.push(`Missing category for pack ${p.id}`);
       else if (!validHome(p.category, p.subcategory, compileTaxonomy(tax))) problems.push(`Unknown category ${p.category}/${p.subcategory} for pack ${p.id}`);
+      else problems.push(...checkPackTaxonomy(p));
     }
     if (p.slug !== undefined) {
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug)) problems.push(`Bad slug ${p.slug} for pack ${p.id}`);

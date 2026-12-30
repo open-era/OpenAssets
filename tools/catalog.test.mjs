@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkCatalog, checkGlbBuffer, readCatalog, splitCatalog } from './catalog.mjs';
+import { checkCatalog, checkGlbBuffer, checkPackTaxonomy, readCatalog, splitCatalog } from './catalog.mjs';
+import { classifyPack } from './enrich/rules.mjs';
 
 const root = new URL('../', import.meta.url);
 const text = name => readFile(new URL(name, root), 'utf8');
@@ -143,4 +144,80 @@ test('the check rejects Draco, Meshopt, Quantization, Basis, and external-URI GL
   assert.ok(checkGlbBuffer(mkGlb({ asset: { version: '2.0' }, extensionsRequired: ['KHR_mesh_quantization'] }), 'quant.glb').some(e => /KHR_mesh_quantization/.test(e)));
   assert.ok(checkGlbBuffer(mkGlb({ asset: { version: '2.0' }, extensionsUsed: ['KHR_draco_mesh_compression'] }), 'draco-used.glb').some(e => /KHR_draco_mesh_compression/.test(e)));
   assert.ok(checkGlbBuffer(mkGlb({ asset: { version: '2.0' }, buffers: [{ uri: 'external.bin' }] }), 'ext.glb').some(e => /External buffer URI/.test(e)));
+});
+
+test('taxonomy rules and checkCatalog reject motorsport/vehicle foley under combat and racing misclassifications', () => {
+  // Fresh synthetic packs must classify into the right homes via pack-rules.json.
+  assert.deepEqual(
+    classifyPack({ id: 'fresh-sfx-tyre-kerb-chassis-impact', name: 'Formula tyre squeals, kerbs & chassis impact SFX', type: 'sound' }),
+    { category: 'sounds', subcategory: 'foley' },
+  );
+  assert.deepEqual(
+    classifyPack({ id: 'fresh-sfx-pit-lane-wheel-guns', name: 'Pit lane wheel guns, air jacks & engine loops', type: 'sound' }),
+    { category: 'sounds', subcategory: 'foley' },
+  );
+  assert.deepEqual(
+    classifyPack({ id: 'fresh-sfx-race-engines-crowd', name: 'Race engines, turbo shifts & grandstand crowd', type: 'sound' }),
+    { category: 'sounds', subcategory: 'foley' },
+  );
+  assert.deepEqual(
+    classifyPack({ id: 'fresh-2d-classic-rally-cars', name: 'Classic rally cars & vintage grand tourers', type: 'sprite' }),
+    { category: 'vehicles', subcategory: 'ground' },
+  );
+  assert.deepEqual(
+    classifyPack({ id: 'fresh-2d-cyber-hovercars', name: 'Cyberpunk hover-sedans & street speeders', type: 'sprite' }),
+    { category: 'vehicles', subcategory: 'ground' },
+  );
+  assert.deepEqual(
+    classifyPack({ id: 'fresh-bg-formula-pit-garages', name: 'Floodlit Formula Pit-Lane Garages', type: 'background' }),
+    { category: 'backgrounds', subcategory: 'city' },
+  );
+  assert.deepEqual(
+    classifyPack({ id: 'fresh-bg-ice-rally-stages', name: 'Arctic Ice Rally Stages & Frozen Lake Tracks', type: 'background' }),
+    { category: 'backgrounds', subcategory: 'nature' },
+  );
+  assert.deepEqual(
+    classifyPack({ id: 'fresh-music-high-octane-racing', name: 'High-Octane Racing & Midnight Touge', type: 'music' }),
+    { category: 'music', subcategory: 'electronic' },
+  );
+  // Genuine combat weapon SFX must still classify under sounds/combat.
+  assert.deepEqual(
+    classifyPack({ id: 'fresh-sfx-plasma-weapons-impact', name: 'Plasma rifle blasts & armor impact SFX', type: 'sound' }),
+    { category: 'sounds', subcategory: 'combat' },
+  );
+
+  // checkPackTaxonomy / checkCatalog must reject every misclassified racing/vehicle class.
+  assert.match(
+    checkPackTaxonomy({ id: 'x-tire-impact', title: 'Racing tire squeals & chassis impact SFX', type: 'sound', category: 'sounds', subcategory: 'combat' }).join('\n'),
+    /sounds\/combat/,
+  );
+  assert.match(
+    checkPackTaxonomy({ id: 'x-pitstop-engines', title: 'Motorsport pitstop wheel guns & race loops', type: 'sound', category: 'sounds', subcategory: 'ambience' }).join('\n'),
+    /sounds\/ambience/,
+  );
+  assert.match(
+    checkPackTaxonomy({ id: 'x-classic-cars-racing', title: 'Vintage rally cars & muscle cars', type: 'sprite', category: 'props', subcategory: 'themed' }).join('\n'),
+    /props\/themed/,
+  );
+  assert.match(
+    checkPackTaxonomy({ id: 'x-formula-pit-garages', title: 'Formula Pit-Lane Garages', type: 'background', category: 'backgrounds', subcategory: 'fantasy' }).join('\n'),
+    /backgrounds\/fantasy/,
+  );
+  assert.match(
+    checkPackTaxonomy({ id: 'x-high-octane-racing', title: 'High-Octane Racing Soundtracks', type: 'music', category: 'music', subcategory: 'cozy' }).join('\n'),
+    /music\/cozy/,
+  );
+
+  // Verify checkCatalog surfaces taxonomy errors on a catalog pack entry.
+  const tirePack = index.collections.find(p => p.id === 'hr3-sfx-tire-drift-chassis-physics');
+  assert.ok(tirePack, 'hr3-sfx-tire-drift-chassis-physics must exist');
+  assert.equal(tirePack.category, 'sounds');
+  assert.equal(tirePack.subcategory, 'foley');
+  const sampleAsset = assets.find(a => a.id.startsWith(tirePack.id + '/'));
+  const badCheck = checkCatalog({
+    ...index,
+    collections: [{ ...tirePack, subcategory: 'combat', count: 1 }],
+    assets: [sampleAsset],
+  });
+  assert.ok(badCheck.some(e => /sounds\/combat/.test(e)), `expected checkCatalog to reject sounds/combat for racing tire pack, got ${JSON.stringify(badCheck)}`);
 });
