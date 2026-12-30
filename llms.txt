@@ -20,8 +20,7 @@ node tools/assets.mjs find "skeleton" --category characters --subcategory monste
 node tools/assets.mjs show casual-models/fox --json
 node tools/assets.mjs fetch casual-models/fox --out my-game/assets
 
-Use Node.js 22 or newer. Only fetch needs a network connection. From OpenGames, clone OpenAssets beside the engine and run node tools/assets.mjs fetch <pack/item> --out games/<slug>/assets.
-Browser game engine: https://github.com/open-era/OpenGames
+Use Node.js 22 or newer. Only fetch needs a network connection.
 Visual effects: https://github.com/open-era/OpenVFX
 
 ## Packs

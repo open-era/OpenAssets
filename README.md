@@ -28,9 +28,8 @@ The tool checks the size and SHA-256 digest of each download, reuses matching fi
 
 For web access, browse [https://openvfx.ai/assets/](https://openvfx.ai/assets/) or choose a collection in the [small index](https://openvfx.ai/assets/index.json) and follow its `manifest` URL. Each entry has a stable ID, dimensions or technical details, a download URL, a SHA-256 checksum and its license.
 
-## Companion projects
+## Companion project
 
-- [OpenGames](https://opengames.antgames.ai/) is the 2D and 3D browser game engine. [Get the engine on GitHub](https://github.com/open-era/OpenGames). With both repositories side by side, run `node tools/assets.mjs fetch casual-models/fox --out games/<slug>/assets` from OpenGames. Replace `<slug>` with your game folder name.
 - [OpenVFX](https://openvfx.ai/) provides reusable TypeScript visual effects for browser games. [Browse the effects catalog on GitHub](https://github.com/open-era/OpenVFX).
 
 ## Browse by genre and type

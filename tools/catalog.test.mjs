@@ -32,10 +32,13 @@ test('the package, catalog and guides point to the public projects', async () =>
     assert.ok(doc.includes(index.deprecatedLibrary) && /deprecated/i.test(doc));
   }
 
-  const companions = { OpenGames: 'https://opengames.antgames.ai/', OpenVFX: 'https://openvfx.ai/' };
+  const companions = { OpenVFX: 'https://openvfx.ai/' };
   for (const [name, site] of Object.entries(companions)) {
     assert.ok(readme.includes(`[${name}](${site})`));
     for (const doc of [readme, instructions]) assert.ok(doc.includes(`${organization}/${name}`));
+  }
+  for (const doc of [readme, instructions]) {
+    assert.doesNotMatch(doc, /opengames/i);
   }
 });
 
@@ -55,6 +58,7 @@ test('the asset dedication and CLI license are linked separately', async () => {
   }
   assert.ok(notice.includes(terms.legalcode));
   assert.ok(notice.includes(index.library + 'license.txt'));
+  assert.doesNotMatch(notice, /opengames/i);
   assert.ok(readme.includes('](NOTICE.txt)') && readme.includes('](tools/LICENSE)'));
   assert.match(await text('tools/LICENSE'), /^MIT License/);
 });
