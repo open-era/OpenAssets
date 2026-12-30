@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkCatalog, readCatalog, splitCatalog } from './catalog.mjs';
+import { checkCatalog, checkGlbBuffer, readCatalog, splitCatalog } from './catalog.mjs';
 
 const root = new URL('../', import.meta.url);
 const text = name => readFile(new URL(name, root), 'utf8');
@@ -103,4 +103,35 @@ test('a catalogue survives the split into pack files, and a change touches one f
   // Someone else's pack is never dropped by a split from an older local catalogue.
   writeFileSync(join(root, 'catalog', 'new-pack.json'), '{}');
   assert.throws(() => splitCatalog(small, root), /Pull and join first/);
+});
+
+test('the check rejects Draco, Meshopt, Quantization, Basis, and external-URI GLB models', () => {
+  const sampleGlbAsset = assets.find(a => a.format === 'glb');
+  assert.ok(sampleGlbAsset, 'catalog should have at least one GLB model');
+  const checkOne = extList => checkCatalog({ ...index, assets: [{ ...sampleGlbAsset, extensions: extList }] }).filter(p => !p.startsWith('Empty pack'));
+  assert.deepEqual(checkOne(['EXT_texture_webp']), []);
+  assert.deepEqual(checkOne([]), []);
+  for (const bad of ['KHR_draco_mesh_compression', 'EXT_meshopt_compression', 'KHR_mesh_quantization', 'KHR_texture_basisu']) {
+    const errs = checkOne([bad]);
+    assert.ok(errs.some(e => e.includes(bad)), `expected checkCatalog to reject ${bad}, got ${JSON.stringify(errs)}`);
+  }
+
+  const mkGlb = (jsonObj) => {
+    const jRaw = Buffer.from(JSON.stringify(jsonObj), 'utf8');
+    const pad = (4 - (jRaw.length % 4)) % 4;
+    const jBuf = Buffer.concat([jRaw, Buffer.alloc(pad, 0x20)]);
+    const hdr = Buffer.alloc(20);
+    hdr.writeUInt32LE(0x46546c67, 0);
+    hdr.writeUInt32LE(2, 4);
+    hdr.writeUInt32LE(20 + jBuf.length, 8);
+    hdr.writeUInt32LE(jBuf.length, 12);
+    hdr.writeUInt32LE(0x4e4f534a, 16);
+    return Buffer.concat([hdr, jBuf]);
+  };
+  assert.deepEqual(checkGlbBuffer(mkGlb({ asset: { version: '2.0' }, extensionsRequired: ['EXT_texture_webp'], extensionsUsed: ['EXT_texture_webp'] }), 'ok.glb'), []);
+  assert.ok(checkGlbBuffer(mkGlb({ asset: { version: '2.0' }, extensionsRequired: ['KHR_draco_mesh_compression'] }), 'draco.glb').some(e => /KHR_draco_mesh_compression/.test(e)));
+  assert.ok(checkGlbBuffer(mkGlb({ asset: { version: '2.0' }, extensionsRequired: ['EXT_meshopt_compression'] }), 'meshopt.glb').some(e => /EXT_meshopt_compression/.test(e)));
+  assert.ok(checkGlbBuffer(mkGlb({ asset: { version: '2.0' }, extensionsRequired: ['KHR_mesh_quantization'] }), 'quant.glb').some(e => /KHR_mesh_quantization/.test(e)));
+  assert.ok(checkGlbBuffer(mkGlb({ asset: { version: '2.0' }, extensionsUsed: ['KHR_draco_mesh_compression'] }), 'draco-used.glb').some(e => /KHR_draco_mesh_compression/.test(e)));
+  assert.ok(checkGlbBuffer(mkGlb({ asset: { version: '2.0' }, buffers: [{ uri: 'external.bin' }] }), 'ext.glb').some(e => /External buffer URI/.test(e)));
 });

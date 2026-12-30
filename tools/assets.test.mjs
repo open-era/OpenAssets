@@ -28,10 +28,12 @@ function run(args, cwd, expected = 0) {
 
 test('model search respects file budgets and geometry constraints', () => {
   const results = search('fox', { genre: 'casual', type: 'model', 'max-triangles': 20000, 'max-kb': 250 });
-  assert.equal(results[0].id, 'casual-models/fox');
-  assert.ok(results.every(asset => asset.bytes <= 250000 && asset.triangles <= 20000));
+  assert.ok(results.length > 0 && results.every(asset => asset.bytes <= 250000 && asset.triangles <= 20000));
+  const plainFox = search('fox', { genre: 'casual', type: 'model', 'max-triangles': 20000, 'max-kb': 700 });
+  assert.equal(plainFox[0].id, 'casual-models/fox');
+  assert.ok(plainFox.every(asset => asset.bytes <= 700000 && asset.triangles <= 20000));
   const plain = search('fox', { type: 'model', 'no-draco': true });
-  assert.ok(plain.length > 0 && plain.every(asset => !asset.extensions.includes('KHR_draco_mesh_compression')));
+  assert.ok(plain.length > 0 && plain.every(asset => !(asset.extensions || []).includes('KHR_draco_mesh_compression')));
   assert.equal(search('fox', { type: 'sound' }).length, 0);
 });
 

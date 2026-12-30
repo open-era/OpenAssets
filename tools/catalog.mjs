@@ -13,7 +13,7 @@
  * raw catalogue from the asset pipeline never wipes better names, descriptions, tags, groups or categories.
  * catalog/_taxonomy.json lists the categories; files whose name starts with _ are not packs.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -188,9 +188,93 @@ export function writeJoined(root = ROOT) {
   return { packs: index.collections.length, assets: assets.length };
 }
 
+/** GLB extensions that offline Assets.model cannot decode (must be converted to plain GLB 2.0 before cataloguing). */
+export const BLOCKED_GLB_EXTENSIONS = new Set([
+  'KHR_draco_mesh_compression',
+  'EXT_meshopt_compression',
+  'KHR_mesh_quantization',
+  'KHR_texture_basisu',
+  'EXT_mesh_gpu_instancing',
+]);
+
+/** GLB extensions safe in offline Three.js / Assets.model (non-destructive material/WebP extensions). */
+export const SAFE_GLB_EXTENSIONS = new Set([
+  'EXT_texture_webp',
+  'KHR_materials_unlit',
+  'KHR_materials_specular',
+  'KHR_materials_clearcoat',
+  'KHR_materials_emissive_strength',
+  'KHR_materials_sheen',
+  'KHR_materials_transmission',
+  'KHR_materials_ior',
+  'KHR_materials_pbrSpecularGlossiness',
+  'KHR_materials_volume',
+  'KHR_texture_transform',
+]);
+
+/** Validate a GLB 2.0 buffer's JSON chunk for offline compatibility (zero Draco, Meshopt, Quantization, Basis, external URIs). */
+export function checkGlbBuffer(buf, label = 'model.glb') {
+  const problems = [];
+  if (!buf || buf.byteLength < 20) return [`Invalid GLB header (< 20 bytes) for ${label}`];
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  if (dv.getUint32(0, true) !== 0x46546c67 || dv.getUint32(4, true) !== 2) {
+    return [`Not a GLB 2.0 binary for ${label}`];
+  }
+  const jsonLen = dv.getUint32(12, true);
+  const jsonType = dv.getUint32(16, true);
+  if (jsonType !== 0x4e4f534a || 20 + jsonLen > buf.byteLength) {
+    return [`Malformed JSON chunk in GLB ${label}`];
+  }
+  let j;
+  try {
+    j = JSON.parse(Buffer.from(buf.buffer, buf.byteOffset + 20, jsonLen).toString('utf8'));
+  } catch (e) {
+    return [`Unparseable JSON chunk in GLB ${label}: ${e.message}`];
+  }
+  const req = Array.isArray(j.extensionsRequired) ? j.extensionsRequired : [];
+  const used = Array.isArray(j.extensionsUsed) ? j.extensionsUsed : [];
+  const badReq = req.filter(e => BLOCKED_GLB_EXTENSIONS.has(e) || (e !== 'EXT_texture_webp' && e !== 'KHR_materials_unlit'));
+  if (badReq.length) problems.push(`Unsupported required GLB extension(s) [${badReq.join(', ')}] in ${label}`);
+  const badUsed = used.filter(e => BLOCKED_GLB_EXTENSIONS.has(e) && !badReq.includes(e));
+  if (badUsed.length) problems.push(`Blocked GLB compression extension(s) [${badUsed.join(', ')}] in ${label}`);
+  for (const b of (j.buffers || [])) {
+    if (b?.uri && !String(b.uri).startsWith('data:')) problems.push(`External buffer URI in GLB ${label}: ${b.uri}`);
+  }
+  for (const im of (j.images || [])) {
+    if (im?.uri && !String(im.uri).startsWith('data:')) problems.push(`External image URI in GLB ${label}: ${im.uri}`);
+    if (im?.mimeType && !/^image\/(png|jpeg|jpg|webp)$/i.test(im.mimeType)) {
+      problems.push(`Unsupported image mimeType ${im.mimeType} in GLB ${label}`);
+    }
+  }
+  return problems;
+}
+
+/** Validate a GLB file on disk by reading only its 20-byte header + JSON chunk (fast across thousands of models). */
+export function checkGlbFile(filePath, label = filePath) {
+  let fd;
+  try {
+    fd = openSync(filePath, 'r');
+    const hdr = Buffer.alloc(20);
+    if (readSync(fd, hdr, 0, 20, 0) < 20) return [`Invalid GLB header (< 20 bytes) for ${label}`];
+    if (hdr.readUInt32LE(0) !== 0x46546c67 || hdr.readUInt32LE(4) !== 2) return [`Not a GLB 2.0 binary for ${label}`];
+    const jsonLen = hdr.readUInt32LE(12);
+    const jsonType = hdr.readUInt32LE(16);
+    if (jsonType !== 0x4e4f534a || jsonLen > 20_000_000) return [`Malformed JSON chunk in GLB ${label}`];
+    const chunk = Buffer.alloc(20 + jsonLen);
+    hdr.copy(chunk, 0);
+    if (readSync(fd, chunk, 20, jsonLen, 20) < jsonLen) return [`Truncated JSON chunk in GLB ${label}`];
+    return checkGlbBuffer(chunk, label);
+  } catch (e) {
+    return [`Failed to read GLB ${label}: ${e.message}`];
+  } finally {
+    if (fd !== undefined) try { closeSync(fd); } catch {}
+  }
+}
+
 /** Problems that would break the site or a download, or make the text useless to people. */
-export function checkCatalog(catalog) {
+export function checkCatalog(catalog, opts = {}) {
   const problems = [], bases = [catalog.library, catalog.mediaBase];
+  const roots = Array.isArray(opts.roots) ? opts.roots.filter(Boolean) : [];
   for (const key of ['id', 'url', 'sha256']) {
     const seen = new Map();
     for (const asset of catalog.assets) {
@@ -206,6 +290,17 @@ export function checkCatalog(catalog) {
     if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(a.id) || !packs.has(packOf(a))) problems.push(`Bad id ${a.id}`);
     if (!bases.some(base => a.url === `${base}files/${a.id}.${a.format}`)) problems.push(`Bad url for ${a.id}`);
     if (!Number.isSafeInteger(a.bytes) || a.bytes <= 0 || !/^[a-f0-9]{64}$/.test(a.sha256)) problems.push(`Bad size or hash for ${a.id}`);
+    if (a.format === 'glb' && Array.isArray(a.extensions)) {
+      const badExts = a.extensions.filter(e => BLOCKED_GLB_EXTENSIONS.has(e) || !SAFE_GLB_EXTENSIONS.has(e));
+      if (badExts.length) problems.push(`Unsupported offline GLB extension(s) [${badExts.join(', ')}] for ${a.id} — convert to plain GLB 2.0`);
+    }
+    if (a.format === 'glb' && roots.length) {
+      const [pk, slug] = a.id.split('/');
+      for (const r of roots) {
+        const cand = join(r, pk, `${slug}.glb`);
+        if (existsSync(cand)) { problems.push(...checkGlbFile(cand, a.id)); break; }
+      }
+    }
     if (tax && (a.category !== undefined || a.subcategory !== undefined)) {
       if (!a.category || !a.subcategory) problems.push(`Missing category for asset ${a.id}`);
       else if (!validHome(a.category, a.subcategory, compileTaxonomy(tax))) problems.push(`Unknown category ${a.category}/${a.subcategory} for asset ${a.id}`);
@@ -255,7 +350,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(splitCatalog(read(join(ROOT, 'catalog.json')), ROOT, { prune: flags.includes('--prune'), prompts }));
   } else if (action === 'join') console.log(writeJoined());
   else if (action === 'check') {
-    const catalog = readCatalog(), problems = checkCatalog(catalog);
+    const rootsFlag = flag('--roots');
+    const roots = rootsFlag ? rootsFlag.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const catalog = readCatalog(), problems = checkCatalog(catalog, { roots });
     console.log(`${catalog.count} assets in ${catalog.collections.length} packs, ${problems.length} problems`);
     for (const p of problems.slice(0, 20)) console.error(p);
     if (problems.length) process.exitCode = 1;
