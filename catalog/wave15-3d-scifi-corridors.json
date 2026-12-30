@@ -172,7 +172,8 @@
         "corridor",
         "airlock",
         "low-poly",
-        "modular"
+        "modular",
+        "door"
       ],
       "style": "low-poly",
       "subject": "bulkhead",
@@ -351,7 +352,8 @@
         "blast",
         "low-poly",
         "corridor",
-        "modular"
+        "modular",
+        "sliding"
       ],
       "style": "low-poly",
       "subject": "door",
@@ -429,7 +431,9 @@
         "floor",
         "low-poly",
         "corridor",
-        "modular"
+        "modular",
+        "tile",
+        "metal"
       ],
       "style": "low-poly",
       "subject": "grate",

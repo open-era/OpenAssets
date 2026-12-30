@@ -376,18 +376,19 @@
     {
       "id": "wave18-3d-vehicles-aircraft-boats/veh-emergency-ambulance-van",
       "format": "glb",
-      "name": "Emergency Ambulance Van",
+      "name": "Emergency ambulance",
       "description": "Low-poly simulation 3D model of an emergency ambulance van for civilian vehicles, aircraft, helicopters & watercraft (460 triangles).",
       "tags": [
-        "van",
-        "emergency",
         "ambulance",
+        "emergency",
         "low-poly",
+        "van",
         "vehicles",
-        "aircraft"
+        "aircraft",
+        "medical"
       ],
       "style": "low-poly",
-      "subject": "van",
+      "subject": "ambulance",
       "bytes": 67836,
       "sha256": "1de4fc76dd3dd77bfd4f86c24df236259d8f20879af9be7ca0ad944901b8b1ed",
       "triangles": 460,
@@ -507,7 +508,7 @@
     {
       "id": "wave18-3d-vehicles-aircraft-boats/veh-heavy-twin-rotor-heli",
       "format": "glb",
-      "name": "Heavy Twin Rotor Heli",
+      "name": "Heavy twin rotor helicopter",
       "description": "Low-poly simulation 3D model of a heavy twin rotor heli for civilian vehicles, aircraft, helicopters & watercraft (536 triangles).",
       "tags": [
         "helicopter",
@@ -516,10 +517,11 @@
         "rotor",
         "low-poly",
         "vehicles",
-        "aircraft"
+        "aircraft",
+        "chopper"
       ],
       "style": "low-poly",
-      "subject": "heli",
+      "subject": "helicopter",
       "bytes": 78280,
       "sha256": "715351ca8cf32f5ee35c40afe2d7cbccf5cdbfbaa2b835060732621baaff3878",
       "triangles": 536,
@@ -665,18 +667,18 @@
     {
       "id": "wave18-3d-vehicles-aircraft-boats/veh-rescue-chopper-heli",
       "format": "glb",
-      "name": "Rescue Chopper Heli",
+      "name": "Rescue helicopter",
       "description": "Low-poly simulation 3D model of a rescue chopper heli for civilian vehicles, aircraft, helicopters & watercraft (904 triangles).",
       "tags": [
         "helicopter",
         "rescue",
-        "chopper",
         "low-poly",
+        "chopper",
         "vehicles",
         "aircraft"
       ],
       "style": "low-poly",
-      "subject": "heli",
+      "subject": "helicopter",
       "bytes": 128068,
       "sha256": "636ef2174978b85dadfecba02108742ea9d06e7a631ff8db95c0cca4c9fe49bb",
       "triangles": 904,

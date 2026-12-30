@@ -280,17 +280,17 @@
     {
       "id": "wave9-3d-scifi-japanese-arch/scifi-airlock-hatch",
       "format": "glb",
-      "name": "Scifi airlock hatch",
+      "name": "Sci-fi airlock door",
       "description": "Scifi airlock hatch, a 3D model in “Low-poly 3D Japanese town & sci-fi corridor kits”. GLB model, 348 triangles.",
       "tags": [
-        "hatch",
-        "scifi",
+        "door",
         "airlock",
         "low-poly",
-        "japanese"
+        "hatch",
+        "scifi"
       ],
       "style": "low-poly",
-      "subject": "hatch",
+      "subject": "door",
       "bytes": 40824,
       "sha256": "53c02b0a82ba9a8168d15d2aaa681e3aeca4ff159b5532a68032c1e009472c62",
       "triangles": 348,
@@ -305,14 +305,14 @@
     {
       "id": "wave9-3d-scifi-japanese-arch/scifi-blast-door-frame",
       "format": "glb",
-      "name": "Scifi blast door frame",
+      "name": "Sci-fi blast door",
       "description": "Scifi blast door frame, a 3D model in “Low-poly 3D Japanese town & sci-fi corridor kits”. GLB model, 84 triangles.",
       "tags": [
         "door",
-        "scifi",
         "blast",
         "low-poly",
-        "japanese"
+        "scifi",
+        "sliding"
       ],
       "style": "low-poly",
       "subject": "door",
@@ -337,7 +337,7 @@
         "scifi",
         "console",
         "low-poly",
-        "japanese"
+        "terminal"
       ],
       "style": "low-poly",
       "subject": "bridge",
@@ -361,8 +361,7 @@
         "corner",
         "scifi",
         "corridor",
-        "low-poly",
-        "japanese"
+        "low-poly"
       ],
       "style": "low-poly",
       "subject": "corner",
@@ -386,8 +385,7 @@
         "straight",
         "scifi",
         "corridor",
-        "low-poly",
-        "japanese"
+        "low-poly"
       ],
       "style": "low-poly",
       "subject": "straight",
@@ -411,8 +409,7 @@
         "junction",
         "scifi",
         "corridor",
-        "low-poly",
-        "japanese"
+        "low-poly"
       ],
       "style": "low-poly",
       "subject": "junction",
@@ -437,8 +434,7 @@
         "scifi",
         "cryo",
         "pod",
-        "low-poly",
-        "japanese"
+        "low-poly"
       ],
       "style": "low-poly",
       "subject": "bay",
@@ -456,17 +452,18 @@
     {
       "id": "wave9-3d-scifi-japanese-arch/scifi-floor-grate-4m",
       "format": "glb",
-      "name": "Scifi floor grate 4m",
+      "name": "Sci-fi floor grate",
       "description": "Scifi floor grate 4m, a 3D model in “Low-poly 3D Japanese town & sci-fi corridor kits”. GLB model, 168 triangles.",
       "tags": [
-        "grate",
-        "scifi",
         "floor",
+        "grate",
         "low-poly",
-        "japanese"
+        "scifi",
+        "tile",
+        "metal"
       ],
       "style": "low-poly",
-      "subject": "grate",
+      "subject": "floor",
       "bytes": 21124,
       "sha256": "a8fea4daf4b4eea7e1abba74324ef58ee0c468ded73f9b202baa63139342ea92",
       "triangles": 168,
@@ -487,8 +484,7 @@
         "glow",
         "scifi",
         "pillar",
-        "low-poly",
-        "japanese"
+        "low-poly"
       ],
       "style": "low-poly",
       "subject": "glow",
@@ -506,17 +502,17 @@
     {
       "id": "wave9-3d-scifi-japanese-arch/scifi-wall-bulkhead",
       "format": "glb",
-      "name": "Scifi wall bulkhead",
+      "name": "Sci-fi bulkhead wall",
       "description": "Scifi wall bulkhead, a 3D model in “Low-poly 3D Japanese town & sci-fi corridor kits”. GLB model, 96 triangles.",
       "tags": [
-        "bulkhead",
-        "scifi",
         "wall",
+        "bulkhead",
         "low-poly",
-        "japanese"
+        "scifi",
+        "panel"
       ],
       "style": "low-poly",
-      "subject": "bulkhead",
+      "subject": "wall",
       "bytes": 13836,
       "sha256": "1312970ef80fd9f0e001c4eac5f9fb33317f98de5d952afe6bc06555fb703cbc",
       "triangles": 96,
@@ -531,19 +527,18 @@
     {
       "id": "wave9-3d-scifi-japanese-arch/scifi-wall-conduit-pipes",
       "format": "glb",
-      "name": "Scifi wall conduit pipes",
+      "name": "Sci-fi conduit wall",
       "description": "Scifi wall conduit pipes, a 3D model in “Low-poly 3D Japanese town & sci-fi corridor kits”. GLB model, 212 triangles.",
       "tags": [
-        "pipe",
-        "scifi",
         "wall",
         "conduit",
-        "pipes",
         "low-poly",
-        "japanese"
+        "pipe",
+        "scifi",
+        "pipes"
       ],
       "style": "low-poly",
-      "subject": "pipe",
+      "subject": "wall",
       "bytes": 26188,
       "sha256": "c0d87207d24882e24012f80b14db942172b68af95aa1d2ef70ce7df871274c2b",
       "triangles": 212,
@@ -558,17 +553,16 @@
     {
       "id": "wave9-3d-scifi-japanese-arch/scifi-wall-viewport",
       "format": "glb",
-      "name": "Scifi wall viewport",
+      "name": "Sci-fi viewport wall",
       "description": "Scifi wall viewport, a 3D model in “Low-poly 3D Japanese town & sci-fi corridor kits”. GLB model, 84 triangles.",
       "tags": [
-        "viewport",
-        "scifi",
         "wall",
+        "viewport",
         "low-poly",
-        "japanese"
+        "scifi"
       ],
       "style": "low-poly",
-      "subject": "viewport",
+      "subject": "wall",
       "bytes": 12412,
       "sha256": "28f39d64ef6e11eb73f8bfdc7bff05fa85c6831edc268f73bd0b5d900e43f037",
       "triangles": 84,

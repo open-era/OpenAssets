@@ -310,19 +310,22 @@
     {
       "id": "wave10-3d-modular-roads/road-cobblestone-path",
       "format": "glb",
-      "name": "Road cobblestone path",
+      "name": "Cobblestone road",
       "description": "Road cobblestone path, a 3D model in “Low-poly 3D modular bridges, fences & roads”. GLB model, 300 triangles.",
       "tags": [
-        "path",
         "road",
         "cobblestone",
         "low-poly",
+        "path",
         "modular",
         "bridge",
-        "fence"
+        "fence",
+        "street",
+        "stone",
+        "tile"
       ],
       "style": "low-poly",
-      "subject": "path",
+      "subject": "road",
       "bytes": 35368,
       "sha256": "31168e57070bf5e9960ffbbfbaaa0fa1a5cc1846e7367e76ba6746045d1bd54b",
       "triangles": 300,
