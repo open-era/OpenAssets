@@ -35,11 +35,11 @@
     {
       "id": "wave9-3d-animals-mounts/ani-bear-grizzly",
       "format": "glb",
-      "name": "Bear grizzly",
+      "name": "Grizzly bear",
       "description": "Bear grizzly, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 372 triangles.",
       "tags": [
-        "grizzly",
         "bear",
+        "grizzly",
         "low-poly",
         "animal",
         "wildlife",
@@ -47,7 +47,7 @@
         "mount"
       ],
       "style": "low-poly",
-      "subject": "grizzly",
+      "subject": "bear",
       "bytes": 43568,
       "sha256": "44eadea52b4e866030aea92adfd086f353354f1ede3c049c023b7f3e391dae67",
       "triangles": 372,
@@ -62,11 +62,11 @@
     {
       "id": "wave9-3d-animals-mounts/ani-boar-wild",
       "format": "glb",
-      "name": "Boar wild",
+      "name": "Wild boar",
       "description": "Boar wild, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 412 triangles.",
       "tags": [
-        "wild",
         "boar",
+        "wild",
         "low-poly",
         "animal",
         "wildlife",
@@ -74,7 +74,7 @@
         "mount"
       ],
       "style": "low-poly",
-      "subject": "wild",
+      "subject": "boar",
       "bytes": 48124,
       "sha256": "1e201abb881ad85d28d1a0c76dacfe88a6489c03d3f6f6f40f08ff737c45e84a",
       "triangles": 412,
@@ -89,11 +89,11 @@
     {
       "id": "wave9-3d-animals-mounts/ani-cat-tabby",
       "format": "glb",
-      "name": "Cat tabby",
+      "name": "Tabby cat",
       "description": "Cat tabby, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 372 triangles.",
       "tags": [
-        "tabby",
         "cat",
+        "tabby",
         "low-poly",
         "animal",
         "wildlife",
@@ -101,7 +101,7 @@
         "mount"
       ],
       "style": "low-poly",
-      "subject": "tabby",
+      "subject": "cat",
       "bytes": 43564,
       "sha256": "f22903dc924f1ad36a5ca10f7f68c5e9b057a9aeaf98a05d1bb0533ae18a9b6a",
       "triangles": 372,
@@ -116,19 +116,22 @@
     {
       "id": "wave9-3d-animals-mounts/ani-chicken-rooster",
       "format": "glb",
-      "name": "Chicken rooster",
+      "name": "Farm chicken",
       "description": "Chicken rooster, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 244 triangles.",
       "tags": [
-        "rooster",
         "chicken",
+        "farm",
         "low-poly",
+        "rooster",
         "animal",
         "wildlife",
         "pet",
-        "mount"
+        "mount",
+        "hen",
+        "poultry"
       ],
       "style": "low-poly",
-      "subject": "rooster",
+      "subject": "chicken",
       "bytes": 28976,
       "sha256": "79ad32a4bb0ff2f053b92cf2e9756df56b8638008bff22be1c600763b310a906",
       "triangles": 244,
@@ -143,19 +146,22 @@
     {
       "id": "wave9-3d-animals-mounts/ani-cow-dairy",
       "format": "glb",
-      "name": "Cow dairy",
+      "name": "Dairy cow",
       "description": "Cow dairy, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 412 triangles.",
       "tags": [
-        "dairy",
         "cow",
+        "dairy",
         "low-poly",
         "animal",
         "wildlife",
         "pet",
-        "mount"
+        "mount",
+        "cattle",
+        "farm",
+        "livestock"
       ],
       "style": "low-poly",
-      "subject": "dairy",
+      "subject": "cow",
       "bytes": 48124,
       "sha256": "19634a4572c207f3b7c81b77e5e80bf674d762e962d1f3a45c749db3a6e3b9d9",
       "triangles": 412,
@@ -170,11 +176,11 @@
     {
       "id": "wave9-3d-animals-mounts/ani-dog-shepherd",
       "format": "glb",
-      "name": "Dog shepherd",
+      "name": "Shepherd dog",
       "description": "Dog shepherd, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 372 triangles.",
       "tags": [
-        "shepherd",
         "dog",
+        "shepherd",
         "low-poly",
         "animal",
         "wildlife",
@@ -182,7 +188,7 @@
         "mount"
       ],
       "style": "low-poly",
-      "subject": "shepherd",
+      "subject": "dog",
       "bytes": 43572,
       "sha256": "1ce65292fe22fa582acf84f1863036daaefc4ffa755090df283a7250cae70183",
       "triangles": 372,
@@ -197,19 +203,20 @@
     {
       "id": "wave9-3d-animals-mounts/ani-eagle-soaring",
       "format": "glb",
-      "name": "Eagle soaring",
+      "name": "Soaring eagle",
       "description": "Eagle soaring, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 224 triangles.",
       "tags": [
-        "soaring",
         "eagle",
+        "soaring",
         "low-poly",
         "animal",
         "wildlife",
         "pet",
-        "mount"
+        "mount",
+        "bird"
       ],
       "style": "low-poly",
-      "subject": "soaring",
+      "subject": "eagle",
       "bytes": 26688,
       "sha256": "9d00f7143bc4e0e7c592d7e3fec9ebc1019e144548d5c2d4703ded3f6b8cf423",
       "triangles": 224,
@@ -251,19 +258,20 @@
     {
       "id": "wave9-3d-animals-mounts/ani-horse-steed",
       "format": "glb",
-      "name": "Horse steed",
+      "name": "Riding horse",
       "description": "Horse steed, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 372 triangles.",
       "tags": [
-        "steed",
         "horse",
+        "riding",
         "low-poly",
+        "steed",
         "animal",
         "wildlife",
         "pet",
         "mount"
       ],
       "style": "low-poly",
-      "subject": "steed",
+      "subject": "horse",
       "bytes": 43568,
       "sha256": "68cee06fd33bc223abcdc30ff77d04b1c8dedde61944723b10c9b439b229c8fa",
       "triangles": 372,
@@ -278,19 +286,20 @@
     {
       "id": "wave9-3d-animals-mounts/ani-owl-horned",
       "format": "glb",
-      "name": "Owl horned",
+      "name": "Horned owl",
       "description": "Owl horned, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 288 triangles.",
       "tags": [
-        "horned",
         "owl",
+        "horned",
         "low-poly",
         "animal",
         "wildlife",
         "pet",
-        "mount"
+        "mount",
+        "bird"
       ],
       "style": "low-poly",
-      "subject": "horned",
+      "subject": "owl",
       "bytes": 34880,
       "sha256": "43924230d36eddb55a38fb0b103e75ed1d08c40c9722f70913e8718f0b8d79a9",
       "triangles": 288,
@@ -305,19 +314,20 @@
     {
       "id": "wave9-3d-animals-mounts/ani-penguin-emperor",
       "format": "glb",
-      "name": "Penguin emperor",
+      "name": "Emperor penguin",
       "description": "Penguin emperor, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 308 triangles.",
       "tags": [
-        "emperor",
         "penguin",
+        "emperor",
         "low-poly",
         "animal",
         "wildlife",
         "pet",
-        "mount"
+        "mount",
+        "bird"
       ],
       "style": "low-poly",
-      "subject": "emperor",
+      "subject": "penguin",
       "bytes": 36260,
       "sha256": "703b8fd09dcde56a844bbaaa7b911f4f3a4a0dc4683690bca82a99f837ebd168",
       "triangles": 308,
@@ -332,11 +342,11 @@
     {
       "id": "wave9-3d-animals-mounts/ani-pig-farm",
       "format": "glb",
-      "name": "Pig farm",
+      "name": "Farm pig",
       "description": "Pig farm, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 372 triangles.",
       "tags": [
-        "farm",
         "pig",
+        "farm",
         "low-poly",
         "animal",
         "wildlife",
@@ -344,7 +354,7 @@
         "mount"
       ],
       "style": "low-poly",
-      "subject": "farm",
+      "subject": "pig",
       "bytes": 43560,
       "sha256": "3db8f9e575c244bd4d4d375d34bc662f15a81a1d65e140f9ae79720f1f356347",
       "triangles": 372,
@@ -359,11 +369,11 @@
     {
       "id": "wave9-3d-animals-mounts/ani-rabbit-cottontail",
       "format": "glb",
-      "name": "Rabbit cottontail",
+      "name": "Cottontail rabbit",
       "description": "Rabbit cottontail, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 372 triangles.",
       "tags": [
-        "cottontail",
         "rabbit",
+        "cottontail",
         "low-poly",
         "animal",
         "wildlife",
@@ -371,7 +381,7 @@
         "mount"
       ],
       "style": "low-poly",
-      "subject": "cottontail",
+      "subject": "rabbit",
       "bytes": 43580,
       "sha256": "e7d9a1081e06a2618d79736d85b070032f10e65c12fa1c0d1e9d114df0aee29e",
       "triangles": 372,
@@ -386,19 +396,22 @@
     {
       "id": "wave9-3d-animals-mounts/ani-shark-reef",
       "format": "glb",
-      "name": "Shark reef",
+      "name": "Reef shark",
       "description": "Shark reef, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 148 triangles.",
       "tags": [
-        "reef",
         "shark",
+        "reef",
         "low-poly",
         "animal",
         "wildlife",
         "pet",
-        "mount"
+        "mount",
+        "fish",
+        "ocean",
+        "predator"
       ],
       "style": "low-poly",
-      "subject": "reef",
+      "subject": "shark",
       "bytes": 18016,
       "sha256": "9ccd1bec17d8f4ec1b5f15d8dbb9b358e8cfc4aab64135b909b4e4ffcc632930",
       "triangles": 148,
@@ -413,19 +426,20 @@
     {
       "id": "wave9-3d-animals-mounts/ani-sheep-fluffy",
       "format": "glb",
-      "name": "Sheep fluffy",
+      "name": "Fluffy sheep",
       "description": "Sheep fluffy, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 372 triangles.",
       "tags": [
-        "fluffy",
         "sheep",
+        "fluffy",
         "low-poly",
         "animal",
         "wildlife",
         "pet",
-        "mount"
+        "mount",
+        "farm"
       ],
       "style": "low-poly",
-      "subject": "fluffy",
+      "subject": "sheep",
       "bytes": 43568,
       "sha256": "f316f68c3b80b148921aa6d0655e0ce3030315740c1b1e085ea1be33ccc16bb3",
       "triangles": 372,
@@ -440,20 +454,22 @@
     {
       "id": "wave9-3d-animals-mounts/ani-stag-antlers",
       "format": "glb",
-      "name": "Stag antlers",
+      "name": "Antlered deer stag",
       "description": "Stag antlers, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 464 triangles.",
       "tags": [
-        "antler",
+        "deer",
+        "antlered",
         "stag",
-        "antlers",
         "low-poly",
+        "antler",
+        "antlers",
         "animal",
         "wildlife",
         "pet",
         "mount"
       ],
       "style": "low-poly",
-      "subject": "antler",
+      "subject": "deer",
       "bytes": 54052,
       "sha256": "ec6fd1de2bb7be336069eeb2732f97b5621c988403aa18020e5504fcbac22d18",
       "triangles": 464,
@@ -495,11 +511,11 @@
     {
       "id": "wave9-3d-animals-mounts/ani-turtle-sea",
       "format": "glb",
-      "name": "Turtle sea",
+      "name": "Sea turtle",
       "description": "Turtle sea, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 208 triangles.",
       "tags": [
-        "sea",
         "turtle",
+        "sea",
         "low-poly",
         "animal",
         "wildlife",
@@ -507,7 +523,7 @@
         "mount"
       ],
       "style": "low-poly",
-      "subject": "sea",
+      "subject": "turtle",
       "bytes": 24860,
       "sha256": "d86398d5951a01c8b2a0954b5c5e2fad51ede09d0e54b0384f88096e98dfe4c5",
       "triangles": 208,
@@ -549,19 +565,21 @@
     {
       "id": "wave9-3d-animals-mounts/ani-wolf-timber",
       "format": "glb",
-      "name": "Wolf timber",
+      "name": "Timber wolf",
       "description": "Wolf timber, a 3D model in “Low-poly 3D wildlife, farm animals, pets & mounts”. GLB model, 372 triangles.",
       "tags": [
-        "timber",
         "wolf",
+        "timber",
         "low-poly",
         "animal",
         "wildlife",
         "pet",
-        "mount"
+        "mount",
+        "canine",
+        "predator"
       ],
       "style": "low-poly",
-      "subject": "timber",
+      "subject": "wolf",
       "bytes": 43568,
       "sha256": "9210d7cc14f415d2ee69d603abbcae3c660e74c7eca3e4954ed1307c86a1777f",
       "triangles": 372,

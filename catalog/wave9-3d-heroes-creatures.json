@@ -93,7 +93,10 @@
         "cyber",
         "low-poly",
         "monster",
-        "boss"
+        "boss",
+        "mercenary",
+        "trooper",
+        "sci-fi"
       ],
       "style": "low-poly",
       "subject": "merc",
@@ -118,7 +121,10 @@
         "hero",
         "low-poly",
         "monster",
-        "boss"
+        "boss",
+        "wizard",
+        "sorcerer",
+        "spellcaster"
       ],
       "style": "low-poly",
       "subject": "mage",
@@ -143,7 +149,10 @@
         "hero",
         "low-poly",
         "monster",
-        "boss"
+        "boss",
+        "knight",
+        "crusader",
+        "warrior"
       ],
       "style": "low-poly",
       "subject": "paladin",
@@ -168,7 +177,10 @@
         "hero",
         "low-poly",
         "monster",
-        "boss"
+        "boss",
+        "archer",
+        "bowman",
+        "hunter"
       ],
       "style": "low-poly",
       "subject": "ranger",
@@ -289,19 +301,22 @@
     {
       "id": "wave9-3d-heroes-creatures/enm-battle-mech",
       "format": "glb",
-      "name": "Enemy battle mech",
+      "name": "Battle mech boss",
       "description": "Enemy battle mech, a 3D model in “Low-poly 3D stylized heroes, NPCs & monster bosses”. GLB model, 144 triangles.",
       "tags": [
-        "mech",
-        "enemy",
+        "boss",
         "battle",
+        "mech",
         "low-poly",
+        "enemy",
         "hero",
         "monster",
-        "boss"
+        "robot",
+        "walker",
+        "sci-fi"
       ],
       "style": "low-poly",
-      "subject": "mech",
+      "subject": "boss",
       "bytes": 18428,
       "sha256": "e5cbcc1b91d648c4ae638c04122687952721969229f22d7dfe19ddb4fc25c11a",
       "triangles": 144,
@@ -316,16 +331,17 @@
     {
       "id": "wave9-3d-heroes-creatures/enm-demon-imp",
       "format": "glb",
-      "name": "Enemy demon impact",
+      "name": "Fire demon",
       "description": "Enemy demon impact, a 3D model in “Low-poly 3D stylized heroes, NPCs & monster bosses”. GLB model, 312 triangles.",
       "tags": [
         "demon",
-        "enemy",
-        "impact",
+        "fire",
         "low-poly",
+        "enemy",
         "hero",
         "monster",
-        "boss"
+        "boss",
+        "fiend"
       ],
       "style": "low-poly",
       "subject": "demon",
@@ -396,19 +412,19 @@
     {
       "id": "wave9-3d-heroes-creatures/enm-goblin-scout",
       "format": "glb",
-      "name": "Enemy goblin scout",
+      "name": "Goblin scout",
       "description": "Enemy goblin scout, a 3D model in “Low-poly 3D stylized heroes, NPCs & monster bosses”. GLB model, 280 triangles.",
       "tags": [
-        "scout",
-        "enemy",
         "goblin",
+        "scout",
         "low-poly",
+        "enemy",
         "hero",
         "monster",
         "boss"
       ],
       "style": "low-poly",
-      "subject": "scout",
+      "subject": "goblin",
       "bytes": 34756,
       "sha256": "4ba1acf19a02bd0624fdd62a38020ae2d8026ed7bf1f8dd9bf1c01c076b90ca9",
       "triangles": 280,
@@ -459,7 +475,11 @@
         "low-poly",
         "hero",
         "monster",
-        "boss"
+        "boss",
+        "battle",
+        "robot",
+        "android",
+        "sci-fi"
       ],
       "style": "low-poly",
       "subject": "droid",

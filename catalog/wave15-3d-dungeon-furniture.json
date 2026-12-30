@@ -487,7 +487,9 @@
         "cell",
         "low-poly",
         "trap",
-        "furniture"
+        "furniture",
+        "bars",
+        "jail"
       ],
       "style": "low-poly",
       "subject": "grate",

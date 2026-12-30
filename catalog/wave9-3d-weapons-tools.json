@@ -35,18 +35,19 @@
     {
       "id": "wave9-3d-weapons-tools/tool-anvil-forge",
       "format": "glb",
-      "name": "Anvil forge",
+      "name": "Blacksmith anvil",
       "description": "Anvil forge, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 68 triangles.",
       "tags": [
-        "forge",
         "anvil",
+        "blacksmith",
         "low-poly",
+        "forge",
         "weapon",
         "shield",
         "tool"
       ],
       "style": "low-poly",
-      "subject": "forge",
+      "subject": "anvil",
       "bytes": 8904,
       "sha256": "a7a289b32aac52ef0b0a5ddbf5088d93f098b6f4733e1a6d32838300a9a162b1",
       "triangles": 68,
@@ -122,7 +123,8 @@
         "low-poly",
         "weapon",
         "shield",
-        "tool"
+        "tool",
+        "mining"
       ],
       "style": "low-poly",
       "subject": "pickaxe",
@@ -140,7 +142,7 @@
     {
       "id": "wave9-3d-weapons-tools/tool-lantern-brass",
       "format": "glb",
-      "name": "Lantern brass",
+      "name": "Brass lantern",
       "description": "Lantern brass, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 256 triangles.",
       "tags": [
         "lantern",
@@ -166,18 +168,18 @@
     {
       "id": "wave9-3d-weapons-tools/tool-shovel-round",
       "format": "glb",
-      "name": "Shovel round",
+      "name": "Round shovel",
       "description": "Shovel round, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 52 triangles.",
       "tags": [
-        "round",
         "shovel",
+        "round",
         "low-poly",
         "weapon",
         "shield",
         "tool"
       ],
       "style": "low-poly",
-      "subject": "round",
+      "subject": "shovel",
       "bytes": 7924,
       "sha256": "ec0b17aa5081138e68a511f4b12ae8411cc2662fd9f3adf7b43adbf9f6d134bd",
       "triangles": 52,
@@ -218,9 +220,10 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-battleaxe-bearded",
       "format": "glb",
-      "name": "Battleaxe bearded",
+      "name": "Bearded battleaxe",
       "description": "Battleaxe bearded, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 72 triangles.",
       "tags": [
+        "axe",
         "bearded",
         "battleaxe",
         "low-poly",
@@ -229,7 +232,7 @@
         "tool"
       ],
       "style": "low-poly",
-      "subject": "bearded",
+      "subject": "axe",
       "bytes": 10216,
       "sha256": "b2b8e487620975625358bcb537ab63999f737f383dc4b17877f6ec3d5e34eba0",
       "triangles": 72,
@@ -244,9 +247,10 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-broadsword-iron",
       "format": "glb",
-      "name": "Broadsword iron",
+      "name": "Iron broadsword",
       "description": "Broadsword iron, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 144 triangles.",
       "tags": [
+        "sword",
         "iron",
         "broadsword",
         "low-poly",
@@ -255,7 +259,7 @@
         "tool"
       ],
       "style": "low-poly",
-      "subject": "iron",
+      "subject": "sword",
       "bytes": 19272,
       "sha256": "eb064cc5f014bc41f34bf9b0dffd410ed1aeac721b2917d71651962dd429264c",
       "triangles": 144,
@@ -270,7 +274,7 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-crossbow-heavy",
       "format": "glb",
-      "name": "Crossbow heavy",
+      "name": "Heavy crossbow",
       "description": "Crossbow heavy, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 116 triangles.",
       "tags": [
         "crossbow",
@@ -278,7 +282,8 @@
         "low-poly",
         "weapon",
         "shield",
-        "tool"
+        "tool",
+        "bow"
       ],
       "style": "low-poly",
       "subject": "crossbow",
@@ -296,7 +301,7 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-dagger-steel",
       "format": "glb",
-      "name": "Dagger steel",
+      "name": "Steel dagger",
       "description": "Dagger steel, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 72 triangles.",
       "tags": [
         "dagger",
@@ -322,9 +327,10 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-greataxe-double",
       "format": "glb",
-      "name": "Greataxe double",
+      "name": "Double greataxe",
       "description": "Greataxe double, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 76 triangles.",
       "tags": [
+        "axe",
         "double",
         "greataxe",
         "low-poly",
@@ -333,7 +339,7 @@
         "tool"
       ],
       "style": "low-poly",
-      "subject": "double",
+      "subject": "axe",
       "bytes": 11500,
       "sha256": "5eecaa9b8f5a26559a4702ea1a06365c55a71aafe9d7657fb0a5325abd9c7bee",
       "triangles": 76,
@@ -348,9 +354,10 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-greatsword-runed",
       "format": "glb",
-      "name": "Greatsword runed",
+      "name": "Runed greatsword",
       "description": "Greatsword runed, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 156 triangles.",
       "tags": [
+        "sword",
         "runed",
         "greatsword",
         "low-poly",
@@ -359,7 +366,7 @@
         "tool"
       ],
       "style": "low-poly",
-      "subject": "runed",
+      "subject": "sword",
       "bytes": 21536,
       "sha256": "bc07c374496f9894649946b40add6bfa00a56286dab6d20a9afbf2da4574e9fb",
       "triangles": 156,
@@ -374,18 +381,19 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-katana-curved",
       "format": "glb",
-      "name": "Katana curved",
+      "name": "Curved katana",
       "description": "Katana curved, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 104 triangles.",
       "tags": [
-        "curved",
         "katana",
+        "curved",
         "low-poly",
         "weapon",
         "shield",
-        "tool"
+        "tool",
+        "sword"
       ],
       "style": "low-poly",
-      "subject": "curved",
+      "subject": "katana",
       "bytes": 14708,
       "sha256": "50943c245d2e76e2e744b9a874e842d8505ae3a9c30902c8d9a2116b7871ffe8",
       "triangles": 104,
@@ -400,18 +408,18 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-kite-shield-heraldic",
       "format": "glb",
-      "name": "Kite shield heraldic",
+      "name": "Heraldic kite shield",
       "description": "Kite shield heraldic, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 48 triangles.",
       "tags": [
+        "shield",
         "heraldic",
         "kite",
-        "shield",
         "low-poly",
         "weapon",
         "tool"
       ],
       "style": "low-poly",
-      "subject": "heraldic",
+      "subject": "shield",
       "bytes": 7472,
       "sha256": "62dde3d4c9c7fd7b0b5fe4acbaee5fa1a64e630bb1d6d4a3004e1d3791264db8",
       "triangles": 48,
@@ -426,18 +434,18 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-mace-spiked",
       "format": "glb",
-      "name": "Mace spiked",
+      "name": "Spiked mace",
       "description": "Mace spiked, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 252 triangles.",
       "tags": [
-        "spiked",
         "mace",
+        "spiked",
         "low-poly",
         "weapon",
         "shield",
         "tool"
       ],
       "style": "low-poly",
-      "subject": "spiked",
+      "subject": "mace",
       "bytes": 30732,
       "sha256": "16f9f72552ae0cbf20639404ade0537cab5bbe231f1e13b91a0257f92b2d3fe4",
       "triangles": 252,
@@ -530,18 +538,18 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-spear-halberd",
       "format": "glb",
-      "name": "Spear halberd",
+      "name": "Halberd spear",
       "description": "Spear halberd, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 68 triangles.",
       "tags": [
-        "halberd",
         "spear",
+        "halberd",
         "low-poly",
         "weapon",
         "shield",
         "tool"
       ],
       "style": "low-poly",
-      "subject": "halberd",
+      "subject": "spear",
       "bytes": 9748,
       "sha256": "83c2015953a23e55715d4b6a9067effc9920b16b90547631392545bf19e323eb",
       "triangles": 68,
@@ -556,18 +564,19 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-warhammer-heavy",
       "format": "glb",
-      "name": "Warhammer heavy",
+      "name": "Heavy warhammer",
       "description": "Warhammer heavy, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 68 triangles.",
       "tags": [
-        "warhammer",
+        "hammer",
         "heavy",
+        "warhammer",
         "low-poly",
         "weapon",
         "shield",
         "tool"
       ],
       "style": "low-poly",
-      "subject": "warhammer",
+      "subject": "hammer",
       "bytes": 10592,
       "sha256": "8f081df8a7a86c5d750fe8040834d7fc95bca9a60e9b112c144c58e53a58a507",
       "triangles": 68,
@@ -582,19 +591,19 @@
     {
       "id": "wave9-3d-weapons-tools/wpn-wizard-staff-orb",
       "format": "glb",
-      "name": "Wizard staff orb",
+      "name": "Wizard staff",
       "description": "Wizard staff orb, a 3D model in “Low-poly 3D fantasy weapons, shields & survival tools”. GLB model, 236 triangles.",
       "tags": [
-        "orb",
-        "wizard",
         "staff",
+        "wizard",
         "low-poly",
+        "orb",
         "weapon",
         "shield",
         "tool"
       ],
       "style": "low-poly",
-      "subject": "orb",
+      "subject": "staff",
       "bytes": 29812,
       "sha256": "b8566d509ba0dc5524b1074e33a552967a951c92cb121dcf467c69e70fead093",
       "triangles": 236,
