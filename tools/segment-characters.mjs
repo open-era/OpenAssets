@@ -1109,6 +1109,212 @@ function computeJointPivot(partName, partBox, partIslands, bodyBox) {
   return [cx, cy, cz];
 }
 
+// ================================================================ Held-Weapon Child Node Split & Quadruped Leg Socket Seating
+
+function rayBodyYRange(x, z, bodyTris, prims) {
+  let minY = Infinity, maxY = -Infinity;
+  for (const ref of bodyTris) {
+    const p = prims[ref.pi];
+    const ia = p.indices[ref.t], ib = p.indices[ref.t + 1], ic = p.indices[ref.t + 2];
+    const ax = p.pos[ia * 3], ay = p.pos[ia * 3 + 1], az = p.pos[ia * 3 + 2];
+    const bx = p.pos[ib * 3], by = p.pos[ib * 3 + 1], bz = p.pos[ib * 3 + 2];
+    const cx = p.pos[ic * 3], cy = p.pos[ic * 3 + 1], cz = p.pos[ic * 3 + 2];
+    const v0x = cx - ax, v0z = cz - az;
+    const v1x = bx - ax, v1z = bz - az;
+    const v2x = x - ax, v2z = z - az;
+    const den = v0x * v1z - v1x * v0z;
+    if (Math.abs(den) < 1e-9) continue;
+    const inv = 1 / den;
+    const u = (v2x * v1z - v1x * v2z) * inv;
+    const v = (v0x * v2z - v2x * v0z) * inv;
+    if (u >= -1e-4 && v >= -1e-4 && u + v <= 1 + 1e-4) {
+      const y = ay + u * (cy - ay) + v * (by - ay);
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  return minY <= maxY ? { minY, maxY } : null;
+}
+
+function seatQuadrupedLegsIntoBody(partsSpec, prims, archetype, bodyBox) {
+  if (archetype !== 'quadruped' && archetype !== 'dragon') return;
+  const bodyPart = partsSpec.find((p) => p.name === 'body');
+  if (!bodyPart || !bodyPart.tris.length) return;
+  const bodyH = Math.max(1e-4, bodyBox.maxY - bodyBox.minY);
+  const bodyCx = (bodyBox.minX + bodyBox.maxX) * 0.5;
+  const bodyCz = (bodyBox.minZ + bodyBox.maxZ) * 0.5;
+
+  for (const leg of partsSpec) {
+    if (!leg.name.startsWith('leg_')) continue;
+    const lb = leg.box;
+    const legH = Math.max(1e-4, lb.maxY - lb.minY);
+    const legCx = (lb.minX + lb.maxX) * 0.5;
+    const legCz = (lb.minZ + lb.maxZ) * 0.5;
+    // Probe vertical rays from the leg top footprint (center + slightly inward toward torso core)
+    const probes = [
+      [legCx, legCz],
+      [legCx + (bodyCx - legCx) * 0.22, legCz + (bodyCz - legCz) * 0.18],
+      [legCx + (bodyCx - legCx) * 0.35, legCz],
+      [legCx, legCz + (bodyCz - legCz) * 0.28],
+    ];
+    let bellyY = Infinity, backY = -Infinity;
+    for (const [qx, qz] of probes) {
+      const hit = rayBodyYRange(qx, qz, bodyPart.tris, prims);
+      if (hit) {
+        if (hit.minY < bellyY) bellyY = hit.minY;
+        if (hit.maxY > backY) backY = hit.maxY;
+      }
+    }
+    if (!Number.isFinite(bellyY)) {
+      bellyY = bodyBox.minY + bodyH * 0.24;
+      backY = bodyBox.maxY - bodyH * 0.20;
+    }
+    // Only adjust legs whose top sits below or barely kisses the curved torso underside
+    if (lb.maxY >= bellyY + bodyH * 0.12) continue;
+
+    const targetTopY = Math.min(
+      backY - bodyH * 0.14,
+      Math.max(bellyY + bodyH * 0.16, bodyBox.minY + bodyH * 0.40),
+    );
+    if (targetTopY <= lb.maxY + 1e-4) continue;
+
+    const dy = targetTopY - lb.maxY;
+    const capThresh = lb.maxY - legH * 0.15;
+    leg.transformVert = (x, y, z) => (
+      y >= capThresh
+        ? [x + (bodyCx - x) * 0.14, y + dy, z + (bodyCz - z) * 0.12]
+        : [x, y, z]
+    );
+    leg.box = { ...lb, maxY: targetTopY };
+    // Place the hip/shoulder pivot solidly inside the torso socket so WALK/ATTACK never exposes a gap
+    leg.pivot = [
+      legCx + (bodyCx - legCx) * 0.10,
+      bellyY + (targetTopY - bellyY) * 0.55,
+      legCz + (bodyCz - legCz) * 0.10,
+    ];
+  }
+}
+
+function splitHeldWeaponsFromArms(partsSpec, prims, gBox, bodyBox) {
+  const H = Math.max(1e-4, gBox.sy);
+  const bodyH = Math.max(1e-4, bodyBox.maxY - bodyBox.minY);
+  const bodyCz = (bodyBox.minZ + bodyBox.maxZ) * 0.5;
+  const addedWeapons = [];
+
+  for (const arm of partsSpec) {
+    if ((arm.name !== 'arm_r' && arm.name !== 'arm_l') || !arm.islands || arm.islands.length < 2) continue;
+    const side = arm.name.endsWith('_l') ? -1 : 1;
+    const shoulderX = side < 0 ? bodyBox.minX : bodyBox.maxX;
+    const shoulderY = bodyBox.maxY - bodyH * 0.25;
+
+    // 1. Identify core arm sleeve (island closest to torso shoulder with reasonable vertical height)
+    let sleeve = null;
+    let bestSleeveD = Infinity;
+    for (const isl of arm.islands) {
+      if (isl.maxY > bodyBox.maxY + H * 0.12) continue;
+      const d = Math.abs(isl.cx - shoulderX) * 1.4 + Math.abs(isl.cy - shoulderY) * 1.2 + Math.abs(isl.cz - bodyCz);
+      if (d < bestSleeveD) { bestSleeveD = d; sleeve = isl; }
+    }
+    if (!sleeve) continue;
+    const sleeveH = Math.max(1e-4, sleeve.maxY - sleeve.minY);
+    const sleeveSz = Math.max(1e-4, sleeve.maxZ - sleeve.minZ);
+
+    // 2. Identify hand/forearm islands vertically aligned with the sleeve in Z (NOT forward-offset crossguards/weapons)
+    const armCore = new Set([sleeve]);
+    for (const isl of arm.islands) {
+      if (isl === sleeve) continue;
+      const zCentered = Math.abs(isl.cz - sleeve.cz) <= sleeveSz * 0.45;
+      if (zCentered && isl.cy <= sleeve.cy && isl.maxY <= sleeve.maxY + 0.02) {
+        armCore.add(isl);
+      }
+    }
+
+    // 3. Seed upright tall held weapons: extends well ABOVE the arm sleeve AND held in front of the arm/hand
+    //    (naturally excludes shoulder pauldrons centered over the shoulder, bare fists, shields, and forward arm cannons!)
+    const weaponSet = new Set();
+    for (const isl of arm.islands) {
+      if (armCore.has(isl)) continue;
+      if (isl.maxY > sleeve.maxY + sleeveH * 0.20 && isl.cz > sleeve.cz + sleeveSz * 0.25) {
+        weaponSet.add(isl);
+      }
+    }
+    if (!weaponSet.size) continue;
+
+    // 4. Flood-fill adjacent weapon components (crossguards, hilts, wooden shafts, glowing orbs)
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const isl of arm.islands) {
+        if (armCore.has(isl) || weaponSet.has(isl)) continue;
+        const dW = Math.min(...[...weaponSet].map((w) => boxDist3(isl, w)));
+        if (dW < H * 0.10 || isl.minZ > sleeve.maxZ - 0.01) {
+          weaponSet.add(isl);
+          grew = true;
+        }
+      }
+    }
+
+    // Remaining non-weapon islands stay in armCore
+    for (const isl of arm.islands) {
+      if (!weaponSet.has(isl)) armCore.add(isl);
+    }
+
+    // 5. Find hand grip reference (lowest core island = hand, else bottom of sleeve)
+    const coreArr = [...armCore];
+    coreArr.sort((a, b) => a.minY - b.minY);
+    const hand = coreArr[0];
+    const handSz = Math.max(1e-4, hand.maxZ - hand.minZ);
+    const gripX = hand.cx;
+    const gripY = hand.cy;
+    const gripZ = hand.maxZ - handSz * 0.20;
+
+    // Measure weapon Z at hand height so we eliminate any floating air gap between hand and crossguard/shaft!
+    const wepTris = [];
+    for (const isl of weaponSet) for (const tr of isl.tris) wepTris.push({ pi: tr.pi, t: tr.t });
+    let gripBandMinZ = Infinity, overallMinZ = Infinity;
+    const yLo = hand.minY - hand.sy * 0.8, yHi = hand.maxY + hand.sy * 0.8;
+    for (const ref of wepTris) {
+      const p = prims[ref.pi];
+      for (let k = 0; k < 3; k++) {
+        const vi = p.indices[ref.t + k];
+        const vy = p.pos[vi * 3 + 1], vz = p.pos[vi * 3 + 2];
+        if (vz < overallMinZ) overallMinZ = vz;
+        if (vy >= yLo && vy <= yHi && vz < gripBandMinZ) gripBandMinZ = vz;
+      }
+    }
+    const refMinZ = Number.isFinite(gripBandMinZ) ? gripBandMinZ : overallMinZ;
+    const shiftZ = refMinZ > gripZ ? (gripZ - refMinZ) : 0;
+
+    // Update parent arm to hold only armCore triangles (sleeve + hand)
+    const armTris = [];
+    for (const isl of armCore) for (const tr of isl.tris) armTris.push({ pi: tr.pi, t: tr.t });
+    arm.tris = armTris;
+    arm.islands = coreArr;
+
+    // Emit weapon_r / weapon_l as a child node of arm_r / arm_l pivoted right at the hand grip!
+    const wBox = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity };
+    for (const isl of weaponSet) {
+      if (isl.minX < wBox.minX) wBox.minX = isl.minX;
+      if (isl.maxX > wBox.maxX) wBox.maxX = isl.maxX;
+      if (isl.minY < wBox.minY) wBox.minY = isl.minY;
+      if (isl.maxY > wBox.maxY) wBox.maxY = isl.maxY;
+      if (isl.minZ + shiftZ < wBox.minZ) wBox.minZ = isl.minZ + shiftZ;
+      if (isl.maxZ + shiftZ > wBox.maxZ) wBox.maxZ = isl.maxZ + shiftZ;
+    }
+    addedWeapons.push({
+      name: side < 0 ? 'weapon_l' : 'weapon_r',
+      parent: arm.name,
+      tris: wepTris,
+      islands: [...weaponSet],
+      pivot: [gripX, gripY, gripZ],
+      box: wBox,
+      transformVert: shiftZ !== 0 ? (x, y, z) => [x, y, z + shiftZ] : null,
+    });
+  }
+
+  for (const w of addedWeapons) partsSpec.push(w);
+}
+
 // ================================================================ GLB 2.0 Re-Packer (Zero Loss, Plain Offline GLB)
 
 function writeSegmentedGlb(srcJson, srcBin, prims, partsSpec) {
@@ -1155,9 +1361,11 @@ function writeSegmentedGlb(srcJson, srcBin, prims, partsSpec) {
   const meshes = [];
   const nodes = [];
   const partChildIndices = [];
+  const nodeByName = new Map();
 
   for (const part of partsSpec) {
     const [px, py, pz] = part.pivot;
+    const xform = part.transformVert || null;
     // Group triangles by source primitive index to preserve exact materials & attribute layouts!
     const byPrim = new Map();
     for (const ref of part.tris) {
@@ -1187,9 +1395,11 @@ function writeSegmentedGlb(srcJson, srcBin, prims, partsSpec) {
         if (nv !== undefined) return nv;
         nv = newPos.length / 3;
         vRemap.set(oldV, nv);
-        const lx = srcP.pos[oldV * 3] - px;
-        const ly = srcP.pos[oldV * 3 + 1] - py;
-        const lz = srcP.pos[oldV * 3 + 2] - pz;
+        let wx = srcP.pos[oldV * 3], wy = srcP.pos[oldV * 3 + 1], wz = srcP.pos[oldV * 3 + 2];
+        if (xform) { [wx, wy, wz] = xform(wx, wy, wz); }
+        const lx = wx - px;
+        const ly = wy - py;
+        const lz = wz - pz;
         newPos.push(lx, ly, lz);
         if (lx < minX) minX = lx; if (lx > maxX) maxX = lx;
         if (ly < minY) minY = ly; if (ly > maxY) maxY = ly;
@@ -1274,13 +1484,24 @@ function writeSegmentedGlb(srcJson, srcBin, prims, partsSpec) {
     const meshIdx = meshes.length;
     meshes.push({ name: part.name, primitives: gltfPrims });
     const nodeIdx = nodes.length;
-    const hasT = Math.abs(px) > 1e-6 || Math.abs(py) > 1e-6 || Math.abs(pz) > 1e-6;
+    const parentRec = part.parent ? nodeByName.get(part.parent) : null;
+    const tx = parentRec ? px - parentRec.pivot[0] : px;
+    const ty = parentRec ? py - parentRec.pivot[1] : py;
+    const tz = parentRec ? pz - parentRec.pivot[2] : pz;
+    const hasT = Math.abs(tx) > 1e-6 || Math.abs(ty) > 1e-6 || Math.abs(tz) > 1e-6;
     nodes.push({
       name: part.name,
       mesh: meshIdx,
-      ...(hasT ? { translation: [Number(px.toFixed(6)), Number(py.toFixed(6)), Number(pz.toFixed(6))] } : {}),
+      ...(hasT ? { translation: [Number(tx.toFixed(6)), Number(ty.toFixed(6)), Number(tz.toFixed(6))] } : {}),
     });
-    partChildIndices.push(nodeIdx);
+    nodeByName.set(part.name, { nodeIdx, pivot: [px, py, pz] });
+    if (parentRec) {
+      const pNode = nodes[parentRec.nodeIdx];
+      if (!pNode.children) pNode.children = [];
+      pNode.children.push(nodeIdx);
+    } else {
+      partChildIndices.push(nodeIdx);
+    }
   }
 
   // Filter out any blocked extensions (should already be clean)
@@ -1426,8 +1647,14 @@ export function segmentGlbBuffer(buf, meta = {}) {
     const entry = groupedTris.get(name);
     const box = partBoxes.get(name);
     const pivot = computeJointPivot(name, box, entry.islands, bodyBox);
-    return { name, tris: entry.tris, pivot, box };
+    return { name, tris: entry.tris, islands: entry.islands, pivot, box };
   });
+
+  // Shared anatomical post-passes:
+  // 1. Seat gapped quadruped legs into curved torso underside so IDLE/WALK/ATTACK never expose floating legs
+  seatQuadrupedLegsIntoBody(partsSpec, prims, archetype, bodyBox);
+  // 2. Split upright held weapons into hand-pivoted child nodes seated directly inside the hand (zero grip gap)
+  splitHeldWeaponsFromArms(partsSpec, prims, gBox, bodyBox);
 
   const outBuf = writeSegmentedGlb(json, bin, prims, partsSpec);
   const compatErrs = checkGlbBuffer(outBuf, meta.id || 'segmented.glb');
@@ -1441,14 +1668,15 @@ export function segmentGlbBuffer(buf, meta = {}) {
     throw new Error(`Triangle count mismatch for ${meta.id}: ${verifyTris} != ${totalTris}`);
   }
 
+  const finalNames = partsSpec.map((p) => p.name);
   return {
     skipped: false,
     archetype,
     islands: islands.length,
     triangles: totalTris,
-    parts: partNames,
+    parts: finalNames,
     pivots: Object.fromEntries(partsSpec.map((p) => [p.name, p.pivot.map((v) => Number(v.toFixed(4)))])),
-    meshes: partNames.length,
+    meshes: finalNames.length,
     bytes: outBuf.length,
     sha256: sha256(outBuf),
     buffer: outBuf,

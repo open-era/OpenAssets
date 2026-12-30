@@ -102,17 +102,29 @@ test('segmentGlbBuffer splits single-mesh humanoid into named parts with exact j
 
   const res = segmentGlbBuffer(glb, { id: 'test/hero-knight', name: 'Hero knight' });
   assert.equal(res.skipped, false);
-  assert.deepEqual(res.parts, ['body', 'head', 'arm_l', 'arm_r', 'leg_l', 'leg_r']);
+  assert.deepEqual(res.parts, ['body', 'head', 'arm_l', 'arm_r', 'leg_l', 'leg_r', 'weapon_r']);
   assert.equal(res.triangles, 7 * 12);
   assert.deepEqual(checkGlbBuffer(res.buffer, 'hero-knight.glb'), []);
 
   // Verify arm_r shoulder pivot is near shoulder (~1.25), NOT dragged up to sword tip (1.69)!
   assert.ok(res.pivots.arm_r[1] > 1.10 && res.pivots.arm_r[1] < 1.38, `arm_r pivot y should be at shoulder, got ${res.pivots.arm_r[1]}`);
-  // Verify world-space minY stays on y=0.000
+  // Verify world-space minY stays on y=0.000 (accumulating parent translations for child weapon nodes)
   const { json } = parseGlbChunks(res.buffer);
+  const parentOf = new Map();
+  json.nodes.forEach((nd, pi) => { for (const ci of nd.children || []) parentOf.set(ci, pi); });
+  const worldOffset = (ni) => {
+    let x = 0, y = 0, z = 0, cur = ni;
+    while (cur !== undefined) {
+      const t = json.nodes[cur].translation;
+      if (t) { x += t[0]; y += t[1]; z += t[2]; }
+      cur = parentOf.get(cur);
+    }
+    return [x, y, z];
+  };
   let minY = Infinity;
-  for (const nd of json.nodes) {
-    const ty = nd.translation?.[1] ?? 0;
+  for (let ni = 0; ni < json.nodes.length; ni++) {
+    const nd = json.nodes[ni];
+    const [, ty] = worldOffset(ni);
     const acc = json.accessors[json.meshes[nd.mesh].primitives[0].attributes.POSITION];
     minY = Math.min(minY, acc.min[1] + ty);
     assert.ok(json.meshes[nd.mesh].primitives[0].attributes.TEXCOORD_0 !== undefined, 'UVs preserved');
@@ -164,35 +176,49 @@ test('segmentGlbBuffer assigns low-hanging hands, magma fists, and sword crossgu
     // Floating hands & sword crossguard hanging BELOW torso.minY (0.70) at arm X-offset (±0.38)!
     makeBox(0.14, 0.14, 0.14, -0.38, 0.64, 0),   // left hand/fist: Y=[0.57..0.71]
     makeBox(0.14, 0.14, 0.14,  0.38, 0.64, 0),   // right hand/fist: Y=[0.57..0.71]
-    makeBox(0.22, 0.06, 0.06,  0.42, 0.68, 0.10),// sword crossguard touching right hand: Y=[0.65..0.71]
-    makeBox(0.05, 0.85, 0.05,  0.42, 1.12, 0.10),// sword blade rising above crossguard: Y=[0.70..1.55]
+    makeBox(0.22, 0.06, 0.06,  0.42, 0.68, 0.14),// sword crossguard slightly in front of right hand: Y=[0.65..0.71], Z=[0.11..0.17]
+    makeBox(0.05, 0.85, 0.05,  0.42, 1.12, 0.14),// sword blade rising above crossguard: Y=[0.70..1.55]
   ]);
   const res = segmentGlbBuffer(glb, { id: 'test/hero-paladin', name: 'Hero Paladin' });
   assert.equal(res.skipped, false);
   const { json } = parseGlbChunks(res.buffer);
+  const parentOf = new Map();
+  json.nodes.forEach((nd, pi) => { for (const ci of nd.children || []) parentOf.set(ci, pi); });
   const worldBoundsOf = (nodeName) => {
-    const nd = json.nodes.find((n) => n.name === nodeName);
-    assert.ok(nd, `missing node ${nodeName}`);
-    const t = nd.translation || [0, 0, 0];
-    const m = json.meshes[nd.mesh];
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const ni = json.nodes.findIndex((n) => n.name === nodeName);
+    assert.ok(ni >= 0, `missing node ${nodeName}`);
+    let tx = 0, ty = 0, tz = 0, cur = ni;
+    while (cur !== undefined) {
+      const t = json.nodes[cur].translation;
+      if (t) { tx += t[0]; ty += t[1]; tz += t[2]; }
+      cur = parentOf.get(cur);
+    }
+    const m = json.meshes[json.nodes[ni].mesh];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const pr of m.primitives) {
       const acc = json.accessors[pr.attributes.POSITION];
-      minX = Math.min(minX, acc.min[0] + t[0]); maxX = Math.max(maxX, acc.max[0] + t[0]);
-      minY = Math.min(minY, acc.min[1] + t[1]); maxY = Math.max(maxY, acc.max[1] + t[1]);
+      minX = Math.min(minX, acc.min[0] + tx); maxX = Math.max(maxX, acc.max[0] + tx);
+      minY = Math.min(minY, acc.min[1] + ty); maxY = Math.max(maxY, acc.max[1] + ty);
+      minZ = Math.min(minZ, acc.min[2] + tz); maxZ = Math.max(maxZ, acc.max[2] + tz);
     }
-    return { minX, maxX, minY, maxY };
+    return { minX, maxX, minY, maxY, minZ, maxZ };
   };
   const legL = worldBoundsOf('leg_l');
   const legR = worldBoundsOf('leg_r');
   const armL = worldBoundsOf('arm_l');
   const armR = worldBoundsOf('arm_r');
+  const wepR = worldBoundsOf('weapon_r');
   // Legs must NEVER steal hand/crossguard geometry from the arm X-column!
   assert.ok(legL.minX > -0.28, `leg_l must not steal left hand (minX=${legL.minX})`);
   assert.ok(legR.maxX < 0.28, `leg_r must not steal right hand/crossguard (maxX=${legR.maxX})`);
-  // Arms MUST include the low hands (minY <= 0.60) and the full sword blade (maxY >= 1.50)!
+  // Arms MUST include the low hands (minY <= 0.60), and child weapon_r holds crossguard + blade seated in hand!
   assert.ok(armL.minY <= 0.60, `arm_l must include low hanging left hand (minY=${armL.minY})`);
-  assert.ok(armR.minY <= 0.60 && armR.maxY >= 1.50, `arm_r must include right hand + crossguard + blade (Y=[${armR.minY}..${armR.maxY}])`);
+  assert.ok(armR.minY <= 0.60, `arm_r must include low hanging right hand (minY=${armR.minY})`);
+  assert.ok(wepR.minY <= 0.68 && wepR.maxY >= 1.50, `weapon_r must hold crossguard + blade (Y=[${wepR.minY}..${wepR.maxY}])`);
+  assert.ok(wepR.minZ <= armR.maxZ + 0.01, `weapon_r must sit seated in hand with zero gap (wepMinZ=${wepR.minZ} <= armMaxZ=${armR.maxZ})`);
+  const armRIdx = json.nodes.findIndex((n) => n.name === 'arm_r');
+  const wepRIdx = json.nodes.findIndex((n) => n.name === 'weapon_r');
+  assert.ok(json.nodes[armRIdx].children?.includes(wepRIdx), 'weapon_r must be a child of arm_r');
 });
 
 test('real OpenAssets character GLB (paladin, dragon, bear, assault mech) segment cleanly when OPENASSETS_SRC is provided', () => {
@@ -227,6 +253,37 @@ test('real OpenAssets character GLB (paladin, dragon, bear, assault mech) segmen
       const legRMaxX = maxXOf('leg_r');
       const armRMaxX = maxXOf('arm_r');
       assert.ok(legRMaxX < armRMaxX - 0.08, `${id}: leg_r maxX (${legRMaxX.toFixed(2)}) must stay strictly inside arm_r maxX (${armRMaxX.toFixed(2)})`);
+    }
+    // Invariant for weapon humanoids: upright sword splits into child weapon_r under arm_r with zero hand-to-hilt Z gap
+    if (id.includes('paladin')) {
+      assert.ok(res.parts.includes('weapon_r'), `${id} should emit child weapon_r`);
+      const { json } = parseGlbChunks(res.buffer);
+      const armIdx = json.nodes.findIndex((n) => n.name === 'arm_r');
+      const wepIdx = json.nodes.findIndex((n) => n.name === 'weapon_r');
+      assert.ok(json.nodes[armIdx].children?.includes(wepIdx), `${id}: weapon_r must be a child node of arm_r`);
+      const arm = json.nodes[armIdx], wep = json.nodes[wepIdx];
+      const armMaxZ = Math.max(...json.meshes[arm.mesh].primitives.map((pr) => json.accessors[pr.attributes.POSITION].max[2]));
+      const wepMinZ = Math.min(...json.meshes[wep.mesh].primitives.map((pr) => json.accessors[pr.attributes.POSITION].min[2] + (wep.translation?.[2] || 0)));
+      assert.ok(wepMinZ <= armMaxZ + 0.01, `${id}: weapon_r must sit seated inside hand (wepMinZ=${wepMinZ.toFixed(3)} <= armMaxZ=${armMaxZ.toFixed(3)})`);
+    }
+    // Invariant for gapped quadrupeds: leg tops seat solidly into curved torso belly (>= 35% of body height)
+    if (id.includes('bear-grizzly')) {
+      const { json } = parseGlbChunks(res.buffer);
+      const yRange = (nm) => {
+        const nd = json.nodes.find((n) => n.name === nm);
+        const ty = nd.translation?.[1] || 0;
+        const mins = json.meshes[nd.mesh].primitives.map((pr) => json.accessors[pr.attributes.POSITION].min[1] + ty);
+        const maxs = json.meshes[nd.mesh].primitives.map((pr) => json.accessors[pr.attributes.POSITION].max[1] + ty);
+        return { minY: Math.min(...mins), maxY: Math.max(...maxs), pivY: ty };
+      };
+      const body = yRange('body');
+      const bodyH = body.maxY - body.minY;
+      for (const ln of ['leg_fl', 'leg_fr', 'leg_rl', 'leg_rr']) {
+        const lg = yRange(ln);
+        const overlap = (lg.maxY - body.minY) / bodyH;
+        assert.ok(overlap >= 0.35 && overlap <= 0.70, `${id} ${ln} overlap=${(overlap * 100).toFixed(1)}% must be cleanly inside torso belly`);
+        assert.ok(lg.pivY > body.minY + bodyH * 0.20, `${id} ${ln} pivot (${lg.pivY.toFixed(2)}) must sit inside torso socket`);
+      }
     }
   }
 });
