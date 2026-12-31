@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "metal",
   "type": "texture",
-  "description": "Runnable.cube 3D color-grading color grades built for stealth heist vaults, CCTV monochrome feeds, thermal magma/arctic ramps, blueprint cyanotype views, sniper olive optics and embassy infiltrations. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Runnable .cube 3D color-grading LUTs built for stealth heist vaults, CCTV monochrome feeds, thermal magma/arctic ramps, blueprint cyanotype views, sniper olive optics and embassy infiltrations. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "tactical",
     "espionage",

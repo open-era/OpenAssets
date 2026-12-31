@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "metal",
   "type": "texture",
-  "description": "Runnable 3D color-grading color grades built for outrun magenta-cyan nights, rain-slicked megacities, biohacker acid-lime labs, chrome street samurai grit and netrunner phosphor screens. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Runnable 3D color-grading LUTs built for outrun magenta-cyan nights, rain-slicked megacities, biohacker acid-lime labs, chrome street samurai grit and netrunner phosphor screens. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cyberpunk",
     "megacity",

@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "Magical high-fantasy lighting domes glowing with bioluminescent crystals, emerald fey mists, and pastel astral vaults. Contains 24 HDR/PNG backgrounds, mostly 4096×2048, in 12 sets of frames, views or maps.",
+  "description": "Magical high-fantasy lighting domes glowing with bioluminescent crystals, emerald fey mists, and pastel astral vaults. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048, in 12 paired sets.",
   "keywords": [
     "enchanted",
     "fey",

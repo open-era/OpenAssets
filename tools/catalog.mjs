@@ -18,7 +18,17 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { isDeepStrictEqual } from 'node:util';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { badName, badTag, boilerplate, codesIn, enrichCatalog, repeatedDescriptions, validHome } from './enrich/rules.mjs';
+import {
+  badName,
+  badTag,
+  boilerplate,
+  codesIn,
+  enrichCatalog,
+  findMissingSpaceExtension,
+  findRepetitiveText,
+  repeatedDescriptions,
+  validHome,
+} from './enrich/rules.mjs';
 import { computeModelFacts, findGlbPath, measureGlbFile, validateModelFacts } from './model-facts.mjs';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -429,6 +439,41 @@ export function checkPackTaxonomy(pack) {
   return problems;
 }
 
+const CUBE_TEXTURE_MISLABEL_RE = /\bCUBE(?:\/PNG)?\s+textures?\b|Contains\s+\d[\d,]*\s+CUBE\b[^.]*\btextures?\b/i;
+const HDR_TEXTURE_MISLABEL_RE = /\bHDR(?:\/PNG)?\s+textures?\b|Contains\s+\d[\d,]*\s+HDR\b[^.]*\btextures?\b/i;
+
+/** Enforce source metadata quality on a pack: non-empty title/slug, no stutters, no missing-space extension typos, accurate LUT/HDR terminology. */
+export function checkPackMetadata(pack, packAssets = []) {
+  const problems = [];
+  const title = String(pack.title ?? '').trim();
+  const description = String(pack.description ?? '').trim();
+  if (!title) problems.push(`Missing title for pack ${pack.id}`);
+  if (!String(pack.slug ?? '').trim()) problems.push(`Missing slug for pack ${pack.id}`);
+  if (title) {
+    const titleStutter = findRepetitiveText(title, { isTitle: true });
+    if (titleStutter) problems.push(`Repetitive/stuttering title for pack ${pack.id}: "${titleStutter}" in "${title}"`);
+    const titleExt = findMissingSpaceExtension(title);
+    if (titleExt) problems.push(`Missing-space extension typo in title of pack ${pack.id}: ${titleExt}`);
+  }
+  if (description) {
+    const descStutter = findRepetitiveText(description, { isTitle: false });
+    if (descStutter) problems.push(`Repetitive/stuttering description for pack ${pack.id}: "${descStutter}"`);
+    const descExt = findMissingSpaceExtension(description);
+    if (descExt) problems.push(`Missing-space extension typo in description of pack ${pack.id}: ${descExt}`);
+  }
+  const formats = new Set([
+    ...(Array.isArray(pack.formats) ? pack.formats : []),
+    ...packAssets.map(a => a.format),
+  ]);
+  if (formats.has('cube') && CUBE_TEXTURE_MISLABEL_RE.test(description)) {
+    problems.push(`Format-terminology mismatch for .cube LUT pack ${pack.id}: described as textures instead of .cube 3D LUTs`);
+  }
+  if (formats.has('hdr') && HDR_TEXTURE_MISLABEL_RE.test(description)) {
+    problems.push(`Format-terminology mismatch for .hdr IBL pack ${pack.id}: described as plain textures instead of .hdr IBL environment maps`);
+  }
+  return problems;
+}
+
 /** Problems that would break the site or a download, or make the text useless to people. */
 export function checkCatalog(catalog, opts = {}) {
   const problems = [], bases = [catalog.library, catalog.mediaBase];
@@ -440,15 +485,27 @@ export function checkCatalog(catalog, opts = {}) {
       seen.set(asset[key], asset.id);
     }
   }
-  const packs = new Set(catalog.collections.map(p => p.id));
+  const packs = new Set();
+  for (const p of catalog.collections) {
+    if (!p.id || !/^[a-z0-9-]+$/.test(p.id)) problems.push(`Bad pack id ${p.id}`);
+    else if (packs.has(p.id)) problems.push(`Duplicate pack id ${p.id}`);
+    else packs.add(p.id);
+  }
+  const packAssetsById = new Map();
   const repeated = repeatedDescriptions(catalog.assets);
   const groups = new Map();
   const tax = catalog.taxonomy;
   for (const a of catalog.assets) {
-    if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(a.id) || !packs.has(packOf(a))) problems.push(`Bad id ${a.id}`);
+    const pid = packOf(a);
+    if (!packAssetsById.has(pid)) packAssetsById.set(pid, []);
+    packAssetsById.get(pid).push(a);
+    if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(a.id) || !packs.has(pid)) problems.push(`Bad id ${a.id}`);
     if (!isSupportedFormat(a.format)) problems.push(`Unsupported format ${a.format} for ${a.id}`);
     if (!bases.some(base => a.url === `${base}files/${a.id}.${a.format}`)) problems.push(`Bad url for ${a.id}`);
     if (!Number.isSafeInteger(a.bytes) || a.bytes <= 0 || !/^[a-f0-9]{64}$/.test(a.sha256)) problems.push(`Bad size or hash for ${a.id}`);
+    if (!a.license || !a.licenseId || (catalog.licenses && !Object.hasOwn(catalog.licenses, a.licenseId))) {
+      problems.push(`Missing or unknown license for ${a.id}`);
+    }
     if (a.type === 'model' || a.format === 'glb') {
       problems.push(...validateModelFacts(a.modelFacts, a.id));
     }
@@ -472,9 +529,11 @@ export function checkCatalog(catalog, opts = {}) {
     const codeTags = a.tags.filter(t => badTag(t));
     if (codeTags.length) problems.push(`Production code in tags of ${a.id}: ${codeTags.join(', ')}`);
     if (boilerplate(a.description) || repeated.has(a.description)) problems.push(`Boilerplate description for ${a.id}: ${a.description.slice(0, 80)}`);
+    const assetExt = findMissingSpaceExtension(a.name) || findMissingSpaceExtension(a.description);
+    if (assetExt) problems.push(`Missing-space extension typo in ${a.id}: ${assetExt}`);
     if (a.group !== undefined) {
       if (!a.group || !/^[a-z0-9-]+$/.test(a.group) || !a.groupName || !a.part) problems.push(`Incomplete group for ${a.id}`);
-      const key = `${packOf(a)}/${a.group}`;
+      const key = `${pid}/${a.group}`;
       groups.set(key, (groups.get(key) ?? 0) + 1);
     }
   }
@@ -482,6 +541,11 @@ export function checkCatalog(catalog, opts = {}) {
   const slugs = new Map();
   for (const p of catalog.collections) {
     if (!p.count) problems.push(`Empty pack ${p.id}`);
+    const licenseIds = Array.isArray(p.licenseIds) ? p.licenseIds : (p.licenseId ? [p.licenseId] : []);
+    const hasLicense = licenseIds.length > 0
+      ? licenseIds.every(id => typeof id === 'string' && id && (!catalog.licenses || Object.hasOwn(catalog.licenses, id)))
+      : Boolean(typeof p.license === 'string' && p.license.trim());
+    if (!hasLicense) problems.push(`Missing or unknown license for pack ${p.id}`);
     if (Array.isArray(p.formats)) {
       const badFormats = p.formats.filter(f => !isSupportedFormat(f));
       if (badFormats.length) problems.push(`Unsupported format(s) [${badFormats.join(', ')}] in pack ${p.id}`);
@@ -491,13 +555,15 @@ export function checkCatalog(catalog, opts = {}) {
       else if (!validHome(p.category, p.subcategory, compileTaxonomy(tax))) problems.push(`Unknown category ${p.category}/${p.subcategory} for pack ${p.id}`);
       else problems.push(...checkPackTaxonomy(p));
     }
-    if (p.slug !== undefined) {
+    if (p.slug) {
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug)) problems.push(`Bad slug ${p.slug} for pack ${p.id}`);
       if (slugs.has(p.slug)) problems.push(`Duplicate slug ${p.slug}: ${slugs.get(p.slug)} and ${p.id}`);
       slugs.set(p.slug, p.id);
     }
     if (p.title !== undefined && codesIn(p.title).length) problems.push(`Production code in title of pack ${p.id}`);
     if (p.keywords !== undefined && p.keywords.some(k => badTag(k))) problems.push(`Production code in keywords of pack ${p.id}`);
+    if (Array.isArray(p.keywords) && p.keywords.length > 20) problems.push(`Too many keywords (${p.keywords.length} > 20) for pack ${p.id}`);
+    problems.push(...checkPackMetadata(p, packAssetsById.get(p.id) ?? []));
   }
   return problems;
 }

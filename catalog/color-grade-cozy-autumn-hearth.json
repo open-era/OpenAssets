@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "utility",
   "type": "texture",
-  "description": "Warm inviting color-grading profiles bathed in golden-hour cider tones, maple reds, honey sunlight, and fireside glow. Contains 64 CUBE/PNG textures, mostly 1089×33, in 32 sets of frames, views or maps.",
+  "description": "Warm inviting color-grading profiles bathed in golden-hour cider tones, maple reds, honey sunlight, and fireside glow. Contains 32 .cube 3D LUTs and 32 PNG reference strips, mostly 1089×33, in 32 paired sets.",
   "keywords": [
     "cozy",
     "golden",

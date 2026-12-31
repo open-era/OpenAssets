@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "True scene-referred Float32 Radiance RGBE (.hdr) 360x180 equirectangular maritime IBL skyboxes featuring specular ocean sun-glint lower hemispheres, trade-wind cumulus skies, crimson pirate sunsets, copper monsoon squalls and moonlit sea-navigation domes. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred Float32 Radiance RGBE (.hdr) 360x180 equirectangular maritime IBL skyboxes featuring specular ocean sun-glint lower hemispheres, trade-wind cumulus skies, crimson pirate sunsets, copper monsoon squalls and moonlit sea-navigation domes. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "radiance",
     "hdr",

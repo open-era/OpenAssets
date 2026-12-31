@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Runnable 3D color-grading color grades tailored for candy kingdoms, bubblegum pastels, retro 8-bit CRTs, voxel toyboxes, laser-tag arenas, rhythm stages and rainbow kart racers. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Runnable 3D color-grading LUTs tailored for candy kingdoms, bubblegum pastels, retro 8-bit CRTs, voxel toyboxes, laser-tag arenas, rhythm stages and rainbow kart racers. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "candy",
     "kingdom",

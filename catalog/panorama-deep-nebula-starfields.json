@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "Zero-atmosphere cosmic environment domes filled with crisp starfields, luminous emission nebulae, and blinding stellar keys. Contains 16 HDR/PNG backgrounds, mostly 4096×2048, in 8 sets of frames, views or maps.",
+  "description": "Zero-atmosphere cosmic environment domes filled with crisp starfields, luminous emission nebulae, and blinding stellar keys. Contains 8 .hdr IBL environment maps and 8 PNG preview images, mostly 4096×2048, in 8 paired sets.",
   "keywords": [
     "deep-space",
     "nebula",

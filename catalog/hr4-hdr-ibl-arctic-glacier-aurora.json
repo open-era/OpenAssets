@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "True scene-referred Radiance RGBE (.hdr, FORMAT=32-bit_rle_rgbe) 360-degree equirectangular Arctic and polar IBL skyboxes featuring unclipped midnight-sun glints, crisp sub-zero Rayleigh skies, polar twilight domes, snowfield high-albedo ground bounce and starlit glacial nights. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred Radiance RGBE (.hdr, FORMAT=32-bit_rle_rgbe) 360-degree equirectangular Arctic and polar IBL skyboxes featuring unclipped midnight-sun glints, crisp sub-zero Rayleigh skies, polar twilight domes, snowfield high-albedo ground bounce and starlit glacial nights. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "float32",
     "hdri",

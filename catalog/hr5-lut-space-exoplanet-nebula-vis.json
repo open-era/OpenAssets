@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "terrain",
   "type": "texture",
-  "description": "16 otherworldly 33×33×33 3D LUT 3D color-grading LUTs engineered for red-dwarf worlds, binary-star horizons, methane-haze moons, cryogenic vaults, Dyson megastructures, and hyperdrive portals. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "16 otherworldly 33×33×33 3D color-grading LUTs engineered for red-dwarf worlds, binary-star horizons, methane-haze moons, cryogenic vaults, Dyson megastructures, and hyperdrive portals. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "deep-space",

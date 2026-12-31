@@ -1,13 +1,13 @@
 {
   "id": "hexp43r7-hdr-ibl-celestial-fey-aurora-glade",
   "slug": "fey-twilight-enchanted-forest-and-aurora-glade",
-  "title": "Fey Twilight, Enchanted Forest & Aurora Glade environment lighting",
-  "name": "Fey Twilight, Enchanted Forest & Aurora Glade environment lighting",
+  "title": "Fey Twilight, Enchanted Forest & Aurora Glade Environment Lighting",
+  "name": "Fey Twilight, Enchanted Forest & Aurora Glade Environment Lighting",
   "genre": "Fantasy",
   "category": "backgrounds",
   "subcategory": "nature",
   "type": "background",
-  "description": "True scene-referred (.high-dynamic-range) -degree enchanted moonlit glade, fey aurora, rose-gold dawn, bioluminescent cyan night, and pearlescent overcast environment lighting probes. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred (.hdr) 360-degree enchanted moonlit glade, fey aurora, rose-gold dawn, bioluminescent cyan night, and pearlescent overcast environment lighting probes. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "fey",
     "twilight",

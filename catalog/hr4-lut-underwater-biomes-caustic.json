@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "terrain",
   "type": "texture",
-  "description": "16 physics-inspired 33x33x33.cube 3D color-grading LUTs modeling optical light attenuation across tropical reefs, kelp forests, twilight mesopelagic zones, glacial sub-ice shelves, hydrothermal vents, and bathyscaphe floodlights. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "16 physics-inspired 33x33x33 .cube 3D color-grading LUTs modeling optical light attenuation across tropical reefs, kelp forests, twilight mesopelagic zones, glacial sub-ice shelves, hydrothermal vents, and bathyscaphe floodlights. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "underwater",

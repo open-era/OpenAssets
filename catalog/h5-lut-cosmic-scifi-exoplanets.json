@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "metal",
   "type": "texture",
-  "description": "Sixteen 33×33×33 3D LUT 3D color-grading LUTs crafted for deep-space, exoplanet exploration and orbital sci-fi environments, spanning Titan methane haze, Europa cryo ice, Io sulfur volcanoes, Cherenkov warp blue, Dyson gold and derelict red-alert lighting. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Sixteen 33×33×33 3D color-grading LUTs crafted for deep-space, exoplanet exploration and orbital sci-fi environments, spanning Titan methane haze, Europa cryo ice, Io sulfur volcanoes, Cherenkov warp blue, Dyson gold and derelict red-alert lighting. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "cosmic",

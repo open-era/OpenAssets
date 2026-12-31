@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "utility",
   "type": "texture",
-  "description": "Dramatic black-and-white cinema profiles spanning crisp silver-gelatin prints, selenium toning, cyanotypes, and smoky noir. Contains 64 CUBE/PNG textures, mostly 1089×33, in 32 sets of frames, views or maps.",
+  "description": "Dramatic black-and-white cinema profiles spanning crisp silver-gelatin prints, selenium toning, cyanotypes, and smoky noir. Contains 32 .cube 3D LUTs and 32 PNG reference strips, mostly 1089×33, in 32 paired sets.",
   "keywords": [
     "silver-gelatin",
     "noir",

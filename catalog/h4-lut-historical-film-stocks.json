@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Sixteen 33x33x33.cube 3D color-grading LUTs emulating classic photochemical stocks, two-strip/three-strip dye transfer, silver-gelatin monochrome, cross-processed reversal, sun-faded instant print and day-for-night cinema grades. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Sixteen 33x33x33 .cube 3D color-grading LUTs emulating classic photochemical stocks, two-strip/three-strip dye transfer, silver-gelatin monochrome, cross-processed reversal, sun-faded instant print and day-for-night cinema grades. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "archival",

@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "Calibrated studio softbox lighting domes with overhead scrims, crisp edge strips, and neutral cyclorama bounce. Contains 16 HDR/PNG backgrounds, mostly 4096×2048, in 8 sets of frames, views or maps.",
+  "description": "Calibrated studio softbox lighting domes with overhead scrims, crisp edge strips, and neutral cyclorama bounce. Contains 8 .hdr IBL environment maps and 8 PNG preview images, mostly 4096×2048, in 8 paired sets.",
   "keywords": [
     "product",
     "photography",

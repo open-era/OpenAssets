@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "Atmospheric interior fantasy lighting domes modeled with colorful stained-glass windows, hearth fires, and vaulted nave bounce. Contains 24 HDR/PNG backgrounds, mostly 4096×2048, in 12 sets of frames, views or maps.",
+  "description": "Atmospheric interior fantasy lighting domes modeled with colorful stained-glass windows, hearth fires, and vaulted nave bounce. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048, in 12 paired sets.",
   "keywords": [
     "gothic",
     "cathedral",

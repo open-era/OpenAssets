@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Runnable.cube 3D color-grading color grades crafted for Caribbean turquoise lagoons, galleon sunsets, North Atlantic tempests, sunken wrecks, coastal sea-fog and bioluminescent night tides. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Runnable .cube 3D color-grading LUTs crafted for Caribbean turquoise lagoons, galleon sunsets, North Atlantic tempests, sunken wrecks, coastal sea-fog and bioluminescent night tides. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "nautical",
     "pirate",

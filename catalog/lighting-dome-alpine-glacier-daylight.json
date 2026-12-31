@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "Unclipped high-altitude outdoor lighting domes with blazing mountain suns, crisp cobalt zeniths, and bright snow bounce. Contains 24 HDR/PNG backgrounds, mostly 4096×2048, in 12 sets of frames, views or maps.",
+  "description": "Unclipped high-altitude outdoor lighting domes with blazing mountain suns, crisp cobalt zeniths, and bright snow bounce. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048, in 12 paired sets.",
   "keywords": [
     "high-altitude",
     "alpine",

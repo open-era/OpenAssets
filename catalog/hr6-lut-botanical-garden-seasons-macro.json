@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Runnable.cube 3D color-grading color grades tuned for botanical conservatories, cherry blossom spring, misty morning dew, autumn maple orchards, warm terracotta sunrooms and cozy porch evenings. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Runnable .cube 3D color-grading LUTs tuned for botanical conservatories, cherry blossom spring, misty morning dew, autumn maple orchards, warm terracotta sunrooms and cozy porch evenings. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "botanical",
     "greenhouse",

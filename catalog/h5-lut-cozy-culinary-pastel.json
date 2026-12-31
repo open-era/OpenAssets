@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Sixteen 33×33×33 3D LUT 3D color-grading LUTs designed for cozy simulation, bakery crafting, sunlit greenhouses and soft pastel storybooks, featuring lifted creamy shadows, gentle highlight roll-off and warm dessert-inspired tones. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Sixteen 33×33×33 3D color-grading LUTs designed for cozy simulation, bakery crafting, sunlit greenhouses and soft pastel storybooks, featuring lifted creamy shadows, gentle highlight roll-off and warm dessert-inspired tones. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "cozy",

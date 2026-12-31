@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "True scene-referred Radiance RGBE (.hdr, FORMAT=32-bit_rle_rgbe) 360-degree equirectangular automotive and motorsport IBL probes featuring low-albedo tarmac/wet-asphalt bounce, clearcoat-ready solar disks, endurance-race overcast domes and floodlit night pit-lane strips. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred Radiance RGBE (.hdr, FORMAT=32-bit_rle_rgbe) 360-degree equirectangular automotive and motorsport IBL probes featuring low-albedo tarmac/wet-asphalt bounce, clearcoat-ready solar disks, endurance-race overcast domes and floodlit night pit-lane strips. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "hdri",
     "motorsport",

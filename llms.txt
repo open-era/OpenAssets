@@ -1,6 +1,6 @@
 # OpenAssets — CC0 1.0 game art, 3D models and audio
 
-> 226,000+ CC0 1.0 Universal game assets across 3,600+ packs (sprites, animated characters, plain GLB 2.0 3D models with no Draco decoder needed, backgrounds, icons, portraits, textures, UI, music and SFX), hosted at https://openvfx.ai/assets/ by Ant Games.
+> CC0 1.0 Universal game art, 3D models, audio, `.cube` 3D LUTs and `.hdr` IBL environment maps (sprites, animated characters, plain GLB 2.0 3D models with no Draco decoder needed, backgrounds, icons, portraits, textures, UI, music and SFX); live published inventory is searched and served at https://openvfx.ai/assets/ by Ant Games.
 
 <!-- guide:one-step:start -->
 **Using OpenVFX and OpenAssets in a game**

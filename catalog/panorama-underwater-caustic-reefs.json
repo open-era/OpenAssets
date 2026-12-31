@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "Submerged aquatic lighting domes capturing Snell-window overhead sunlight, cyan-teal water absorption, and deep seafloor bounce. Contains 16 HDR/PNG backgrounds, mostly 4096×2048, in 8 sets of frames, views or maps.",
+  "description": "Submerged aquatic lighting domes capturing Snell-window overhead sunlight, cyan-teal water absorption, and deep seafloor bounce. Contains 8 .hdr IBL environment maps and 8 PNG preview images, mostly 4096×2048, in 8 paired sets.",
   "keywords": [
     "underwater",
     "sunlit",

@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Sixteen 33x33x33.cube 3D color-grading LUTs built for high-speed arcade racing, cyber arenas, synthwave outrun horizons, nitro boost overdrive, wet-asphalt night drift and retro terminal phosphors. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Sixteen 33x33x33 .cube 3D color-grading LUTs built for high-speed arcade racing, cyber arenas, synthwave outrun horizons, nitro boost overdrive, wet-asphalt night drift and retro terminal phosphors. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "arcade",

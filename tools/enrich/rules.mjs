@@ -158,6 +158,118 @@ export function validHome(category, subcategory, R = rules()) {
   return Boolean(c && c.subcategories.some(s => s.slug === subcategory));
 }
 
+const MISSING_SPACE_EXT_RE = /(?<![/:\\_\w])([a-z0-9-]+)\.(cube|png|glb|wav|mp3|ogg|webp|jpg|hdr)\b/gi;
+const BROKEN_HDR_ARTIFACT_RE = /\(\.high-dynamic-range\)|\s-degree\b/i;
+const LUT_STUTTER_RE = /\b3D\s+LUT\s+3D\s+color-grading\s+LUTs\b/gi;
+const COLOR_GRADE_STUTTER_RE = /\b(color[- ]grading)\s+color[- ]grades?\b/gi;
+const COLOR_GRADE_DUP_RE = /\b(color[- ]grades?)\s+color[- ]grades?\b/gi;
+const COLOR_GRADING_DUP_RE = /\b(color[- ]grading)\s+color[- ]grading\b/gi;
+const SFX_STUTTER_RE = /\b(?:SFX\s+sound\s+effects?|sound\s+effects?\s+SFX)\b/gi;
+const CATEGORY_NOUN_STUTTER_RE = /\b(sound\s+effects?|3D\s+models?|music\s+tracks?|environment\s+lighting|color\s+grades?|LUTs?|textures?|sprites?|icons?|models?|backgrounds?|skyboxes?|portraits?|music|tracks?|tilesets?|materials?|effects?|VFX|UI|packs?|probes?|domes?)\s+\1\b/gi;
+const ADJ_WORD_DUP_RE = /\b([a-z]{2,})\s+\1\b/gi;
+const HYPHEN_WORD_DUP_RE = /\b([a-z]+)-([a-z]{3,})\s+\2\b/gi;
+const STEM2_DUP_RE = /\b([a-z]{3,})[- ]+([a-z]{3,})\s+([a-z]{3,})[- ]+([a-z]{3,})\b/gi;
+const ADJ_PAIR_RE = /\b([a-z]{3,})\s+([a-z]{3,})\b/gi;
+
+const stemWord = w => String(w).toLowerCase().replace(/(ing|ed|es|s)$/, '');
+
+/** Returns the first missing-space extension typo (e.g. "Studio-grade.cube", "Radiance.HDR") or null. */
+export function findMissingSpaceExtension(text) {
+  MISSING_SPACE_EXT_RE.lastIndex = 0;
+  const m = MISSING_SPACE_EXT_RE.exec(String(text ?? ''));
+  return m ? m[0] : null;
+}
+
+/** Insert a missing space before a file extension in prose (skips URLs, paths and underscored filename suffixes like _mask16.png). */
+export function cleanExtensionSpacing(text) {
+  return String(text ?? '').replace(MISSING_SPACE_EXT_RE, '$1 .$2');
+}
+
+/** Returns the first repetitive/stuttering phrase or broken HDR artifact found in a title/description, or null. */
+export function findRepetitiveText(text, { isTitle = false } = {}) {
+  const s = String(text ?? '');
+  if (!s) return null;
+  for (const re of [LUT_STUTTER_RE, COLOR_GRADE_STUTTER_RE, COLOR_GRADE_DUP_RE, COLOR_GRADING_DUP_RE, SFX_STUTTER_RE, CATEGORY_NOUN_STUTTER_RE, ADJ_WORD_DUP_RE]) {
+    re.lastIndex = 0;
+    const m = re.exec(s);
+    if (m) return m[0];
+  }
+  if (isTitle) {
+    HYPHEN_WORD_DUP_RE.lastIndex = 0;
+    const hm = HYPHEN_WORD_DUP_RE.exec(s);
+    if (hm) return hm[0];
+    ADJ_PAIR_RE.lastIndex = 0;
+    let pm;
+    while ((pm = ADJ_PAIR_RE.exec(s)) !== null) {
+      const a = pm[1].toLowerCase(), b = pm[2].toLowerCase();
+      if (singular(a) === singular(b)) return pm[0];
+    }
+  }
+  STEM2_DUP_RE.lastIndex = 0;
+  let sm;
+  while ((sm = STEM2_DUP_RE.exec(s)) !== null) {
+    if (stemWord(sm[1]) === stemWord(sm[3]) && stemWord(sm[2]) === stemWord(sm[4])) return sm[0];
+  }
+  if (BROKEN_HDR_ARTIFACT_RE.test(s)) return s.match(BROKEN_HDR_ARTIFACT_RE)[0];
+  return null;
+}
+
+function isTitleCase(text) {
+  const words = String(text ?? '').split(/\s+/).filter(w => /^[A-Za-z]{3,}/.test(w));
+  if (words.length < 3) return false;
+  const caps = words.slice(1).filter(w => /^[A-Z]/.test(w)).length;
+  return caps >= 2;
+}
+
+function collapseStutters(text, { isTitle = false } = {}) {
+  let out = String(text ?? '')
+    .replace(/\(\.high-dynamic-range\)/gi, '(.hdr)')
+    .replace(/(\(\.hdr\))\s+-degree\b/gi, '$1 360-degree')
+    .replace(LUT_STUTTER_RE, '3D color-grading LUTs')
+    .replace(COLOR_GRADE_STUTTER_RE, (_, g) => `${g} LUTs`)
+    .replace(COLOR_GRADE_DUP_RE, '$1')
+    .replace(COLOR_GRADING_DUP_RE, '$1')
+    .replace(SFX_STUTTER_RE, m => (/^SFX\s+Sound|^Sound/.test(m) ? 'Sound Effects' : 'sound effects'));
+  // Run category-noun & adjacent duplicate collapses until fixed point.
+  for (let i = 0; i < 3; i++) {
+    const prev = out;
+    out = out
+      .replace(CATEGORY_NOUN_STUTTER_RE, '$1')
+      .replace(ADJ_WORD_DUP_RE, '$1');
+    if (isTitle) {
+      out = out
+        .replace(HYPHEN_WORD_DUP_RE, '$1-$2')
+        .replace(ADJ_PAIR_RE, (m, a, b) => (singular(a.toLowerCase()) === singular(b.toLowerCase()) ? b : m));
+    }
+    if (out === prev) break;
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+/** Clean missing-space extensions, repetitive stutters and casing anomalies in a pack title. */
+export function cleanPackTitle(title) {
+  let t = collapseStutters(cleanExtensionSpacing(title), { isTitle: true });
+  if (isTitleCase(t)) {
+    t = t.replace(/\benvironment lighting\b/g, 'Environment Lighting');
+  }
+  return t;
+}
+
+/** Clean missing-space extensions, repetitive stutters and broken HDR artifacts in a pack description. */
+export function cleanPackDescription(description) {
+  return collapseStutters(cleanExtensionSpacing(description), { isTitle: false });
+}
+
+/** Clean missing-space extensions and known LUT phrase stutters in an asset description without touching legitimate species/proper names. */
+function cleanAssetDescription(description) {
+  return cleanExtensionSpacing(description)
+    .replace(LUT_STUTTER_RE, '3D color-grading LUTs')
+    .replace(COLOR_GRADE_STUTTER_RE, (_, g) => `${g} LUTs`)
+    .replace(COLOR_GRADE_DUP_RE, '$1')
+    .replace(COLOR_GRADING_DUP_RE, '$1')
+    .replace(/\s+/g, ' ').trim();
+}
+
 export function packTitle(pack, R = rules()) {
   const over = R.packs[pack.id]?.title;
   if (over) return over;
@@ -166,7 +278,7 @@ export function packTitle(pack, R = rules()) {
     .replace(/\s+4K\/8K\b/i, '')
     .replace(/\s+/g, ' ').trim();
   t = t.replace(/^(\w)/, c => c.toUpperCase());
-  return t;
+  return cleanPackTitle(t);
 }
 
 const PLURAL_TYPE = { sprite: 'sprites', icon: 'icons', model: '3D models', background: 'backgrounds', portrait: 'portraits',
@@ -182,7 +294,36 @@ const FACTS = /\s*Contains \d[\d,]* .*$/;
 
 /** One factual sentence about the files of a pack: count, format, size, transparency, groups. */
 export function packFacts(pack, assets) {
-  const n = assets.length, formats = [...new Set(assets.map(a => a.format.toUpperCase()))].join('/');
+  const n = assets.length;
+  const cubeCount = assets.filter(a => a.format === 'cube').length;
+  if (cubeCount > 0) {
+    const pngCount = assets.filter(a => a.format === 'png').length;
+    const otherCount = n - cubeCount - pngCount;
+    const parts = [`${cubeCount.toLocaleString('en-US')} .cube 3D ${cubeCount === 1 ? 'LUT' : 'LUTs'}`];
+    if (pngCount > 0) parts.push(`${pngCount.toLocaleString('en-US')} PNG reference ${pngCount === 1 ? 'strip' : 'strips'}`);
+    if (otherCount > 0) parts.push(`${otherCount.toLocaleString('en-US')} other ${otherCount === 1 ? 'file' : 'files'}`);
+    const bits = [`Contains ${parts.join(' and ')}`];
+    const size = mode(assets.filter(a => a.width).map(a => `${a.width}×${a.height}`));
+    if (size) bits.push(`mostly ${size}`);
+    const groups = new Set(assets.map(a => a.group).filter(Boolean)).size;
+    if (groups) bits.push(`in ${groups} paired ${groups === 1 ? 'set' : 'sets'}`);
+    return bits.join(', ') + '.';
+  }
+  const hdrCount = assets.filter(a => a.format === 'hdr').length;
+  if (hdrCount > 0) {
+    const pngCount = assets.filter(a => a.format === 'png').length;
+    const otherCount = n - hdrCount - pngCount;
+    const parts = [`${hdrCount.toLocaleString('en-US')} .hdr IBL environment ${hdrCount === 1 ? 'map' : 'maps'}`];
+    if (pngCount > 0) parts.push(`${pngCount.toLocaleString('en-US')} PNG preview ${pngCount === 1 ? 'image' : 'images'}`);
+    if (otherCount > 0) parts.push(`${otherCount.toLocaleString('en-US')} other ${otherCount === 1 ? 'file' : 'files'}`);
+    const bits = [`Contains ${parts.join(' and ')}`];
+    const size = mode(assets.filter(a => a.width).map(a => `${a.width}×${a.height}`));
+    if (size) bits.push(`mostly ${size}`);
+    const groups = new Set(assets.map(a => a.group).filter(Boolean)).size;
+    if (groups) bits.push(`in ${groups} paired ${groups === 1 ? 'set' : 'sets'}`);
+    return bits.join(', ') + '.';
+  }
+  const formats = [...new Set(assets.map(a => a.format.toUpperCase()))].join('/');
   const bits = [`Contains ${n.toLocaleString('en-US')} ${formats} ${n === 1 ? (PLURAL_TYPE[pack.type] ?? 'files').replace(/s$/, '') : PLURAL_TYPE[pack.type] ?? 'files'}`];
   const size = mode(assets.filter(a => a.width).map(a => `${a.width}×${a.height}`));
   if (size) bits.push(`mostly ${size}`);
@@ -347,7 +488,11 @@ function styleFor(asset, tokens, pack, packDefault, R, promptText) {
 }
 
 function cleanSentence(text) {
-  let s = String(text).replace(/\s+/g, ' ').replace(/\s+([,;:.!?])/g, '$1').trim().replace(/^[,;:\s-]+|[,;:\s]+$/g, '');
+  let s = String(text)
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,;:!?])|\s+\.(?![a-z0-9])/gi, (_, p) => p ?? '.')
+    .trim()
+    .replace(/^[,;:\s-]+|[,;:\s]+$/g, '');
   if (!s) return '';
   s = s.charAt(0).toUpperCase() + s.slice(1);
   if (!/[.!?…]$/.test(s)) s += '.';
@@ -405,7 +550,9 @@ const KIND = { sprite: 'sprite', icon: 'icon', model: '3D model', background: 'b
   ui: 'UI image', music: 'music track', sound: 'sound effect' };
 
 function metaDescription(asset, info, pack, title) {
-  const kind = KIND[pack.type] ?? 'file';
+  const kind = asset.format === 'cube' ? '3D LUT'
+    : asset.format === 'hdr' ? 'HDRI environment map'
+    : (KIND[pack.type] ?? 'file');
   let what;
   if (info.groupName && info.part) {
     const map = pack.type === 'texture' && /map$/.test(info.part);
@@ -429,7 +576,7 @@ export function enrichPack(pack, assets, ctx = {}) {
   // Pack home and text.
   const home = validHome(pack.category, pack.subcategory, R) && !over.category ? { category: pack.category, subcategory: pack.subcategory } : classifyPack(pack, R);
   if (over.category) Object.assign(home, { category: over.category, subcategory: over.subcategory });
-  const title = over.title ?? (pack.title && !codesIn(pack.title, R).length ? pack.title : packTitle(pack, R));
+  const title = over.title ?? cleanPackTitle(pack.title && !codesIn(pack.title, R).length ? pack.title : packTitle(pack, R));
   const style = over.style ?? packStyle(pack, R);
 
   // Asset tokens.
@@ -531,7 +678,7 @@ export function enrichPack(pack, assets, ctx = {}) {
     // The same sentence on many files ("Toppling downward in defeat pose."): say which file this is.
     if (boilerplate(d, R)) d = metaDescription(a, info, pack, title);
     if (ctx.repeated?.has(d) && !d.toLowerCase().startsWith(a.name.toLowerCase())) d = cleanSentence(`${a.name}: ${d.charAt(0).toLowerCase()}${d.slice(1)}`);
-    a.description = d;
+    a.description = cleanAssetDescription(d);
 
     // Style and subject.
     if (!a.style) { const s = styleFor(a, itemTokens(a), pack, style, R, promptInfo?.text); if (s && !['music', 'sound'].includes(pack.type)) a.style = s; }
@@ -563,8 +710,13 @@ export function enrichPack(pack, assets, ctx = {}) {
   p.subcategory = home.subcategory;
   if (over.keywords) p.keywords = over.keywords;
   else if (!Array.isArray(p.keywords) || p.keywords.length < 8 || p.keywords.some(k => badTag(k, R))) p.keywords = packKeywords(pack, out, home, style, R);
+  else if (p.keywords.length > 20) {
+    const trimmed = [...new Set(p.keywords)].slice(0, 20);
+    p.keywords = trimmed.length >= 8 ? trimmed : packKeywords(pack, out, home, style, R);
+  }
   let base = over.description ?? String(pack.description ?? '').replace(FACTS, '');
   if (boilerplate(base, R)) base = `${title}.`;
+  base = cleanPackDescription(base);
   p.description = `${cleanSentence(base)} ${packFacts(pack, out)}`.trim();
   return { pack: orderPack(p), assets: out };
 }

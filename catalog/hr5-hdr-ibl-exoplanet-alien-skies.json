@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "True scene-referred Radiance RGBE (.hdr, FORMAT=32-bit_rle_rgbe) 360-degree equirectangular exoplanetary IBL lighting domes featuring red-dwarf crimson daylights, amber methane-haze moons, chlorine-emerald twilight skies, cryogenic ice worlds and crisp high-contrast binary moons. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred Radiance RGBE (.hdr, FORMAT=32-bit_rle_rgbe) 360-degree equirectangular exoplanetary IBL lighting domes featuring red-dwarf crimson daylights, amber methane-haze moons, chlorine-emerald twilight skies, cryogenic ice worlds and crisp high-contrast binary moons. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "hdri",
     "exoplanet",

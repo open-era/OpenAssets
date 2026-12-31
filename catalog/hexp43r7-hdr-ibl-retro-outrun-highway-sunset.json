@@ -1,13 +1,13 @@
 {
   "id": "hexp43r7-hdr-ibl-retro-outrun-highway-sunset",
   "slug": "retro-outrun-highway-sunset-synth-dusk",
-  "title": "Retro Outrun Highway Sunset, Synth Dusk & Stadium Flood environment lighting",
-  "name": "Retro Outrun Highway Sunset, Synth Dusk & Stadium Flood environment lighting",
+  "title": "Retro Outrun Highway Sunset, Synth Dusk & Stadium Flood Environment Lighting",
+  "name": "Retro Outrun Highway Sunset, Synth Dusk & Stadium Flood Environment Lighting",
   "genre": "Arcade",
   "category": "backgrounds",
   "subcategory": "arenas",
   "type": "background",
-  "description": "True scene-referred (.high-dynamic-range) -degree retro outrun sunset, electric arcade dusk, stadium floodlight, sodium highway, and wet-boulevard neon environment lighting probes. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred (.hdr) 360-degree retro outrun sunset, electric arcade dusk, stadium floodlight, sodium highway, and wet-boulevard neon environment lighting probes. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "retro",
     "outrun",

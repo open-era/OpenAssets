@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Runnable 3D color-grading color grades crafted for VHS haunted attics, sickly asylum fluorescents, morgue steel, liminal corridors, crypt soot and panic scarlet horror. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Runnable 3D color-grading LUTs crafted for VHS haunted attics, sickly asylum fluorescents, morgue steel, liminal corridors, crypt soot and panic scarlet horror. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "found-footage",
     "camcorder",

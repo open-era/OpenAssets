@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "16 calibrated 33x33x33.cube 3D color-grading LUTs for open-world time-of-day cycles and atmospheric weather presets including alpine noon, golden hour, civil blue hour, sandstorms, dense sea fog, and monsoon squalls. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "16 calibrated 33x33x33 .cube 3D color-grading LUTs for open-world time-of-day cycles and atmospheric weather presets including alpine noon, golden hour, civil blue hour, sandstorms, dense sea fog, and monsoon squalls. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "dynamic",

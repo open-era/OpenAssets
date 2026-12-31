@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "True scene-referred Radiance RGBE (.hdr, FORMAT=32-bit_rle_rgbe) 360-degree equirectangular temperate meadow and valley IBL skyboxes featuring chlorophyll grass bounce, misty morning dew scatter, spring blossom dawn, autumn amber foliage domes and rainy softbox skies. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred Radiance RGBE (.hdr, FORMAT=32-bit_rle_rgbe) 360-degree equirectangular temperate meadow and valley IBL skyboxes featuring chlorophyll grass bounce, misty morning dew scatter, spring blossom dawn, autumn amber foliage domes and rainy softbox skies. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "hdri",
     "temperate",

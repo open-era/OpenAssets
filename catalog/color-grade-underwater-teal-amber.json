@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "utility",
   "type": "texture",
-  "description": "Aquatic and maritime color-grading profiles balancing submerged teal-cyan absorption with diving-lamp amber warmth. Contains 64 CUBE/PNG textures, mostly 1089×33, in 32 sets of frames, views or maps.",
+  "description": "Aquatic and maritime color-grading profiles balancing submerged teal-cyan absorption with diving-lamp amber warmth. Contains 32 .cube 3D LUTs and 32 PNG reference strips, mostly 1089×33, in 32 paired sets.",
   "keywords": [
     "oceanic",
     "abyss",

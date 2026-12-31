@@ -10,9 +10,13 @@ import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   NON_IMAGE_FORMATS,
+  availabilityForAsset,
+  availabilityForPack,
   checkIndexFreshness,
   findAssets,
+  getCatalogStatus,
   getFile,
+  loadPublishedIndex,
   validateAssetForFetch,
 } from './assets.mjs';
 import {
@@ -22,10 +26,18 @@ import {
   SUPPORTED_FORMATS,
   SUPPORTED_FORMAT_RE,
   checkCatalog,
+  checkPackMetadata,
   computeCatalogDigest,
   isSupportedFormat,
   readCatalog,
 } from './catalog.mjs';
+import {
+  cleanPackDescription,
+  cleanPackTitle,
+  enrichPack,
+  findMissingSpaceExtension,
+  findRepetitiveText,
+} from './enrich/rules.mjs';
 import { buildKeywordIndex } from './keywords.mjs';
 
 const rootDir = fileURLToPath(new URL('../', import.meta.url));
@@ -748,4 +760,316 @@ test('metadata-only update and legacy/version-mismatched manifests invalidate st
   assert.equal(restored.indexed, true);
   assert.equal(restored.matches[0].id, 'alpha-pack/amber-crystal');
   assert.equal(freshBuild.manifest.catalogDigest, updatedDigest);
+});
+
+test('checkCatalog and checkPackMetadata reject repetitive titles, missing-space typos, LUT/HDR texture mislabelling and missing/duplicate core fields', () => {
+  const lutPack = realCatalog.collections.find((p) => p.id === 'h3-lut-cinematic-film-grades');
+  assert.ok(lutPack, 'baseline LUT pack must exist');
+  const lutAssets = realCatalog.assets.filter((a) => a.id.startsWith(`${lutPack.id}/`));
+  const hdrPack = realCatalog.collections.find((p) => p.id === 'hr4-hdr-ibl-alpine-arctic-solar');
+  assert.ok(hdrPack, 'baseline HDR pack must exist');
+  const hdrAssets = realCatalog.assets.filter((a) => a.id.startsWith(`${hdrPack.id}/`));
+
+  const checkOne = (pack, packAssets) =>
+    checkCatalog({ ...realCatalog, collections: [pack], assets: packAssets });
+
+  // Clean baseline packs pass with 0 problems
+  assert.deepEqual(checkOne(lutPack, lutAssets), []);
+  assert.deepEqual(checkOne(hdrPack, hdrAssets), []);
+
+  // 1) Repetitive / stuttering titles
+  for (const badTitle of [
+    'Cinematic Film Print & Theatrical Color-Grading color grades',
+    'Combat Action Sound Effects sound effects',
+    'Sci-Fi Orbital LUTs LUTs',
+    'Stone Wall Textures textures',
+    'Downhill Mountain-Bike Bike Parks & Trails',
+    'Retro Arcade SFX sound effects',
+  ]) {
+    const errs = checkOne({ ...lutPack, title: badTitle }, lutAssets);
+    assert.ok(
+      errs.some((e) => /Repetitive\/stuttering title/.test(e)),
+      `expected repetitive title rejection for "${badTitle}", got ${JSON.stringify(errs)}`
+    );
+  }
+
+  // 2) Repetitive / stuttering descriptions & broken HDR artifacts
+  for (const badDesc of [
+    'Studio-grade .cube 3D color-grading color grades for cinema. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.',
+    'Sixteen 33×33×33 3D LUT 3D color-grading LUTs for sci-fi. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.',
+    'Mastered stereo stereo cinema LUT suite. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.',
+    'True scene-referred (.high-dynamic-range) -degree lighting probes. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.',
+  ]) {
+    const errs = checkOne({ ...lutPack, description: badDesc }, lutAssets);
+    assert.ok(
+      errs.some((e) => /Repetitive\/stuttering description/.test(e)),
+      `expected repetitive description rejection for "${badDesc}", got ${JSON.stringify(errs)}`
+    );
+  }
+
+  // 3) Missing-space extension typos in title, pack description, and asset description
+  for (const badText of [
+    'Studio-grade.cube 3D color-grading LUTs',
+    'Sixteen 33x33x33.cube 3D LUTs',
+    'Lossless preview.png reference strips',
+    'Low-poly mesh.glb models',
+    'Mastered effect.wav audio clips',
+    'Looping score.mp3 soundtrack',
+    '360 Radiance.HDR Float32 Skyboxes',
+  ]) {
+    const titleErrs = checkOne({ ...lutPack, title: badText }, lutAssets);
+    assert.ok(
+      titleErrs.some((e) => /Missing-space extension typo in title/.test(e)),
+      `expected missing-space title rejection for "${badText}", got ${JSON.stringify(titleErrs)}`
+    );
+    const descErrs = checkOne({ ...lutPack, description: `${badText}. Contains 16 .cube 3D LUTs and 16 PNG reference strips.` }, lutAssets);
+    assert.ok(
+      descErrs.some((e) => /Missing-space extension typo in description/.test(e)),
+      `expected missing-space description rejection for "${badText}", got ${JSON.stringify(descErrs)}`
+    );
+  }
+  const badAssetExt = { ...lutAssets[0], description: 'Autumn grade from Studio-grade.cube collection.' };
+  const assetExtErrs = checkOne(lutPack, [badAssetExt, ...lutAssets.slice(1)]);
+  assert.ok(
+    assetExtErrs.some((e) => /Missing-space extension typo in/.test(e)),
+    `expected asset extension typo rejection, got ${JSON.stringify(assetExtErrs)}`
+  );
+  // Legitimate underscored filename suffixes (_mask16.png) and properly spaced extensions (.cube, (.hdr)) must pass
+  assert.equal(findMissingSpaceExtension('Height stamps (_mask16.png) and Studio-grade .cube LUTs (.hdr)'), null);
+
+  // 4) Format-terminology mislabelling (.cube LUT pack as CUBE/PNG textures; .hdr IBL pack as plain textures)
+  const cubeMislabelled = checkOne(
+    { ...lutPack, description: 'Studio-grade .cube 3D LUTs for cinema. Contains 32 CUBE/PNG textures, mostly 1089×33.' },
+    lutAssets
+  );
+  assert.ok(
+    cubeMislabelled.some((e) => /Format-terminology mismatch for \.cube LUT pack/.test(e)),
+    `expected .cube texture mislabelling rejection, got ${JSON.stringify(cubeMislabelled)}`
+  );
+  const hdrMislabelled = checkOne(
+    { ...hdrPack, description: 'Alpine lighting domes. Contains 24 HDR/PNG textures, mostly 4096×2048.' },
+    hdrAssets
+  );
+  assert.ok(
+    hdrMislabelled.some((e) => /Format-terminology mismatch for \.hdr IBL pack/.test(e)),
+    `expected .hdr texture mislabelling rejection, got ${JSON.stringify(hdrMislabelled)}`
+  );
+
+  // 5) Required pack fields: non-empty title, slug, license, unique ID, unique slug, keyword cap
+  assert.ok(checkOne({ ...lutPack, title: '   ' }, lutAssets).some((e) => /Missing title/.test(e)));
+  assert.ok(checkOne({ ...lutPack, slug: '' }, lutAssets).some((e) => /Missing slug/.test(e)));
+  assert.ok(checkOne({ ...lutPack, licenseIds: [] }, lutAssets).some((e) => /Missing or unknown license/.test(e)));
+  assert.ok(
+    checkOne({ ...lutPack, keywords: Array.from({ length: 21 }, (_, i) => `kw${i}word`) }, lutAssets)
+      .some((e) => /Too many keywords/.test(e))
+  );
+  const dupPackId = checkCatalog({ ...realCatalog, collections: [lutPack, { ...lutPack, slug: 'other-slug' }], assets: lutAssets });
+  assert.ok(dupPackId.some((e) => /Duplicate pack id/.test(e)), JSON.stringify(dupPackId));
+
+  // 6) Shared enricher rules cleanly fix fresh synthetic LUT/HDR/keyword defects and stay idempotent
+  const syntheticLutPack = {
+    id: 'fresh-synth-cinema-luts',
+    name: 'Fresh Drama Color-Grading color grades',
+    title: 'Fresh Drama Color-Grading color grades',
+    genre: 'Adventure',
+    type: 'texture',
+    description: 'Cinema-grade.cube 3D color-grading color grades for cutscenes. Contains 2 CUBE/PNG textures, mostly 1089×33.',
+    keywords: Array.from({ length: 22 }, (_, i) => `gradeword${i}`),
+  };
+  const syntheticLutAssets = [
+    {
+      id: 'fresh-synth-cinema-luts/amber-drama',
+      format: 'cube',
+      name: 'Amber Drama LUT',
+      description: 'Warm amber look from fresh drama color-grading color grades.',
+      tags: ['amber', 'drama', 'cinema', 'lut'],
+      bytes: 2048,
+      sha256: 'a'.repeat(64),
+    },
+    {
+      id: 'fresh-synth-cinema-luts/amber-drama-strip',
+      format: 'png',
+      name: 'Amber Drama LUT Strip',
+      description: 'Reference strip for amber drama tone curve.',
+      tags: ['amber', 'drama', 'strip', 'lut'],
+      bytes: 4096,
+      sha256: 'b'.repeat(64),
+      width: 1089,
+      height: 33,
+    },
+  ];
+  const enrichedLut = enrichPack(syntheticLutPack, syntheticLutAssets, { used: new Map() });
+  assert.equal(enrichedLut.pack.title, 'Fresh Drama Color-Grading LUTs');
+  assert.equal(enrichedLut.pack.keywords.length, 20);
+  assert.match(enrichedLut.pack.description, /Cinema-grade \.cube 3D color-grading LUTs/);
+  assert.match(enrichedLut.pack.description, /Contains 1 \.cube 3D LUT and 1 PNG reference strip, mostly 1089×33\./);
+  assert.doesNotMatch(enrichedLut.pack.description, /CUBE\/PNG textures/i);
+  assert.doesNotMatch(enrichedLut.assets[0].description, /color-grading color grades/i);
+  assert.deepEqual(checkPackMetadata({ ...enrichedLut.pack, formats: ['cube', 'png'] }, enrichedLut.assets), []);
+  // Idempotent on second run
+  assert.deepEqual(enrichPack(enrichedLut.pack, enrichedLut.assets, { used: new Map() }), enrichedLut);
+
+  // Fresh synthetic HDR pack cleaning
+  assert.equal(
+    cleanPackTitle('Alpine Summit & Snow Ridge environment lighting Probes'),
+    'Alpine Summit & Snow Ridge Environment Lighting Probes'
+  );
+  assert.equal(
+    cleanPackDescription('True scene-referred (.high-dynamic-range) -degree alpine domes.'),
+    'True scene-referred (.hdr) 360-degree alpine domes.'
+  );
+});
+
+test('zero packs across all 3,697 real catalog/*.json files have repetitive titles, missing-space typos, or .cube/.hdr texture mislabelling', () => {
+  assert.ok(realCatalog.collections.length >= 3697, `expected >= 3697 packs, got ${realCatalog.collections.length}`);
+  assert.deepEqual(checkCatalog(realCatalog), []);
+
+  let cubePackCount = 0;
+  let hdrPackCount = 0;
+  for (const pack of realCatalog.collections) {
+    assert.equal(findRepetitiveText(pack.title, { isTitle: true }), null, `repetitive title in ${pack.id}: ${pack.title}`);
+    assert.equal(findRepetitiveText(pack.description, { isTitle: false }), null, `repetitive description in ${pack.id}: ${pack.description}`);
+    assert.equal(findMissingSpaceExtension(pack.title), null, `missing-space extension in title of ${pack.id}: ${pack.title}`);
+    assert.equal(findMissingSpaceExtension(pack.description), null, `missing-space extension in description of ${pack.id}: ${pack.description}`);
+    if (pack.formats.includes('cube')) {
+      cubePackCount++;
+      assert.doesNotMatch(pack.description, /\bCUBE(?:\/PNG)?\s+textures?\b/i, pack.id);
+      assert.match(pack.description, /\.cube 3D LUTs?/i, pack.id);
+    }
+    if (pack.formats.includes('hdr')) {
+      hdrPackCount++;
+      assert.doesNotMatch(pack.description, /\bHDR(?:\/PNG)?\s+textures?\b/i, pack.id);
+      assert.match(pack.description, /\.hdr IBL environment maps?/i, pack.id);
+    }
+  }
+  assert.ok(cubePackCount >= 41, `expected >= 41 .cube LUT packs, got ${cubePackCount}`);
+  assert.ok(hdrPackCount >= 53, `expected >= 53 .hdr IBL packs, got ${hdrPackCount}`);
+
+  // Verify previously broken baseline LUT pack is clean
+  const filmPack = realCatalog.collections.find((p) => p.id === 'h3-lut-cinematic-film-grades');
+  assert.equal(filmPack.title, 'Cinematic Film Print & Theatrical Color-Grading LUTs');
+  assert.match(filmPack.description, /^Studio-grade \.cube 3D color-grading LUTs /);
+  assert.match(filmPack.description, /Contains 16 \.cube 3D LUTs and 16 PNG reference strips, mostly 1089×33\.$/);
+});
+
+test('assets.mjs distinguishes offline source catalog availability vs published availability from partial index fixtures', async (t) => {
+  const dir = await tempDir(t, 'openassets-pub-');
+  const pubAsset = {
+    id: 'published-pack/golden-lantern',
+    format: 'png',
+    name: 'Golden Lantern',
+    description: 'Warm golden lantern sprite verified in published index.',
+    tags: ['golden', 'lantern', 'lamp', 'published'],
+    style: 'pixel',
+    bytes: 1024,
+    sha256: '6'.repeat(64),
+    width: 512,
+    height: 512,
+    alpha: true,
+  };
+  const unpubAsset = {
+    id: 'unpublished-pack/cobalt-lantern',
+    format: 'cube',
+    name: 'Cobalt Lantern LUT',
+    description: 'Source-only lantern color grade not yet uploaded to published index.',
+    tags: ['cobalt', 'lantern', 'lut', 'grade'],
+    style: 'realistic',
+    bytes: 2048,
+    sha256: '7'.repeat(64),
+  };
+
+  await writeSplitCheckout(dir, makeMiniCheckoutCatalog([pubAsset, unpubAsset]));
+
+  // Partial published index fixture listing ONLY published-pack (unpublished-pack is source-only)
+  const publishedFixture = {
+    schemaVersion: 2,
+    count: 1,
+    collections: [{ id: 'published-pack', count: 1 }],
+  };
+  const fixturePath = path.join(dir, 'published-index.json');
+  await writeFile(fixturePath, JSON.stringify(publishedFixture, null, 2) + '\n');
+
+  // 1) Offline status (no --published-index) clearly labels source catalog (offline)
+  const offlineStatusJson = runCli(['status', '--root', dir, '--json']);
+  assert.equal(offlineStatusJson.scope, 'source catalog (offline)');
+  assert.equal(offlineStatusJson.source.packs, 2);
+  assert.equal(offlineStatusJson.source.assets, 2);
+  assert.equal(offlineStatusJson.published, null);
+
+  const offlineStatusText = runCli(['status', '--root', dir]);
+  assert.match(offlineStatusText, /source catalog \(offline\)/i);
+  assert.match(offlineStatusText, /not verified offline/i);
+
+  // 2) Status with partial published index fixture reports exact published vs unpublished parity
+  const pubStatusJson = runCli(['status', '--root', dir, '--published-index', fixturePath, '--json']);
+  assert.equal(pubStatusJson.scope, 'source vs published');
+  assert.equal(pubStatusJson.source.packs, 2);
+  assert.equal(pubStatusJson.source.assets, 2);
+  assert.equal(pubStatusJson.published.verifiedPublishedPacks, 1);
+  assert.equal(pubStatusJson.published.unpublishedSourcePacks, 1);
+  assert.equal(pubStatusJson.published.verifiedPublishedAssets, 1);
+  assert.equal(pubStatusJson.published.unpublishedSourceAssets, 1);
+  assert.deepEqual(pubStatusJson.published.unpublishedPackIds, ['unpublished-pack']);
+
+  const pubStatusText = runCli(['status', '--root', dir, '--published-index', fixturePath]);
+  assert.match(pubStatusText, /Verified published from source: 1 packs, 1 assets/);
+  assert.match(pubStatusText, /Source-only \(unpublished\): 1 packs, 1 assets/);
+  assert.match(pubStatusText, /unpublished-pack/);
+
+  // 3) Offline find clearly labels source catalog (offline); --published-index distinguishes published vs unpublished
+  const offlineFindJson = runCli(['find', 'lantern', '--root', dir, '--json']);
+  assert.equal(offlineFindJson.catalogScope, 'source catalog (offline)');
+  const offlineFindText = runCli(['find', 'lantern', '--root', dir]);
+  assert.match(offlineFindText, /\[source catalog \(offline\)\]/);
+
+  const pubFindJson = runCli(['find', 'lantern', '--root', dir, '--published-index', fixturePath, '--json']);
+  assert.equal(pubFindJson.catalogScope, 'source vs published');
+  const pubMatch = pubFindJson.matches.find((m) => m.id === pubAsset.id);
+  const unpubMatch = pubFindJson.matches.find((m) => m.id === unpubAsset.id);
+  assert.equal(pubMatch.availability.published, true);
+  assert.equal(pubMatch.availability.status, 'published');
+  assert.equal(unpubMatch.availability.published, false);
+  assert.equal(unpubMatch.availability.status, 'source-only (unpublished)');
+
+  const pubFindText = runCli(['find', 'lantern', '--root', dir, '--published-index', fixturePath]);
+  assert.match(pubFindText, /\[published\]/);
+  assert.match(pubFindText, /\[source-only \(unpublished\)\]/);
+  assert.match(pubFindText, /source-only \(not in published index/);
+
+  // 4) show and packs with --published-index clearly report published vs unpublished availability
+  const shownPub = runCli(['show', pubAsset.id, '--root', dir, '--published-index', fixturePath, '--json']);
+  assert.equal(shownPub.availability.published, true);
+  assert.equal(shownPub.availability.status, 'published');
+
+  const shownUnpub = runCli(['show', unpubAsset.id, '--root', dir, '--published-index', fixturePath, '--json']);
+  assert.equal(shownUnpub.availability.published, false);
+  assert.equal(shownUnpub.availability.status, 'source-only (unpublished)');
+
+  const shownOfflinePretty = JSON.parse(runCli(['show', unpubAsset.id, '--root', dir]));
+  assert.equal(shownOfflinePretty.availability.scope, 'source catalog (offline)');
+  assert.equal(shownOfflinePretty.availability.published, null);
+
+  const packsPub = runCli(['packs', '--root', dir, '--published-index', fixturePath, '--json']);
+  assert.equal(packsPub.find((p) => p.id === 'published-pack').availability.published, true);
+  assert.equal(packsPub.find((p) => p.id === 'unpublished-pack').availability.published, false);
+
+  // 5) --published-index also works over local loopback HTTP (100% network-free) and rejects disallowed origins
+  const { baseUrl } = await startLoopbackServer(t, (req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(publishedFixture));
+  });
+  const loadedHttp = await loadPublishedIndex(`${baseUrl}/index.json`);
+  const miniCat = readCatalog(dir);
+  const statusFromHttp = getCatalogStatus(miniCat, loadedHttp);
+  assert.equal(statusFromHttp.published.verifiedPublishedPacks, 1);
+  assert.equal(statusFromHttp.published.unpublishedSourcePacks, 1);
+  assert.equal(availabilityForPack(miniCat.collections.find((p) => p.id === 'published-pack'), loadedHttp).published, true);
+  assert.equal(availabilityForAsset(miniCat.assets.find((a) => a.id === unpubAsset.id), loadedHttp).published, false);
+  await assert.rejects(loadPublishedIndex('https://evil.example/index.json'), /disallowed origin/);
+
+  // 6) README.md honestly distinguishes source catalog records from live published inventory
+  const readmeText = await readFile(path.join(rootDir, 'README.md'), 'utf8');
+  assert.match(readmeText, /Source catalog vs\. live published inventory/i);
+  assert.match(readmeText, /catalog\/\*\.json/);
+  assert.match(readmeText, /--published-index/);
 });

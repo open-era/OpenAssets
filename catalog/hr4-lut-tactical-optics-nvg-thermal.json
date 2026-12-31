@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "16 industry-standard 33x33x33.cube 3D color-grading LUTs engineered for tactical recon scopes, P43/P45 night-vision goggles, FLIR thermal imaging palettes, sonar displays, and high-clarity ballistic optics. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "16 industry-standard 33x33x33 .cube 3D color-grading LUTs engineered for tactical recon scopes, P43/P45 night-vision goggles, FLIR thermal imaging palettes, sonar displays, and high-clarity ballistic optics. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "tactical",

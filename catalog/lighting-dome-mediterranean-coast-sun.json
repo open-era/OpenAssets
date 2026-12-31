@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "Sun-drenched maritime lighting domes with shimmering sea-glint reflections, warm harbor sunsets, and azure summer skies. Contains 24 HDR/PNG backgrounds, mostly 4096×2048, in 12 sets of frames, views or maps.",
+  "description": "Sun-drenched maritime lighting domes with shimmering sea-glint reflections, warm harbor sunsets, and azure summer skies. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048, in 12 paired sets.",
   "keywords": [
     "mediterranean",
     "coastline",

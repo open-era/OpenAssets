@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "True scene-referred Float32 Radiance RGBE (.hdr) 360x180 equirectangular cyber-arcade reflection probes combining high-radiance emissive neon panels, wet specular asphalt ground planes, synthwave twilight gradients and crisp starfields for sharp metallic & glass PBR reflections. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred Float32 Radiance RGBE (.hdr) 360x180 equirectangular cyber-arcade reflection probes combining high-radiance emissive neon panels, wet specular asphalt ground planes, synthwave twilight gradients and crisp starfields for sharp metallic & glass PBR reflections. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "radiance",
     "hdr",

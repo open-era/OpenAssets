@@ -55,11 +55,12 @@ function digestForCatalog(activeCatalog) {
 const help = `OpenAssets · CC0 game art, 3D models and audio from Ant Games
 ${defaultCatalog.library}
 
-node tools/assets.mjs packs [--genre fantasy] [--type sprite] [--json]
-node tools/assets.mjs search [words] [--genre sci-fi] [--type model] [--limit 10] [--json]
-node tools/assets.mjs find <words> [--type sprite] [--genre fantasy] [--format png] [--transparent] [--limit 10] [--indexed] [--json]
-node tools/assets.mjs find --each "<q1>" "<q2>" ... [--limit 5] [--indexed] [--json]
-node tools/assets.mjs show <pack/item> [--json]
+node tools/assets.mjs status [--published-index <file|url>] [--json]
+node tools/assets.mjs packs [--genre fantasy] [--type sprite] [--published-index <file|url>] [--json]
+node tools/assets.mjs search [words] [--genre sci-fi] [--type model] [--limit 10] [--published-index <file|url>] [--json]
+node tools/assets.mjs find <words> [--type sprite] [--genre fantasy] [--format png] [--transparent] [--limit 10] [--indexed] [--published-index <file|url>] [--json]
+node tools/assets.mjs find --each "<q1>" "<q2>" ... [--limit 5] [--indexed] [--published-index <file|url>] [--json]
+node tools/assets.mjs show <pack/item> [--published-index <file|url>] [--json]
 node tools/assets.mjs fetch <pack/item> [...] --out <directory> [--json]
 
 Filter by home with --category characters, --subcategory monsters, --style pixel
@@ -68,7 +69,11 @@ Filter by home with --category characters, --subcategory monsters, --style pixel
 Find supports plain-English & 10-language keyword search with calibrated p*q ranking,
 weak-match detection. For many searches, build the split index once with
 node tools/keywords.mjs (registry/k/v1/, not in Git).
-Run packs to see available genre and type pairs. Search and find work offline.
+Offline commands (status, packs, search, find, show) read the local source catalog
+(catalog/*.json) and label results as "source catalog (offline)" without verifying live
+hosted downloads. Pass --published-index <file|url> (a local JSON manifest or a published
+index URL such as https://openvfx.ai/assets/index.json) to compare source records against
+verified published availability.
 Fetch processes each distinct ID once, in the order supplied.
 All catalog assets are CC0 1.0 Universal. See LICENSE.txt or
 ${defaultCatalog.repository}/blob/main/LICENSE.txt`;
@@ -90,7 +95,7 @@ function parse(args) {
       flags[key] = true;
       continue;
     }
-    if (!['genre', 'type', 'format', 'out', 'category', 'subcategory', 'style', 'root', ...numeric].includes(key)) {
+    if (!['genre', 'type', 'format', 'out', 'category', 'subcategory', 'style', 'root', 'published-index', ...numeric].includes(key)) {
       throw new Error('Unknown option ' + arg);
     }
     const value = args[++i];
@@ -215,6 +220,195 @@ function verified(data, asset) {
 
 export const ALLOWED_MEDIA_ORIGINS = new Set(['https://openvfx.ai', 'https://openassets.antgames.ai']);
 const REDIRECT_STATUSES = new Set([301, 302, 307, 308]);
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+
+/** Normalize a published index manifest (index.json, catalog.json, or pack-id list) for source-vs-published comparison. */
+export function normalizePublishedIndex(data, source = '<memory>') {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error(`Invalid published index ${source}: expected JSON object`);
+  }
+  const packIds = new Set();
+  const packCounts = new Map();
+  if (Array.isArray(data.collections)) {
+    for (const c of data.collections) {
+      if (typeof c === 'string' && c) packIds.add(c);
+      else if (c && typeof c.id === 'string' && c.id) {
+        packIds.add(c.id);
+        if (typeof c.count === 'number') packCounts.set(c.id, c.count);
+      }
+    }
+  } else if (Array.isArray(data.packs)) {
+    for (const p of data.packs) {
+      if (typeof p === 'string' && p) packIds.add(p);
+      else if (p && typeof p.id === 'string' && p.id) {
+        packIds.add(p.id);
+        if (typeof p.count === 'number') packCounts.set(p.id, p.count);
+      }
+    }
+  }
+  let assetIds = null;
+  if (Array.isArray(data.assets)) {
+    assetIds = new Set();
+    for (const a of data.assets) {
+      const id = typeof a === 'string' ? a : a?.id;
+      if (typeof id === 'string' && id.includes('/')) {
+        assetIds.add(id);
+        packIds.add(id.split('/')[0]);
+      }
+    }
+  }
+  let countedAssets = 0;
+  for (const n of packCounts.values()) countedAssets += n;
+  const assetCount = typeof data.count === 'number'
+    ? data.count
+    : (assetIds ? assetIds.size : countedAssets);
+  return {
+    source,
+    packIds,
+    packCounts,
+    assetIds,
+    packCount: packIds.size,
+    assetCount,
+  };
+}
+
+/** Load a published index from a local JSON file or an allowed HTTP(S) URL. */
+export async function loadPublishedIndex(source) {
+  if (!source || typeof source !== 'string') {
+    throw new Error('Provide a file path or URL for --published-index');
+  }
+  if (/^https?:\/\//i.test(source)) {
+    const parsed = new URL(source);
+    const isLoopback = parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname);
+    const isAllowedHttps = parsed.protocol === 'https:' && ALLOWED_MEDIA_ORIGINS.has(parsed.origin);
+    if (!isAllowedHttps && !isLoopback) {
+      throw new Error(`Refusing published index from disallowed origin ${parsed.origin}`);
+    }
+    const response = await fetch(source, { signal: AbortSignal.timeout(30000) });
+    if (!response.ok) throw new Error(`${source} returned HTTP ${response.status}`);
+    const data = await response.json();
+    return normalizePublishedIndex(data, source);
+  }
+  const resolved = path.resolve(source);
+  const data = JSON.parse(await readFile(resolved, 'utf8'));
+  return normalizePublishedIndex(data, source);
+}
+
+/** Compute honest source-vs-published availability metadata for one asset. */
+export function availabilityForAsset(asset, published = null) {
+  if (!published) {
+    return {
+      scope: 'source catalog (offline)',
+      inSourceCatalog: true,
+      published: null,
+      status: 'unverified-offline',
+    };
+  }
+  const packId = asset.id.split('/')[0];
+  const isPublished = published.assetIds
+    ? published.assetIds.has(asset.id)
+    : published.packIds.has(packId);
+  return {
+    scope: 'source vs published',
+    inSourceCatalog: true,
+    published: isPublished,
+    status: isPublished ? 'published' : 'source-only (unpublished)',
+    publishedIndex: published.source,
+  };
+}
+
+/** Compute honest source-vs-published availability metadata for one pack. */
+export function availabilityForPack(pack, published = null) {
+  if (!published) {
+    return {
+      scope: 'source catalog (offline)',
+      inSourceCatalog: true,
+      published: null,
+      status: 'unverified-offline',
+    };
+  }
+  const isPublished = published.packIds.has(pack.id);
+  return {
+    scope: 'source vs published',
+    inSourceCatalog: true,
+    published: isPublished,
+    status: isPublished ? 'published' : 'source-only (unpublished)',
+    publishedCount: published.packCounts.get(pack.id) ?? null,
+    publishedIndex: published.source,
+  };
+}
+
+/** Report live source catalog counts and, when a published index is provided, exact published vs unpublished parity. */
+export function getCatalogStatus(activeCatalog = defaultCatalog, published = null) {
+  const sourcePacks = activeCatalog.collections ?? [];
+  const sourceAssets = activeCatalog.assets ?? [];
+  const sourceSummary = {
+    packs: sourcePacks.length,
+    assets: sourceAssets.length,
+    catalogDigest: digestForCatalog(activeCatalog),
+  };
+  if (!published) {
+    return {
+      scope: 'source catalog (offline)',
+      note: 'Counts reflect local source catalog/*.json records only. Live published availability is not verified offline; pass --published-index <file|url> to compare against a published index.',
+      source: sourceSummary,
+      published: null,
+    };
+  }
+  const sourcePackIds = new Set(sourcePacks.map(p => p.id));
+  const unpublishedPackIds = [];
+  let verifiedPublishedPacks = 0;
+  for (const p of sourcePacks) {
+    if (published.packIds.has(p.id)) verifiedPublishedPacks++;
+    else unpublishedPackIds.push(p.id);
+  }
+  let verifiedPublishedAssets = 0;
+  let unpublishedSourceAssets = 0;
+  for (const a of sourceAssets) {
+    const isPub = published.assetIds
+      ? published.assetIds.has(a.id)
+      : published.packIds.has(a.id.split('/')[0]);
+    if (isPub) verifiedPublishedAssets++;
+    else unpublishedSourceAssets++;
+  }
+  const publishedOnlyPackIds = [...published.packIds].filter(id => !sourcePackIds.has(id)).sort();
+  return {
+    scope: 'source vs published',
+    source: sourceSummary,
+    published: {
+      index: published.source,
+      packs: published.packCount,
+      assets: published.assetCount,
+      verifiedPublishedPacks,
+      unpublishedSourcePacks: unpublishedPackIds.length,
+      verifiedPublishedAssets,
+      unpublishedSourceAssets,
+      unpublishedPackIds: unpublishedPackIds.sort(),
+      ...(publishedOnlyPackIds.length ? { publishedOnlyPackIds } : {}),
+    },
+  };
+}
+
+function renderStatusText(status) {
+  const lines = [
+    `Scope: ${status.scope}`,
+    `Source catalog (catalog/*.json): ${status.source.packs.toLocaleString('en-US')} packs, ${status.source.assets.toLocaleString('en-US')} assets`,
+  ];
+  if (!status.published) {
+    lines.push('Published index: not verified offline (pass --published-index <file|url> to check live availability)');
+  } else {
+    const p = status.published;
+    lines.push(`Published index (${p.index}): ${p.packs.toLocaleString('en-US')} packs, ${p.assets.toLocaleString('en-US')} assets`);
+    lines.push(`Verified published from source: ${p.verifiedPublishedPacks.toLocaleString('en-US')} packs, ${p.verifiedPublishedAssets.toLocaleString('en-US')} assets`);
+    lines.push(`Source-only (unpublished): ${p.unpublishedSourcePacks.toLocaleString('en-US')} packs, ${p.unpublishedSourceAssets.toLocaleString('en-US')} assets`);
+    if (p.unpublishedPackIds.length) {
+      const sample = p.unpublishedPackIds.slice(0, 10).join(', ');
+      const extra = p.unpublishedPackIds.length > 10 ? ` (+${p.unpublishedPackIds.length - 10} more)` : '';
+      lines.push(`Unpublished packs: ${sample}${extra}`);
+    }
+  }
+  return lines.join('\n');
+}
 
 export function validateAssetForFetch(asset) {
   if (!asset || typeof asset !== 'object') {
@@ -345,7 +539,7 @@ function createIndexStore(indexDir) {
   };
 }
 
-function formatFindResult(query, raw, indexed, staleReason = null) {
+function formatFindResult(query, raw, indexed, staleReason = null, published = null) {
   const matches = raw.matches.map((m) => ({
     id: m.id,
     name: m.asset.name,
@@ -368,10 +562,13 @@ function formatFindResult(query, raw, indexed, staleReason = null) {
     ...(m.asset.loop !== undefined ? { loop: m.asset.loop } : {}),
     tags: m.asset.tags,
     description: m.asset.description,
+    ...(published ? { availability: availabilityForAsset(m.asset, published) } : {}),
   }));
   const hint = raw.weak ? buildGenerateHint(query, raw) : null;
   return {
     query,
+    catalogScope: published ? 'source vs published' : 'source catalog (offline)',
+    ...(published ? { publishedIndex: published.source } : {}),
     filters: raw.filters,
     indexed,
     ...(staleReason ? { staleIndex: staleReason } : {}),
@@ -389,7 +586,8 @@ function renderFindText(res) {
   const filterNote = filterEntries.length
     ? ` [${filterEntries.map(([k, v]) => (v === true ? k : `${k}=${v}`)).join(', ')}]`
     : '';
-  lines.push(`Query: ${res.query || '(all)'}${filterNote}  (${res.total} total, best p=${res.bestP}${res.weak ? ', WEAK' : ''})`);
+  const scopeTag = res.catalogScope ? `  [${res.catalogScope}]` : '';
+  lines.push(`Query: ${res.query || '(all)'}${filterNote}  (${res.total} total, best p=${res.bestP}${res.weak ? ', WEAK' : ''})${scopeTag}`);
   if (res.staleIndex) {
     lines.push(`Note: local keyword index is stale (${res.staleIndex}); searched catalog directly.`);
   }
@@ -398,9 +596,14 @@ function renderFindText(res) {
   } else {
     for (const m of res.matches) {
       const weakTag = m.weak ? ' [weak]' : '';
-      lines.push(`  ${m.id}  ${m.name}  ${m.genre}/${m.type}  ${m.format}  p=${m.p} q=${m.q}${weakTag}`);
+      const pubTag = m.availability ? ` [${m.availability.status}]` : '';
+      lines.push(`  ${m.id}  ${m.name}  ${m.genre}/${m.type}  ${m.format}  p=${m.p} q=${m.q}${weakTag}${pubTag}`);
       lines.push(`    why: ${m.why.join(', ')}`);
-      lines.push(`    ${m.url}`);
+      if (m.availability && m.availability.published === false) {
+        lines.push(`    source-only (not in published index ${m.availability.publishedIndex}; planned url: ${m.url})`);
+      } else {
+        lines.push(`    ${m.url}`);
+      }
     }
   }
   if (res.weak && res.hint) {
@@ -453,6 +656,7 @@ export async function findAssets(query, flags = {}, sharedStore = null, opts = {
   const { rank, findIndexed } = await import('../core/find.mjs');
   const targetRoot = opts.root ?? flags.root ?? root;
   const activeCatalog = opts.catalog ?? await loadCatalogForRoot(targetRoot);
+  const published = opts.published ?? (flags['published-index'] ? await loadPublishedIndex(flags['published-index']) : null);
   const indexDir = opts.indexDir ?? path.join(targetRoot, 'registry', 'k', 'v1');
   const manifestPath = path.join(indexDir, 'manifest.json');
   const hasIndex = existsSync(manifestPath);
@@ -487,7 +691,7 @@ export async function findAssets(query, flags = {}, sharedStore = null, opts = {
   if (useIndex) {
     const store = sharedStore ?? createIndexStore(indexDir);
     const raw = await findIndexed(query, store, flags);
-    return formatFindResult(query, raw, true);
+    return formatFindResult(query, raw, true, null, published);
   }
   let pool = activeCatalog.assets;
   if (homeFilter) {
@@ -496,7 +700,7 @@ export async function findAssets(query, flags = {}, sharedStore = null, opts = {
   }
   const raw = rank(pool, query, flags);
   const staleReason = hasIndex && freshness && !freshness.fresh ? freshness.reason : null;
-  return formatFindResult(query, raw, false, staleReason);
+  return formatFindResult(query, raw, false, staleReason, published);
 }
 
 export async function main([command, ...args]) {
@@ -507,22 +711,41 @@ export async function main([command, ...args]) {
   const { values, flags } = parse(args);
   const targetRoot = flags.root ?? root;
   const activeCatalog = await loadCatalogForRoot(targetRoot);
+  const published = flags['published-index'] ? await loadPublishedIndex(flags['published-index']) : null;
   function print(rows, format) {
     console.log(flags.json ? JSON.stringify(rows) : rows.map(format).join('\n') || 'No matches.');
   }
 
   switch (command) {
-    case 'packs':
-      return print(matchingPacks(flags, activeCatalog), pack =>
-        `${pack.id}  ${pack.genre} / ${pack.category}${pack.subcategory ? '/' + pack.subcategory : ''}  ${pack.count} ${pack.count === 1 ? 'file' : 'files'}  ${pack.manifest}`);
-    case 'search':
-      return print(search(values.join(' '), flags, activeCatalog), asset =>
-        `${asset.id}  ${asset.name}  ${asset.format}  ${asset.bytes} bytes  ${asset.licenseId}\n  ${asset.description}\n  ${asset.url}`);
+    case 'status': {
+      const status = getCatalogStatus(activeCatalog, published);
+      console.log(flags.json ? JSON.stringify(status) : renderStatusText(status));
+      return;
+    }
+    case 'packs': {
+      const rows = matchingPacks(flags, activeCatalog);
+      const out = published ? rows.map(pack => ({ ...pack, availability: availabilityForPack(pack, published) })) : rows;
+      return print(out, pack => {
+        const base = `${pack.id}  ${pack.genre} / ${pack.category}${pack.subcategory ? '/' + pack.subcategory : ''}  ${pack.count} ${pack.count === 1 ? 'file' : 'files'}  ${pack.manifest}`;
+        return pack.availability ? `${base}  [${pack.availability.status}]` : base;
+      });
+    }
+    case 'search': {
+      const rows = search(values.join(' '), flags, activeCatalog);
+      const out = published ? rows.map(asset => ({ ...asset, availability: availabilityForAsset(asset, published) })) : rows;
+      return print(out, asset => {
+        const tag = asset.availability ? `[${asset.availability.status}]` : '[source catalog (offline)]';
+        const urlLine = asset.availability && asset.availability.published === false
+          ? `  source-only (not in published index ${asset.availability.publishedIndex}; planned url: ${asset.url})`
+          : `  ${asset.url}`;
+        return `${asset.id}  ${asset.name}  ${asset.format}  ${asset.bytes} bytes  ${asset.licenseId}  ${tag}\n  ${asset.description}\n${urlLine}`;
+      });
+    }
     case 'find': {
       const indexDir = path.join(targetRoot, 'registry', 'k', 'v1');
       const hasIndex = existsSync(path.join(indexDir, 'manifest.json'));
       const store = hasIndex ? createIndexStore(indexDir) : null;
-      const findOpts = { root: targetRoot, catalog: activeCatalog, indexDir };
+      const findOpts = { root: targetRoot, catalog: activeCatalog, indexDir, published };
       if (flags.each) {
         if (!values.length) throw new Error('Provide at least one query for --each');
         const perFlags = { ...flags, limit: flags.limit ?? 5 };
@@ -530,7 +753,13 @@ export async function main([command, ...args]) {
         for (const q of values) results.push(await findAssets(q, perFlags, store, findOpts));
         if (flags.json) {
           const staleIndex = results.find(r => r.staleIndex)?.staleIndex;
-          console.log(JSON.stringify({ indexed: results[0]?.indexed ?? false, ...(staleIndex ? { staleIndex } : {}), results }));
+          console.log(JSON.stringify({
+            catalogScope: published ? 'source vs published' : 'source catalog (offline)',
+            ...(published ? { publishedIndex: published.source } : {}),
+            indexed: results[0]?.indexed ?? false,
+            ...(staleIndex ? { staleIndex } : {}),
+            results,
+          }));
         } else {
           console.log(results.map(renderFindText).join('\n\n'));
         }
@@ -541,10 +770,15 @@ export async function main([command, ...args]) {
       console.log(flags.json ? JSON.stringify(result) : renderFindText(result));
       return;
     }
-    case 'show':
+    case 'show': {
       if (values.length !== 1) throw new Error('Supply an asset ID');
-      console.log(JSON.stringify(getAsset(values[0], activeCatalog), null, flags.json ? 0 : 2));
+      const asset = getAsset(values[0], activeCatalog);
+      const out = published
+        ? { ...asset, availability: availabilityForAsset(asset, published) }
+        : (flags.json ? asset : { ...asset, availability: availabilityForAsset(asset, null) });
+      console.log(JSON.stringify(out, null, flags.json ? 0 : 2));
       return;
+    }
     case 'fetch': {
       if (!values.length) throw new Error('Supply an asset ID');
       // Resolve the whole request before writing any files.

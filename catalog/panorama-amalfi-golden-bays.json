@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "Sun-drenched golden-hour coastal bays with sparkling ocean sun-paths, warm cliff bounce, and pastel twilight skies. Contains 16 HDR/PNG backgrounds, mostly 4096×2048, in 8 sets of frames, views or maps.",
+  "description": "Sun-drenched golden-hour coastal bays with sparkling ocean sun-paths, warm cliff bounce, and pastel twilight skies. Contains 8 .hdr IBL environment maps and 8 PNG preview images, mostly 4096×2048, in 8 paired sets.",
   "keywords": [
     "golden-hour",
     "coastal",

@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "terrain",
   "type": "texture",
-  "description": "Sixteen 33x33x33.cube 3D color-grading LUTs tailored for fantasy worlds, covering Elven Golden Glade, Dwarven Forge Amber, Shadowfell Twilight, Feywild Emerald Mist, Bloodmoon Eclipse, Arcane Leylines and Dragonfire Sepia. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Sixteen 33x33x33 .cube 3D color-grading LUTs tailored for fantasy worlds, covering Elven Golden Glade, Dwarven Forge Amber, Shadowfell Twilight, Feywild Emerald Mist, Bloodmoon Eclipse, Arcane Leylines and Dragonfire Sepia. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "fantasy",

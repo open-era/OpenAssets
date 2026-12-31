@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "True scene-referred Float32 Radiance RGBE (.hdr) 360x180 equirectangular IBL skyboxes for alpine snowfields, high-altitude glaciers, polar twilight, whiteout overcast domes and crisp starlit arctic nights with realistic high-albedo snow ground bounce. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred Float32 Radiance RGBE (.hdr) 360x180 equirectangular IBL skyboxes for alpine snowfields, high-altitude glaciers, polar twilight, whiteout overcast domes and crisp starlit arctic nights with realistic high-albedo snow ground bounce. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "radiance",
     "hdr",

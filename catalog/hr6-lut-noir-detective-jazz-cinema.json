@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Runnable.cube 3D color-grading color grades tailored for silver-nitrate film noir, sodium rainy alleys, smoky speakeasy lounges, emerald banker's offices, harbor fog and bleach-bypass crime scenes. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Runnable .cube 3D color-grading LUTs tailored for silver-nitrate film noir, sodium rainy alleys, smoky speakeasy lounges, emerald banker's offices, harbor fog and bleach-bypass crime scenes. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "1930s-40",
     "noir",

@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "True scene-referred Radiance RGBE (.hdr, FORMAT=32-bit_rle_rgbe) 360-degree equirectangular nocturnal neon and arcade IBL reflection probes featuring high-luminance emissive cyan/magenta/amber light panels, wet asphalt ground bounce, smog horizons and outrun twilight domes. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred Radiance RGBE (.hdr, FORMAT=32-bit_rle_rgbe) 360-degree equirectangular nocturnal neon and arcade IBL reflection probes featuring high-luminance emissive cyan/magenta/amber light panels, wet asphalt ground bounce, smog horizons and outrun twilight domes. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "float32",
     "hdri",

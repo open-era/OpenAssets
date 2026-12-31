@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "arenas",
   "type": "background",
-  "description": "True scene-referred (.high-dynamic-range) 360-degree highland moor, misty fortress overcast, battle sunbreak, loch reflection, and moonlit keep environment lighting probes. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred (.hdr) 360-degree highland moor, misty fortress overcast, battle sunbreak, loch reflection, and moonlit keep environment lighting probes. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "highland",
     "moor",

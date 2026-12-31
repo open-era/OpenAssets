@@ -1,13 +1,13 @@
 {
   "id": "hexp43r6-hdr-ibl-gothic-swamp-bloodmoon-eclipse",
   "slug": "gothic-marsh-blood-moon-and-eerie-eclipse",
-  "title": "Gothic Marsh, Blood-Moon & Eerie Eclipse environment lighting Probes",
-  "name": "Gothic Marsh, Blood-Moon & Eerie Eclipse environment lighting Probes",
+  "title": "Gothic Marsh, Blood-Moon & Eerie Eclipse Environment Lighting Probes",
+  "name": "Gothic Marsh, Blood-Moon & Eerie Eclipse Environment Lighting Probes",
   "genre": "Horror",
   "category": "backgrounds",
   "subcategory": "fantasy",
   "type": "background",
-  "description": "True scene-referred (.high-dynamic-range) 360-degree blood-moon, solar eclipse corona, bog miasma, magma fissure, and ghostly cemetery environment lighting probes. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred (.hdr) 360-degree blood-moon, solar eclipse corona, bog miasma, magma fissure, and ghostly cemetery environment lighting probes. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "gothic",
     "marsh",

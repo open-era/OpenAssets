@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Runnable.cube 3D color-grading color grades designed for molten dwarven forges, elven moonwells, Feywild canopies, necromancer crypts, glacial citadels, astral libraries and shadow realms. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Runnable .cube 3D color-grading LUTs designed for molten dwarven forges, elven moonwells, Feywild canopies, necromancer crypts, glacial citadels, astral libraries and shadow realms. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "mythic",
     "forge",

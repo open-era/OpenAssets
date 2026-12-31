@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Sixteen 33x33x33.cube 3D color-grading LUTs built for tactical strategy, drone optics, NVG P43/P45/amber phosphor scopes, ironbow/arctic/lava/black-hot thermal false-color ramps, sonar bathymetry and satellite reconnaissance. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Sixteen 33x33x33 .cube 3D color-grading LUTs built for tactical strategy, drone optics, NVG P43/P45/amber phosphor scopes, ironbow/arctic/lava/black-hot thermal false-color ramps, sonar bathymetry and satellite reconnaissance. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "tactical",

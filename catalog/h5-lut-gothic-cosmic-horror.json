@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Sixteen 33×33×33 3D LUT 3D color-grading LUTs built for survival horror, haunted manors, foggy corridors and eldritch dread, featuring sickly fluorescent greens, blood-crush shadows, Victorian soot slate, morgue cold steel and night-IR camcorder grades. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Sixteen 33×33×33 3D color-grading LUTs built for survival horror, haunted manors, foggy corridors and eldritch dread, featuring sickly fluorescent greens, blood-crush shadows, Victorian soot slate, morgue cold steel and night-IR camcorder grades. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "gothic",

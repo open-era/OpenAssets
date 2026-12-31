@@ -1,13 +1,13 @@
 {
   "id": "hexp43r6-hdr-ibl-orbital-megastructure-synth-grid",
   "slug": "orbital-solar-array-dyson-ring-and-synth-night",
-  "title": "Orbital Solar Array, Dyson Ring & Synth Night environment lighting",
-  "name": "Orbital Solar Array, Dyson Ring & Synth Night environment lighting",
+  "title": "Orbital Solar Array, Dyson Ring & Synth Night Environment Lighting",
+  "name": "Orbital Solar Array, Dyson Ring & Synth Night Environment Lighting",
   "genre": "Sci-fi",
   "category": "backgrounds",
   "subcategory": "scifi",
   "type": "background",
-  "description": "True scene-referred (.high-dynamic-range) 360-degree vacuum solar arrays, Dyson photosphere coronas, neon synth hangars, ion-storm auroras, and lunar regolith environment lighting probes. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred (.hdr) 360-degree vacuum solar arrays, Dyson photosphere coronas, neon synth hangars, ion-storm auroras, and lunar regolith environment lighting probes. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "orbital",
     "solar",

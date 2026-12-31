@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Sixteen 33×33×33 3D LUT 3D color-grading LUTs inspired by iconic world landscapes and travel cinematography, from Kyoto maple shrines and Aegean cobalt villas to Patagonian glaciers, Marrakech terracotta and misty Nordic fjords. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Sixteen 33×33×33 3D color-grading LUTs inspired by iconic world landscapes and travel cinematography, from Kyoto maple shrines and Aegean cobalt villas to Patagonian glaciers, Marrakech terracotta and misty Nordic fjords. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "world",

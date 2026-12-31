@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "True scene-referred Float32 Radiance RGBE (.hdr) 360x180 equirectangular volcanic and gothic-horror IBL probes featuring glowing lower-hemisphere basalt magma fissures, ash-choked crimson skies, blood-moon eclipses and dark sulfur twilight. Contains 24 HDR/PNG backgrounds, mostly 4096×2048.",
+  "description": "True scene-referred Float32 Radiance RGBE (.hdr) 360x180 equirectangular volcanic and gothic-horror IBL probes featuring glowing lower-hemisphere basalt magma fissures, ash-choked crimson skies, blood-moon eclipses and dark sulfur twilight. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048.",
   "keywords": [
     "radiance",
     "hdr",

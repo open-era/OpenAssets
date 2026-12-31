@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "decals",
   "type": "texture",
-  "description": "16 high-impact 33×33×33 3D LUT 3D color-grading LUTs tuned for Grand Prix TV broadcasts, wet night circuits, Tokyo street drift, Baja desert rallies, and vintage Monza race prints. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "16 high-impact 33×33×33 3D color-grading LUTs tuned for Grand Prix TV broadcasts, wet night circuits, Tokyo street drift, Baja desert rallies, and vintage Monza race prints. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "cube",
     "motorsport",

@@ -1,6 +1,8 @@
 # OpenAssets
 
-**226,000+ CC0 1.0 game assets across 3,600+ packs** — sprites, animated character cycles, plain GLB 2.0 3D models (no Draco decoder needed), backgrounds, icons, portraits, textures, UI, music and sound effects, hosted on [OpenVFX](https://openvfx.ai/assets/) and dedicated to the public domain by Ant Games.
+**CC0 1.0 game assets dedicated to the public domain by Ant Games** — sprites, animated character cycles, plain GLB 2.0 3D models (no Draco decoder needed), backgrounds, icons, portraits, textures, `.cube` 3D LUTs, `.hdr` IBL environment maps, UI, music and sound effects, with live published packs hosted on [OpenVFX](https://openvfx.ai/assets/).
+
+> **Source catalog vs. live published inventory:** This repository's source catalog (`catalog/*.json`) currently holds **3,697 packs** and **226,583 assets** (counted dynamically from `catalog/*.json` via `node tools/catalog.mjs check` or `node tools/assets.mjs status`). Live published availability on [https://openvfx.ai/assets/](https://openvfx.ai/assets/) is tracked independently of source commits — not every source pack in `catalog/*.json` is guaranteed live for download until upload and publication verification complete. Contributors can compare source records against a published manifest with `node tools/assets.mjs status --published-index <file|url>`.
 
 [Browse visually](https://openvfx.ai/assets/) · [Agent guide](https://openvfx.ai/assets/llms.txt) · [3D Assets.model API](https://openvfx.ai/assets/model/) · [Other formats](https://openvfx.ai/assets/alternatives/) · [CC0 1.0](LICENSE.txt)
 

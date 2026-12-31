@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "utility",
   "type": "texture",
-  "description": "High-contrast nocturnal color-grading profiles pushing electric cyan, magenta signage, deep cobalt shadows, and neon blooms. Contains 64 CUBE/PNG textures, mostly 1089×33, in 32 sets of frames, views or maps.",
+  "description": "High-contrast nocturnal color-grading profiles pushing electric cyan, magenta signage, deep cobalt shadows, and neon blooms. Contains 32 .cube 3D LUTs and 32 PNG reference strips, mostly 1089×33, in 32 paired sets.",
   "keywords": [
     "cyberpunk",
     "neon",

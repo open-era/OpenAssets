@@ -7,7 +7,7 @@
   "category": "backgrounds",
   "subcategory": "skyboxes",
   "type": "background",
-  "description": "Arctic and polar lighting domes spanning midnight-sun golden ice, subarctic twilight, and emerald aurora starfields. Contains 24 HDR/PNG backgrounds, mostly 4096×2048, in 12 sets of frames, views or maps.",
+  "description": "Arctic and polar lighting domes spanning midnight-sun golden ice, subarctic twilight, and emerald aurora starfields. Contains 12 .hdr IBL environment maps and 12 PNG preview images, mostly 4096×2048, in 12 paired sets.",
   "keywords": [
     "polar",
     "twilight",

@@ -7,7 +7,7 @@
   "category": "textures",
   "subcategory": "pbr",
   "type": "texture",
-  "description": "Runnable 3D color-grading color grades tuned for red-rock canyons, sun-bleached dustbowls, saloon oil lamps, tintype gold-rush flashbacks, desert twilights and frontier campfires. Contains 32 CUBE/PNG textures, mostly 1089×33.",
+  "description": "Runnable 3D color-grading LUTs tuned for red-rock canyons, sun-bleached dustbowls, saloon oil lamps, tintype gold-rush flashbacks, desert twilights and frontier campfires. Contains 16 .cube 3D LUTs and 16 PNG reference strips, mostly 1089×33.",
   "keywords": [
     "wild",
     "west",
