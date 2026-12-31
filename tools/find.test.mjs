@@ -23,7 +23,12 @@ import {
 } from '../core/find.mjs';
 import { buildKeywordIndex } from './keywords.mjs';
 import { findAssets } from './assets.mjs';
-import { readCatalog } from './catalog.mjs';
+import {
+  KEYWORDS_GENERATOR_VERSION,
+  KEYWORDS_SCHEMA_VERSION,
+  computeCatalogDigest,
+  readCatalog,
+} from './catalog.mjs';
 
 const rootDir = fileURLToPath(new URL('../', import.meta.url));
 const cliPath = fileURLToPath(new URL('./assets.mjs', import.meta.url));
@@ -343,6 +348,10 @@ test('the built registry/k/v1/ index is valid and CLI find / find --each work en
   assert.ok(existsSync(manifestPath), 'registry/k/v1/manifest.json must be built');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   assert.equal(manifest.format, 1);
+  assert.equal(manifest.version, 1);
+  assert.equal(manifest.schemaVersion, KEYWORDS_SCHEMA_VERSION);
+  assert.equal(manifest.generatorVersion, KEYWORDS_GENERATOR_VERSION);
+  assert.equal(manifest.catalogDigest, computeCatalogDigest(catalog));
   assert.equal(manifest.count, catalog.count);
   assert.equal(manifest.buckets, 32);
   assert.equal(manifest.pageSize, 100);

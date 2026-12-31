@@ -13,6 +13,7 @@
  * raw catalogue from the asset pipeline never wipes better names, descriptions, tags, groups or categories.
  * catalog/_taxonomy.json lists the categories; files whose name starts with _ are not packs.
  */
+import { createHash } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { join, resolve } from 'node:path';
@@ -23,9 +24,108 @@ import { computeModelFacts, findGlbPath, measureGlbFile, validateModelFacts } fr
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const HEADER = '_library.json';
 const TAXONOMY = '_taxonomy.json';
-const IMAGES = new Set(['png', 'webp', 'jpg']);
+/** Canonical set of asset file formats supported by the catalog and offline CLI downloader. */
+export const SUPPORTED_FORMATS = new Set(['glb', 'png', 'webp', 'jpg', 'mp3', 'wav', 'ogg', 'hdr', 'cube']);
+/** Raster image formats that receive a default preview URL and image generation hints. */
+export const IMAGE_FORMATS = new Set(['png', 'webp', 'jpg']);
+/** Strict format pattern derived from SUPPORTED_FORMATS. */
+export const SUPPORTED_FORMAT_RE = new RegExp(`^(${[...SUPPORTED_FORMATS].join('|')})$`);
+/** Returns true when `format` is a canonical supported OpenAssets file format. */
+export function isSupportedFormat(format) {
+  return typeof format === 'string' && SUPPORTED_FORMATS.has(format);
+}
+/** Version of the keyword manifest & catalogDigest canonicalization schema. */
+export const KEYWORDS_SCHEMA_VERSION = 1;
+/** Version of the keyword index generator contract. */
+export const KEYWORDS_GENERATOR_VERSION = 1;
+
+const cmpCodepoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 const packOf = asset => asset.id.split('/')[0];
+
+function canonicalize(value) {
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(canonicalize);
+  const out = {};
+  for (const k of Object.keys(value).sort(cmpCodepoint)) {
+    const v = value[k];
+    if (v !== undefined) out[k] = canonicalize(v);
+  }
+  return out;
+}
+
+/**
+ * Compute a reproducible deterministic SHA-256 hex digest over sorted effective pack and asset records
+ * (including search metadata, file integrity fields, schema version, and keyword generator version).
+ * Any equal-count ID swap or metadata-only edit changes this digest.
+ */
+export function computeCatalogDigest(catalog, {
+  schemaVersion = KEYWORDS_SCHEMA_VERSION,
+  generatorVersion = KEYWORDS_GENERATOR_VERSION,
+} = {}) {
+  const collections = Array.isArray(catalog?.collections) ? [...catalog.collections] : [];
+  collections.sort((a, b) =>
+    cmpCodepoint(String(a?.id ?? ''), String(b?.id ?? '')) ||
+    cmpCodepoint(String(a?.slug ?? ''), String(b?.slug ?? ''))
+  );
+  const packById = new Map();
+  for (const pack of collections) {
+    if (pack && typeof pack.id === 'string') packById.set(pack.id, pack);
+  }
+
+  const assets = Array.isArray(catalog?.assets) ? [...catalog.assets] : [];
+  assets.sort((a, b) =>
+    cmpCodepoint(String(a?.id ?? ''), String(b?.id ?? '')) ||
+    cmpCodepoint(String(a?.sha256 ?? ''), String(b?.sha256 ?? '')) ||
+    cmpCodepoint(String(a?.url ?? ''), String(b?.url ?? '')) ||
+    cmpCodepoint(String(a?.name ?? ''), String(b?.name ?? ''))
+  );
+
+  const hash = createHash('sha256');
+  hash.update(JSON.stringify({
+    catalogSchemaVersion: catalog?.schemaVersion ?? null,
+    schemaVersion,
+    generatorVersion,
+    packCount: collections.length,
+    assetCount: assets.length,
+  }) + '\n');
+
+  hash.update('PACKS\n');
+  for (const pack of collections) {
+    if (!pack || typeof pack !== 'object') {
+      hash.update(JSON.stringify(pack ?? null) + '\n');
+      continue;
+    }
+    const normalizedPack = {
+      ...pack,
+      ...(Array.isArray(pack.formats) ? { formats: [...pack.formats].sort(cmpCodepoint) } : {}),
+    };
+    hash.update(JSON.stringify(canonicalize(normalizedPack)) + '\n');
+  }
+
+  hash.update('ASSETS\n');
+  for (const asset of assets) {
+    if (!asset || typeof asset !== 'object') {
+      hash.update(JSON.stringify(asset ?? null) + '\n');
+      continue;
+    }
+    const derivedPack = typeof asset.id === 'string' && asset.id.includes('/') ? asset.id.split('/')[0] : undefined;
+    const effectivePackId = asset.pack ?? derivedPack;
+    const pack = effectivePackId ? packById.get(effectivePackId) : undefined;
+    const effectiveAsset = {
+      ...asset,
+      ...(effectivePackId !== undefined ? { pack: effectivePackId } : {}),
+      ...(asset.category === undefined && pack?.category !== undefined ? { category: pack.category } : {}),
+      ...(asset.subcategory === undefined && pack?.subcategory !== undefined ? { subcategory: pack.subcategory } : {}),
+      ...(asset.genre === undefined && pack?.genre !== undefined ? { genre: pack.genre } : {}),
+      ...(asset.type === undefined && pack?.type !== undefined ? { type: pack.type } : {}),
+      ...(asset.style === undefined && pack?.style !== undefined ? { style: pack.style } : {}),
+    };
+    hash.update(JSON.stringify(canonicalize(effectiveAsset)) + '\n');
+  }
+
+  return hash.digest('hex');
+}
 
 function defaults(pack, asset, library) {
   const [id, item] = asset.id.split('/');
@@ -33,7 +133,7 @@ function defaults(pack, asset, library) {
   const url = `${library.library}files/${asset.id}.${asset.format}`;
   return {
     genre: pack.genre, type: pack.type, url,
-    ...(IMAGES.has(asset.format) ? { preview: url } : {}),
+    ...(IMAGE_FORMATS.has(asset.format) ? { preview: url } : {}),
     page: `${library.library}${id}/#${item}`,
     license: license.url, licenseId: 'cc0-1.0', licenseName: license.name,
   };
@@ -346,6 +446,7 @@ export function checkCatalog(catalog, opts = {}) {
   const tax = catalog.taxonomy;
   for (const a of catalog.assets) {
     if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(a.id) || !packs.has(packOf(a))) problems.push(`Bad id ${a.id}`);
+    if (!isSupportedFormat(a.format)) problems.push(`Unsupported format ${a.format} for ${a.id}`);
     if (!bases.some(base => a.url === `${base}files/${a.id}.${a.format}`)) problems.push(`Bad url for ${a.id}`);
     if (!Number.isSafeInteger(a.bytes) || a.bytes <= 0 || !/^[a-f0-9]{64}$/.test(a.sha256)) problems.push(`Bad size or hash for ${a.id}`);
     if (a.type === 'model' || a.format === 'glb') {
@@ -381,6 +482,10 @@ export function checkCatalog(catalog, opts = {}) {
   const slugs = new Map();
   for (const p of catalog.collections) {
     if (!p.count) problems.push(`Empty pack ${p.id}`);
+    if (Array.isArray(p.formats)) {
+      const badFormats = p.formats.filter(f => !isSupportedFormat(f));
+      if (badFormats.length) problems.push(`Unsupported format(s) [${badFormats.join(', ')}] in pack ${p.id}`);
+    }
     if (tax) {
       if (!p.category || !p.subcategory) problems.push(`Missing category for pack ${p.id}`);
       else if (!validHome(p.category, p.subcategory, compileTaxonomy(tax))) problems.push(`Unknown category ${p.category}/${p.subcategory} for pack ${p.id}`);

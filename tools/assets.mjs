@@ -8,14 +8,52 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const catalogModuleUrl = new URL('./catalog.mjs', import.meta.url);
+const catalogMod = existsSync(catalogModuleUrl) ? await import('./catalog.mjs') : null;
+
+export const SUPPORTED_FORMATS = catalogMod?.SUPPORTED_FORMATS ?? new Set(['glb', 'png', 'webp', 'jpg', 'mp3', 'wav', 'ogg', 'hdr', 'cube']);
+export const IMAGE_FORMATS = catalogMod?.IMAGE_FORMATS ?? new Set(['png', 'webp', 'jpg']);
+export const SUPPORTED_FORMAT_RE = catalogMod?.SUPPORTED_FORMAT_RE ?? new RegExp(`^(${[...SUPPORTED_FORMATS].join('|')})$`);
+export const isSupportedFormat = catalogMod?.isSupportedFormat ?? (format => typeof format === 'string' && SUPPORTED_FORMATS.has(format));
+export const KEYWORDS_SCHEMA_VERSION = catalogMod?.KEYWORDS_SCHEMA_VERSION ?? 1;
+export const KEYWORDS_GENERATOR_VERSION = catalogMod?.KEYWORDS_GENERATOR_VERSION ?? 1;
+
 // A checkout holds one file per pack. A single catalog.json works too.
-const catalog = existsSync(path.join(root, 'catalog'))
-  ? (await import('./catalog.mjs')).readCatalog(root)
+const defaultCatalog = existsSync(path.join(root, 'catalog'))
+  ? (catalogMod ? catalogMod.readCatalog(root) : (() => { throw new Error('tools/catalog.mjs is required to read catalog/'); })())
   : JSON.parse(await readFile(path.join(root, 'catalog.json'), 'utf8'));
-const assetsById = new Map(catalog.assets.map(asset => [asset.id, asset]));
+const defaultAssetsById = new Map(defaultCatalog.assets.map(asset => [asset.id, asset]));
+let defaultCatalogDigest = null;
+
+async function loadCatalogForRoot(targetRoot = root) {
+  const resolved = path.resolve(targetRoot);
+  if (resolved === path.resolve(root)) return defaultCatalog;
+  if (existsSync(path.join(resolved, 'catalog'))) {
+    if (!catalogMod) throw new Error('tools/catalog.mjs is required to read split catalog/ directories');
+    return catalogMod.readCatalog(resolved);
+  }
+  return JSON.parse(await readFile(path.join(resolved, 'catalog.json'), 'utf8'));
+}
+
+function digestForCatalog(activeCatalog) {
+  if (!catalogMod?.computeCatalogDigest) return null;
+  if (activeCatalog === defaultCatalog) {
+    if (defaultCatalogDigest === null) {
+      defaultCatalogDigest = catalogMod.computeCatalogDigest(defaultCatalog, {
+        schemaVersion: KEYWORDS_SCHEMA_VERSION,
+        generatorVersion: KEYWORDS_GENERATOR_VERSION,
+      });
+    }
+    return defaultCatalogDigest;
+  }
+  return catalogMod.computeCatalogDigest(activeCatalog, {
+    schemaVersion: KEYWORDS_SCHEMA_VERSION,
+    generatorVersion: KEYWORDS_GENERATOR_VERSION,
+  });
+}
 
 const help = `OpenAssets · CC0 game art, 3D models and audio from Ant Games
-${catalog.library}
+${defaultCatalog.library}
 
 node tools/assets.mjs packs [--genre fantasy] [--type sprite] [--json]
 node tools/assets.mjs search [words] [--genre sci-fi] [--type model] [--limit 10] [--json]
@@ -33,7 +71,7 @@ node tools/keywords.mjs (registry/k/v1/, not in Git).
 Run packs to see available genre and type pairs. Search and find work offline.
 Fetch processes each distinct ID once, in the order supplied.
 All catalog assets are CC0 1.0 Universal. See LICENSE.txt or
-${catalog.repository}/blob/main/LICENSE.txt`;
+${defaultCatalog.repository}/blob/main/LICENSE.txt`;
 
 function parse(args) {
   const values = [];
@@ -52,7 +90,7 @@ function parse(args) {
       flags[key] = true;
       continue;
     }
-    if (!['genre', 'type', 'format', 'out', 'category', 'subcategory', 'style', ...numeric].includes(key)) {
+    if (!['genre', 'type', 'format', 'out', 'category', 'subcategory', 'style', 'root', ...numeric].includes(key)) {
       throw new Error('Unknown option ' + arg);
     }
     const value = args[++i];
@@ -77,23 +115,23 @@ const compact = text => normalize(text).replaceAll(' ', '');
 const TYPE_LABELS = { sprite: 'Sprites', icon: 'Icons', model: '3D models', background: 'Backgrounds', portrait: 'Portraits',
   texture: 'Textures', ui: 'UI elements', music: 'Music', sound: 'Sound effects' };
 
-function resolveHomeSlugs({ category, subcategory }) {
+function resolveHomeSlugs({ category, subcategory }, activeCatalog = defaultCatalog) {
   // A category is a taxonomy slug or name (catalog/_taxonomy.json): "characters", "Buildings & map tiles".
   const home = (value, list) => {
     const key = compact(value);
     return list.filter(c => compact(c.slug) === key || compact(c.name) === key).map(c => c.slug);
   };
-  const cats = catalog.taxonomy?.categories ?? [];
+  const cats = activeCatalog.taxonomy?.categories ?? [];
   const catSlugs = category && home(category, cats);
   const subSlugs = subcategory && home(subcategory, cats.filter(c => !catSlugs || catSlugs.includes(c.slug)).flatMap(c => c.subcategories));
   return { catSlugs, subSlugs };
 }
 
-function matchingPacks({ genre, type, category, subcategory }) {
+function matchingPacks({ genre, type, category, subcategory }, activeCatalog = defaultCatalog) {
   const genreKey = genre && compact(genre);
   const typeKey = type && compact(type);
-  const { catSlugs, subSlugs } = resolveHomeSlugs({ category, subcategory });
-  return catalog.collections.filter(pack =>
+  const { catSlugs, subSlugs } = resolveHomeSlugs({ category, subcategory }, activeCatalog);
+  return (activeCatalog.collections ?? []).filter(pack =>
     (!genre || compact(pack.genre) === genreKey) &&
     (!type || compact(pack.type) === typeKey || compact(TYPE_LABELS[pack.type] ?? '') === typeKey || compact(pack.category) === typeKey) &&
     (!category || catSlugs.includes(pack.category)) &&
@@ -139,13 +177,13 @@ function relevance(asset, tokens, query) {
   return score;
 }
 
-export function search(words, flags = {}) {
+export function search(words, flags = {}, activeCatalog = defaultCatalog) {
   const tokens = normalize(words).split(' ').filter(Boolean);
   const query = tokens.join('');
-  const packMap = new Map(matchingPacks({ genre: flags.genre, type: flags.type }).map(pack => [pack.id, pack]));
-  const { catSlugs, subSlugs } = resolveHomeSlugs(flags);
+  const packMap = new Map(matchingPacks({ genre: flags.genre, type: flags.type }, activeCatalog).map(pack => [pack.id, pack]));
+  const { catSlugs, subSlugs } = resolveHomeSlugs(flags, activeCatalog);
   const matches = [];
-  for (const asset of catalog.assets) {
+  for (const asset of activeCatalog.assets) {
     const pack = packMap.get(asset.id.split('/')[0]);
     if (!pack) continue;
     const effCat = asset.category ?? pack.category;
@@ -162,8 +200,11 @@ export function search(words, flags = {}) {
     .map(match => match.asset);
 }
 
-function getAsset(id) {
-  const asset = assetsById.get(id);
+function getAsset(id, activeCatalog = defaultCatalog) {
+  const map = activeCatalog === defaultCatalog
+    ? defaultAssetsById
+    : new Map(activeCatalog.assets.map(asset => [asset.id, asset]));
+  const asset = map.get(id);
   if (!asset) throw new Error('Unknown ID ' + id);
   return asset;
 }
@@ -172,10 +213,49 @@ function verified(data, asset) {
   return data.length === asset.bytes && createHash('sha256').update(data).digest('hex') === asset.sha256;
 }
 
-const ALLOWED_MEDIA_ORIGINS = new Set(['https://openvfx.ai', 'https://openassets.antgames.ai']);
+export const ALLOWED_MEDIA_ORIGINS = new Set(['https://openvfx.ai', 'https://openassets.antgames.ai']);
 const REDIRECT_STATUSES = new Set([301, 302, 307, 308]);
 
-async function fetchMedia(startUrl) {
+export function validateAssetForFetch(asset) {
+  if (!asset || typeof asset !== 'object') {
+    throw new Error('Invalid asset address: missing asset metadata');
+  }
+  const { id, format, url } = asset;
+  if (typeof id !== 'string' || !/^[a-z0-9-]+\/[a-z0-9-]+$/.test(id)) {
+    throw new Error(`Invalid asset address: bad id ${String(id)}`);
+  }
+  if (!isSupportedFormat(format)) {
+    throw new Error(`Invalid asset address: unsupported format ${String(format)}`);
+  }
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(`Invalid asset address: malformed url ${String(url)}`);
+  }
+  if (parsed.protocol !== 'https:' || !ALLOWED_MEDIA_ORIGINS.has(parsed.origin)) {
+    throw new Error(`Invalid asset address: disallowed origin ${parsed.origin}`);
+  }
+  const allowedUrls = [
+    `https://openvfx.ai/assets/files/${id}.${format}`,
+    `https://openassets.antgames.ai/files/${id}.${format}`,
+  ];
+  if (!allowedUrls.includes(url)) {
+    throw new Error(`Invalid asset address: unexpected path ${url}`);
+  }
+  return { id, format, url };
+}
+
+export async function fetchMedia(startUrl) {
+  let initial;
+  try {
+    initial = new URL(startUrl);
+  } catch {
+    throw new Error('Invalid asset address: malformed url ' + String(startUrl));
+  }
+  if (initial.protocol !== 'https:' || !ALLOWED_MEDIA_ORIGINS.has(initial.origin)) {
+    throw new Error('Refusing fetch from disallowed origin ' + initial.origin);
+  }
   let current = startUrl;
   for (let hop = 0; hop <= 2; hop++) {
     const response = await fetch(current, { redirect: 'manual', signal: AbortSignal.timeout(180000) });
@@ -184,7 +264,7 @@ async function fetchMedia(startUrl) {
       const location = response.headers?.get('location');
       if (!location) throw new Error(current + ' returned redirect without Location');
       const next = new URL(location, current);
-      if (!ALLOWED_MEDIA_ORIGINS.has(next.origin)) {
+      if (next.protocol !== 'https:' || !ALLOWED_MEDIA_ORIGINS.has(next.origin)) {
         throw new Error('Refusing redirect to disallowed origin ' + next.origin);
       }
       current = next.href;
@@ -196,20 +276,15 @@ async function fetchMedia(startUrl) {
   throw new Error(startUrl + ' exceeded maximum redirects');
 }
 
-async function getFile(asset, directory) {
+export async function getFile(asset, directory, activeCatalog = defaultCatalog) {
+  validateAssetForFetch(asset);
   const { id, format, url, bytes, sha256, licenseId, license } = asset;
-  const allowedUrls = [
-    `https://openvfx.ai/assets/files/${id}.${format}`,
-    `https://openassets.antgames.ai/files/${id}.${format}`,
-  ];
-  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(id) ||
-      !/^(glb|png|webp|jpg|mp3|wav|ogg|hdr)$/.test(format) ||
-      !allowedUrls.includes(url)) {
-    throw new Error('Invalid asset address');
+  if (!Number.isSafeInteger(bytes) || bytes <= 0 || typeof sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(sha256)) {
+    throw new Error('Invalid asset integrity metadata for ' + id);
   }
 
   const dest = path.resolve(directory, id.replace('/', '--') + '.' + format);
-  const { name: licenseName, legalcode } = catalog.licenses[licenseId];
+  const { name: licenseName, legalcode } = activeCatalog.licenses[licenseId];
   const details = { id, path: dest, bytes, sha256, licenseId, license, licenseName, legalcode };
   try {
     const existing = await readFile(dest);
@@ -227,7 +302,7 @@ async function getFile(asset, directory) {
 }
 
 const NON_IMAGE_TYPES = new Set(['sound', 'music', 'model']);
-const NON_IMAGE_FORMATS = new Set(['mp3', 'wav', 'ogg', 'glb']);
+export const NON_IMAGE_FORMATS = new Set([...SUPPORTED_FORMATS].filter(f => !IMAGE_FORMATS.has(f)));
 
 function buildGenerateHint(query, result) {
   const type = result.filters?.type;
@@ -270,7 +345,7 @@ function createIndexStore(indexDir) {
   };
 }
 
-function formatFindResult(query, raw, indexed) {
+function formatFindResult(query, raw, indexed, staleReason = null) {
   const matches = raw.matches.map((m) => ({
     id: m.id,
     name: m.asset.name,
@@ -299,6 +374,7 @@ function formatFindResult(query, raw, indexed) {
     query,
     filters: raw.filters,
     indexed,
+    ...(staleReason ? { staleIndex: staleReason } : {}),
     weak: raw.weak,
     bestP: raw.bestP,
     total: raw.total,
@@ -314,6 +390,9 @@ function renderFindText(res) {
     ? ` [${filterEntries.map(([k, v]) => (v === true ? k : `${k}=${v}`)).join(', ')}]`
     : '';
   lines.push(`Query: ${res.query || '(all)'}${filterNote}  (${res.total} total, best p=${res.bestP}${res.weak ? ', WEAK' : ''})`);
+  if (res.staleIndex) {
+    lines.push(`Note: local keyword index is stale (${res.staleIndex}); searched catalog directly.`);
+  }
   if (!res.matches.length) {
     lines.push('  No matches.');
   } else {
@@ -331,16 +410,76 @@ function renderFindText(res) {
   return lines.join('\n');
 }
 
-export async function findAssets(query, flags = {}, sharedStore = null) {
+export function checkIndexFreshness(manifest, activeCatalog = defaultCatalog) {
+  const expectedDigest = digestForCatalog(activeCatalog);
+  if (!expectedDigest) {
+    return {
+      fresh: false,
+      reason: 'catalogDigest verifier unavailable',
+      expectedDigest: null,
+      actualDigest: manifest?.catalogDigest ?? null,
+    };
+  }
+  if (!manifest || typeof manifest !== 'object') {
+    return { fresh: false, reason: 'invalid manifest object', expectedDigest, actualDigest: null };
+  }
+  const reasons = [];
+  if (typeof manifest.catalogDigest !== 'string' || !/^[a-f0-9]{64}$/.test(manifest.catalogDigest)) {
+    reasons.push(`catalogDigest missing or malformed (expected ${expectedDigest})`);
+  } else if (manifest.catalogDigest !== expectedDigest) {
+    reasons.push(`catalogDigest mismatch (index: ${manifest.catalogDigest}, catalog: ${expectedDigest})`);
+  }
+  if (manifest.schemaVersion !== KEYWORDS_SCHEMA_VERSION) {
+    reasons.push(`schemaVersion mismatch (index: ${manifest.schemaVersion ?? 'missing'}, expected: ${KEYWORDS_SCHEMA_VERSION})`);
+  }
+  if (manifest.generatorVersion !== KEYWORDS_GENERATOR_VERSION) {
+    reasons.push(`generatorVersion mismatch (index: ${manifest.generatorVersion ?? 'missing'}, expected: ${KEYWORDS_GENERATOR_VERSION})`);
+  }
+  if (manifest.count !== activeCatalog.count) {
+    reasons.push(`count mismatch (index: ${manifest.count}, catalog: ${activeCatalog.count})`);
+  }
+  if (reasons.length) {
+    return {
+      fresh: false,
+      reason: reasons.join('; '),
+      expectedDigest,
+      actualDigest: manifest.catalogDigest ?? null,
+    };
+  }
+  return { fresh: true, reason: null, expectedDigest, actualDigest: manifest.catalogDigest };
+}
+
+export async function findAssets(query, flags = {}, sharedStore = null, opts = {}) {
   const { rank, findIndexed } = await import('../core/find.mjs');
-  const indexDir = fileURLToPath(new URL('../registry/k/v1/', import.meta.url));
-  const hasIndex = existsSync(path.join(indexDir, 'manifest.json'));
+  const targetRoot = opts.root ?? flags.root ?? root;
+  const activeCatalog = opts.catalog ?? await loadCatalogForRoot(targetRoot);
+  const indexDir = opts.indexDir ?? path.join(targetRoot, 'registry', 'k', 'v1');
+  const manifestPath = path.join(indexDir, 'manifest.json');
+  const hasIndex = existsSync(manifestPath);
   if (flags.indexed && !hasIndex) {
     throw new Error('Keyword index not found at registry/k/v1/manifest.json. Run: node tools/keywords.mjs');
   }
-  // The index is a local build. After a pull it can be older than the catalogue: then search the catalogue itself.
-  const current = hasIndex && JSON.parse(await readFile(path.join(indexDir, 'manifest.json'), 'utf8')).count === catalog.count;
-  if (flags.indexed && !current) throw new Error('The keyword index is out of date. Run: node tools/keywords.mjs');
+  // Verify index freshness by catalogDigest + schema/generator version (count equality alone is insufficient).
+  let freshness = null;
+  if (hasIndex) {
+    try {
+      const manifest = sharedStore
+        ? await sharedStore.get('manifest.json')
+        : JSON.parse(await readFile(manifestPath, 'utf8'));
+      freshness = checkIndexFreshness(manifest, activeCatalog);
+    } catch (error) {
+      freshness = {
+        fresh: false,
+        reason: `unreadable manifest.json (${error instanceof Error ? error.message : String(error)})`,
+        expectedDigest: digestForCatalog(activeCatalog),
+        actualDigest: null,
+      };
+    }
+  }
+  const current = Boolean(hasIndex && freshness?.fresh);
+  if (flags.indexed && !current) {
+    throw new Error(`Stale keyword index (${freshness?.reason ?? 'out of date'}). Run: node tools/keywords.mjs`);
+  }
   // Category, subcategory and style filters run on the catalogue itself (the split index does not hold them yet).
   const homeFilter = flags.category || flags.subcategory || flags.style;
   if (flags.indexed && homeFilter) throw new Error('--category, --subcategory and --style work without --indexed');
@@ -350,13 +489,14 @@ export async function findAssets(query, flags = {}, sharedStore = null) {
     const raw = await findIndexed(query, store, flags);
     return formatFindResult(query, raw, true);
   }
-  let pool = catalog.assets;
+  let pool = activeCatalog.assets;
   if (homeFilter) {
-    const packs = new Set(matchingPacks(flags).map(pack => pack.id));
+    const packs = new Set(matchingPacks(flags, activeCatalog).map(pack => pack.id));
     pool = pool.filter(asset => packs.has(asset.id.split('/')[0]) && (!flags.style || compact(asset.style ?? '') === compact(flags.style)));
   }
   const raw = rank(pool, query, flags);
-  return formatFindResult(query, raw, false);
+  const staleReason = hasIndex && freshness && !freshness.fresh ? freshness.reason : null;
+  return formatFindResult(query, raw, false, staleReason);
 }
 
 export async function main([command, ...args]) {
@@ -365,49 +505,53 @@ export async function main([command, ...args]) {
     return;
   }
   const { values, flags } = parse(args);
+  const targetRoot = flags.root ?? root;
+  const activeCatalog = await loadCatalogForRoot(targetRoot);
   function print(rows, format) {
     console.log(flags.json ? JSON.stringify(rows) : rows.map(format).join('\n') || 'No matches.');
   }
 
   switch (command) {
     case 'packs':
-      return print(matchingPacks(flags), pack =>
+      return print(matchingPacks(flags, activeCatalog), pack =>
         `${pack.id}  ${pack.genre} / ${pack.category}${pack.subcategory ? '/' + pack.subcategory : ''}  ${pack.count} ${pack.count === 1 ? 'file' : 'files'}  ${pack.manifest}`);
     case 'search':
-      return print(search(values.join(' '), flags), asset =>
+      return print(search(values.join(' '), flags, activeCatalog), asset =>
         `${asset.id}  ${asset.name}  ${asset.format}  ${asset.bytes} bytes  ${asset.licenseId}\n  ${asset.description}\n  ${asset.url}`);
     case 'find': {
-      const indexDir = fileURLToPath(new URL('../registry/k/v1/', import.meta.url));
+      const indexDir = path.join(targetRoot, 'registry', 'k', 'v1');
       const hasIndex = existsSync(path.join(indexDir, 'manifest.json'));
       const store = hasIndex ? createIndexStore(indexDir) : null;
+      const findOpts = { root: targetRoot, catalog: activeCatalog, indexDir };
       if (flags.each) {
         if (!values.length) throw new Error('Provide at least one query for --each');
         const perFlags = { ...flags, limit: flags.limit ?? 5 };
         const results = [];
-        for (const q of values) results.push(await findAssets(q, perFlags, store));
+        for (const q of values) results.push(await findAssets(q, perFlags, store, findOpts));
         if (flags.json) {
-          console.log(JSON.stringify({ indexed: results[0]?.indexed ?? false, results }));
+          const staleIndex = results.find(r => r.staleIndex)?.staleIndex;
+          console.log(JSON.stringify({ indexed: results[0]?.indexed ?? false, ...(staleIndex ? { staleIndex } : {}), results }));
         } else {
           console.log(results.map(renderFindText).join('\n\n'));
         }
         return;
       }
       const query = values.join(' ');
-      const result = await findAssets(query, { ...flags, limit: flags.limit ?? 10 }, store);
+      const result = await findAssets(query, { ...flags, limit: flags.limit ?? 10 }, store, findOpts);
       console.log(flags.json ? JSON.stringify(result) : renderFindText(result));
       return;
     }
     case 'show':
       if (values.length !== 1) throw new Error('Supply an asset ID');
-      console.log(JSON.stringify(getAsset(values[0]), null, flags.json ? 0 : 2));
+      console.log(JSON.stringify(getAsset(values[0], activeCatalog), null, flags.json ? 0 : 2));
       return;
     case 'fetch': {
       if (!values.length) throw new Error('Supply an asset ID');
       // Resolve the whole request before writing any files.
-      const assets = Array.from(new Set(values), getAsset);
+      const assets = Array.from(new Set(values), id => getAsset(id, activeCatalog));
       if (!flags.out) throw new Error('Provide --out <directory>');
       const results = [];
-      for (const asset of assets) results.push(await getFile(asset, flags.out));
+      for (const asset of assets) results.push(await getFile(asset, flags.out, activeCatalog));
       return print(results, file => `${file.status} ${file.path}\n  ${file.licenseName} ${file.legalcode}`);
     }
     default:

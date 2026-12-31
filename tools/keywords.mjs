@@ -9,7 +9,12 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readCatalog } from './catalog.mjs';
+import {
+  KEYWORDS_GENERATOR_VERSION,
+  KEYWORDS_SCHEMA_VERSION,
+  computeCatalogDigest,
+  readCatalog,
+} from './catalog.mjs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -131,6 +136,10 @@ export async function buildKeywordIndex(opts = {}) {
 
   const catalog = readCatalog(root);
   const assets = Array.isArray(catalog.assets) ? catalog.assets : [];
+  const catalogDigest = computeCatalogDigest(catalog, {
+    schemaVersion: KEYWORDS_SCHEMA_VERSION,
+    generatorVersion: KEYWORDS_GENERATOR_VERSION,
+  });
 
   const index = buildIndex(assets, { buckets, pageSize });
   const extraSynonyms = await readOptionalSynonyms(root);
@@ -171,9 +180,13 @@ export async function buildKeywordIndex(opts = {}) {
     if (await writeIfChanged(path.join(aDir, fileName), json, force)) written++;
   }
 
-  // Compute deterministic revision from format, counts, and content-addressed file map
+  // Compute deterministic revision from format, versions, catalogDigest, counts, and content-addressed file map
   const revSeed = JSON.stringify({
     format: FIND_FORMAT,
+    schemaVersion: KEYWORDS_SCHEMA_VERSION,
+    generatorVersion: KEYWORDS_GENERATOR_VERSION,
+    catalogSchemaVersion: catalog.schemaVersion ?? null,
+    catalogDigest,
     count: index.count,
     buckets: index.buckets,
     pageSize: index.pageSize,
@@ -183,6 +196,11 @@ export async function buildKeywordIndex(opts = {}) {
 
   const manifest = {
     format: FIND_FORMAT,
+    version: FIND_FORMAT,
+    schemaVersion: KEYWORDS_SCHEMA_VERSION,
+    generatorVersion: KEYWORDS_GENERATOR_VERSION,
+    ...(catalog.schemaVersion !== undefined ? { catalogSchemaVersion: catalog.schemaVersion } : {}),
+    catalogDigest,
     revision,
     count: index.count,
     buckets: index.buckets,
@@ -200,6 +218,10 @@ export async function buildKeywordIndex(opts = {}) {
 
   return {
     format: FIND_FORMAT,
+    version: FIND_FORMAT,
+    schemaVersion: KEYWORDS_SCHEMA_VERSION,
+    generatorVersion: KEYWORDS_GENERATOR_VERSION,
+    catalogDigest,
     revision,
     count: index.count,
     buckets: index.buckets,
@@ -240,7 +262,7 @@ export async function main(argv) {
     console.log(JSON.stringify(res));
   } else {
     console.log(
-      `OpenAssets k/v1 index revision ${res.revision}: ${res.count} assets, ${res.keys} keys across ${res.activeBuckets}/${res.buckets} buckets and ${res.pages} pages (written ${res.written}, removed ${res.removed}).`
+      `OpenAssets k/v1 index revision ${res.revision} (digest ${res.catalogDigest.slice(0, 12)}): ${res.count} assets, ${res.keys} keys across ${res.activeBuckets}/${res.buckets} buckets and ${res.pages} pages (written ${res.written}, removed ${res.removed}).`
     );
   }
   return 0;
