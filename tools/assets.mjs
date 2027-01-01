@@ -338,20 +338,42 @@ export function availabilityForPack(pack, published = null) {
   };
 }
 
+function bytesToGb(bytes) {
+  return Number((bytes / 1e9).toFixed(2));
+}
+
+function formatGbAndBytes(bytes) {
+  return `${(bytes / 1e9).toFixed(2)} GB (${bytes.toLocaleString('en-US')} bytes)`;
+}
+
 /** Report live source catalog counts and, when a published index is provided, exact published vs unpublished parity. */
 export function getCatalogStatus(activeCatalog = defaultCatalog, published = null) {
   const sourcePacks = activeCatalog.collections ?? [];
   const sourceAssets = activeCatalog.assets ?? [];
+  let sourceBytes = 0;
+  for (const a of sourceAssets) {
+    if (Number.isSafeInteger(a.bytes) && a.bytes > 0) sourceBytes += a.bytes;
+  }
+  const sourceGb = bytesToGb(sourceBytes);
   const sourceSummary = {
     packs: sourcePacks.length,
     assets: sourceAssets.length,
+    bytes: sourceBytes,
+    gb: sourceGb,
     catalogDigest: digestForCatalog(activeCatalog),
+  };
+  const intended = {
+    packs: sourcePacks.length,
+    assets: sourceAssets.length,
+    bytes: sourceBytes,
+    gb: sourceGb,
   };
   if (!published) {
     return {
       scope: 'source catalog (offline)',
       note: 'Counts reflect local source catalog/*.json records only. Live published availability is not verified offline; pass --published-index <file|url> to compare against a published index.',
       source: sourceSummary,
+      intended,
       published: null,
     };
   }
@@ -364,26 +386,56 @@ export function getCatalogStatus(activeCatalog = defaultCatalog, published = nul
   }
   let verifiedPublishedAssets = 0;
   let unpublishedSourceAssets = 0;
+  let verifiedPublishedBytes = 0;
+  let unpublishedSourceBytes = 0;
   for (const a of sourceAssets) {
+    const assetBytes = Number.isSafeInteger(a.bytes) && a.bytes > 0 ? a.bytes : 0;
     const isPub = published.assetIds
       ? published.assetIds.has(a.id)
       : published.packIds.has(a.id.split('/')[0]);
-    if (isPub) verifiedPublishedAssets++;
-    else unpublishedSourceAssets++;
+    if (isPub) {
+      verifiedPublishedAssets++;
+      verifiedPublishedBytes += assetBytes;
+    } else {
+      unpublishedSourceAssets++;
+      unpublishedSourceBytes += assetBytes;
+    }
   }
+  const verifiedPublishedGB = bytesToGb(verifiedPublishedBytes);
+  const unpublishedSourceGB = bytesToGb(unpublishedSourceBytes);
   const publishedOnlyPackIds = [...published.packIds].filter(id => !sourcePackIds.has(id)).sort();
+  const sortedUnpublishedPackIds = unpublishedPackIds.sort();
   return {
     scope: 'source vs published',
     source: sourceSummary,
+    intended,
+    verifiedPublished: {
+      packs: verifiedPublishedPacks,
+      assets: verifiedPublishedAssets,
+      bytes: verifiedPublishedBytes,
+      gb: verifiedPublishedGB,
+    },
+    unpublishedPending: {
+      packs: sortedUnpublishedPackIds.length,
+      assets: unpublishedSourceAssets,
+      bytes: unpublishedSourceBytes,
+      gb: unpublishedSourceGB,
+    },
     published: {
       index: published.source,
       packs: published.packCount,
       assets: published.assetCount,
       verifiedPublishedPacks,
-      unpublishedSourcePacks: unpublishedPackIds.length,
+      unpublishedSourcePacks: sortedUnpublishedPackIds.length,
       verifiedPublishedAssets,
       unpublishedSourceAssets,
-      unpublishedPackIds: unpublishedPackIds.sort(),
+      verifiedPublishedBytes,
+      verifiedPublishedGB,
+      unpublishedSourceBytes,
+      unpublishedSourceGB,
+      missingBytes: unpublishedSourceBytes,
+      missingGB: unpublishedSourceGB,
+      unpublishedPackIds: sortedUnpublishedPackIds,
       ...(publishedOnlyPackIds.length ? { publishedOnlyPackIds } : {}),
     },
   };
@@ -392,15 +444,15 @@ export function getCatalogStatus(activeCatalog = defaultCatalog, published = nul
 function renderStatusText(status) {
   const lines = [
     `Scope: ${status.scope}`,
-    `Source catalog (catalog/*.json): ${status.source.packs.toLocaleString('en-US')} packs, ${status.source.assets.toLocaleString('en-US')} assets`,
+    `Intended source catalog (catalog/*.json): ${status.source.packs.toLocaleString('en-US')} packs, ${status.source.assets.toLocaleString('en-US')} assets, ${formatGbAndBytes(status.source.bytes)}`,
   ];
   if (!status.published) {
     lines.push('Published index: not verified offline (pass --published-index <file|url> to check live availability)');
   } else {
     const p = status.published;
     lines.push(`Published index (${p.index}): ${p.packs.toLocaleString('en-US')} packs, ${p.assets.toLocaleString('en-US')} assets`);
-    lines.push(`Verified published from source: ${p.verifiedPublishedPacks.toLocaleString('en-US')} packs, ${p.verifiedPublishedAssets.toLocaleString('en-US')} assets`);
-    lines.push(`Source-only (unpublished): ${p.unpublishedSourcePacks.toLocaleString('en-US')} packs, ${p.unpublishedSourceAssets.toLocaleString('en-US')} assets`);
+    lines.push(`Verified published from source: ${p.verifiedPublishedPacks.toLocaleString('en-US')} packs, ${p.verifiedPublishedAssets.toLocaleString('en-US')} assets, ${formatGbAndBytes(p.verifiedPublishedBytes)}`);
+    lines.push(`Source-only (unpublished): ${p.unpublishedSourcePacks.toLocaleString('en-US')} packs, ${p.unpublishedSourceAssets.toLocaleString('en-US')} assets, ${formatGbAndBytes(p.unpublishedSourceBytes)} missing`);
     if (p.unpublishedPackIds.length) {
       const sample = p.unpublishedPackIds.slice(0, 10).join(', ');
       const extra = p.unpublishedPackIds.length > 10 ? ` (+${p.unpublishedPackIds.length - 10} more)` : '';

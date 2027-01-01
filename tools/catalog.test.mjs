@@ -1,12 +1,25 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkCatalog, checkGlbBuffer, checkPackTaxonomy, readCatalog, splitCatalog } from './catalog.mjs';
+import { fileURLToPath } from 'node:url';
+import {
+  checkCatalog,
+  checkCatalogStorage,
+  checkGlbBuffer,
+  checkPackTaxonomy,
+  checkPbrMaterialGroups,
+  readCatalog,
+  splitCatalog,
+} from './catalog.mjs';
 import { classifyPack } from './enrich/rules.mjs';
+import { LIFECYCLE_STATES, LifecycleStore, createPublicationReceipt } from './lib/ingestion-lifecycle.mjs';
+import { getCatalogStatus, normalizePublishedIndex } from './assets.mjs';
 
 const root = new URL('../', import.meta.url);
 const text = name => readFile(new URL(name, root), 'utf8');
@@ -220,4 +233,248 @@ test('taxonomy rules and checkCatalog reject motorsport/vehicle foley under comb
     assets: [sampleAsset],
   });
   assert.ok(badCheck.some(e => /sounds\/combat/.test(e)), `expected checkCatalog to reject sounds/combat for racing tire pack, got ${JSON.stringify(badCheck)}`);
+});
+
+function makeTestPng(width = 64, height = 64) {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdrLen = Buffer.alloc(4);
+  ihdrLen.writeUInt32BE(13, 0);
+  const ihdrType = Buffer.from('IHDR', 'ascii');
+  const ihdrData = Buffer.alloc(13);
+  ihdrData.writeUInt32BE(width, 0);
+  ihdrData.writeUInt32BE(height, 4);
+  ihdrData[8] = 8;
+  ihdrData[9] = 6;
+  const ihdrCrc = Buffer.alloc(4);
+  const iend = Buffer.from([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
+  return Buffer.concat([sig, ihdrLen, ihdrType, ihdrData, ihdrCrc, iend]);
+}
+
+function sha256Hex(buf) {
+  return createHash('sha256').update(buf).digest('hex');
+}
+
+test('checkPbrMaterialGroups catches duplicate channels, missing albedo, non-image PBR formats, and dimension mismatches', () => {
+  const pbrPack = index.collections.find(p => p.id === 'h2-pbr4k-carved-sandstone-relief');
+  assert.ok(pbrPack, 'sample PBR pack must exist');
+  const pbrAssets = assets.filter(a => a.id.startsWith(`${pbrPack.id}/`));
+  const firstGroup = pbrAssets[0].group;
+  const groupAssets = pbrAssets.filter(a => a.group === firstGroup);
+  assert.ok(groupAssets.length >= 4);
+
+  // Valid group passes cleanly
+  assert.deepEqual(checkPbrMaterialGroups({ assets: groupAssets }), []);
+
+  // Duplicate PBR channel part
+  const dupChannel = groupAssets.map((a, i) => (i === 1 ? { ...a, part: groupAssets[0].part } : a));
+  assert.ok(checkPbrMaterialGroups({ assets: dupChannel }).some(e => /Duplicate PBR channel/.test(e)));
+
+  // Mismatched dimensions within material group
+  const badDim = groupAssets.map((a, i) => (i === 1 ? { ...a, width: 2048, height: 2048 } : a));
+  assert.ok(checkPbrMaterialGroups({ assets: badDim }).some(e => /Inconsistent PBR channel dimensions/.test(e)));
+
+  // Missing albedo / base color channel
+  const noAlbedo = groupAssets.filter(a => !/albedo/i.test(a.part));
+  assert.ok(checkPbrMaterialGroups({ assets: noAlbedo }).some(e => /Missing albedo\/base-color channel/.test(e)));
+
+  // Non-image format on PBR channel
+  const badFmt = groupAssets.map((a, i) => (i === 1 ? { ...a, format: 'mp3' } : a));
+  assert.ok(checkPbrMaterialGroups({ assets: badFmt }).some(e => /Invalid non-image format/.test(e)));
+});
+
+test('storage-aware catalog check (--require-receipts, --media-root, --strict-lifecycle) and splitCatalog lifecycle gate', async t => {
+  const workDir = mkdtempSync(join(tmpdir(), 'openassets-storage-check-'));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+
+  const packId = 'storage-gate-pack';
+  const pngBuf = makeTestPng(64, 64);
+  const pngHash = sha256Hex(pngBuf);
+  const cubeBuf = Buffer.from('TITLE "Gate LUT"\nLUT_3D_SIZE 2\n0 0 0\n1 1 1\n', 'utf8');
+  const cubeHash = sha256Hex(cubeBuf);
+
+  const syntheticPack = {
+    id: packId,
+    slug: 'storage-gate-pack-slug',
+    title: 'Storage Gate Reference Pack',
+    name: 'Storage Gate Reference Pack',
+    genre: 'Adventure',
+    category: 'textures',
+    subcategory: 'pbr',
+    type: 'texture',
+    description: 'Verified test fixtures combining .cube 3D LUTs and PNG reference strips. Contains 1 .cube 3D LUT and 1 PNG reference strip.',
+    keywords: ['storage', 'gate', 'verified', 'lut', 'strip', 'texture', 'reference', 'test'],
+    games: [],
+    url: `${index.library}${packId}/`,
+    manifest: `${index.library}${packId}/index.json`,
+    count: 2,
+    licenseIds: ['cc0-1.0'],
+    formats: ['png', 'cube'],
+  };
+  const syntheticAssets = [
+    {
+      id: `${packId}/ref-strip`,
+      genre: 'Adventure',
+      type: 'texture',
+      format: 'png',
+      name: 'Storage Gate Reference Strip',
+      description: 'Reference strip PNG image for storage-aware catalog verification.',
+      tags: ['storage', 'reference', 'strip', 'calibration'],
+      bytes: pngBuf.length,
+      sha256: pngHash,
+      width: 64,
+      height: 64,
+      alpha: false,
+      url: `${index.library}files/${packId}/ref-strip.png`,
+      preview: `${index.library}files/${packId}/ref-strip.png`,
+      page: `${index.library}${packId}/#ref-strip`,
+      license: index.licenses['cc0-1.0'].url,
+      licenseId: 'cc0-1.0',
+      licenseName: index.licenses['cc0-1.0'].name,
+    },
+    {
+      id: `${packId}/cinema-grade`,
+      genre: 'Adventure',
+      type: 'texture',
+      format: 'cube',
+      name: 'Storage Gate Cinema LUT',
+      description: 'Three-dimensional color grading LUT for storage-aware catalog verification.',
+      tags: ['storage', 'cinema', 'lut', 'grade'],
+      bytes: cubeBuf.length,
+      sha256: cubeHash,
+      url: `${index.library}files/${packId}/cinema-grade.cube`,
+      page: `${index.library}${packId}/#cinema-grade`,
+      license: index.licenses['cc0-1.0'].url,
+      licenseId: 'cc0-1.0',
+      licenseName: index.licenses['cc0-1.0'].name,
+    },
+  ];
+  const syntheticCatalog = {
+    ...index,
+    count: syntheticAssets.length,
+    collections: [syntheticPack],
+    assets: syntheticAssets,
+  };
+
+  // Offline metadata check passes cleanly
+  assert.deepEqual(checkCatalog(syntheticCatalog), []);
+
+  // Prepare media root and lifecycle state dir
+  const mediaRoot = join(workDir, 'media');
+  mkdirSync(join(mediaRoot, 'files', packId), { recursive: true });
+  writeFileSync(join(mediaRoot, 'files', packId, 'ref-strip.png'), pngBuf);
+  writeFileSync(join(mediaRoot, 'files', packId, 'cinema-grade.cube'), cubeBuf);
+
+  const stateDir = join(workDir, 'lifecycle');
+  const store = new LifecycleStore(stateDir);
+  await store.createPack(packId, { sourceCommit: '1e12d21', assetFamily: 'lut' });
+  await store.transitionPack(packId, LIFECYCLE_STATES.GENERATED);
+  await store.transitionPack(packId, LIFECYCLE_STATES.LOCALLY_VERIFIED, {
+    evidence: { assetCount: 2, totalBytes: pngBuf.length + cubeBuf.length },
+  });
+
+  // Before STORAGE_VERIFIED: --strict-lifecycle and --require-receipts MUST reject!
+  const beforeStrict = checkCatalog(syntheticCatalog, { strictLifecycle: stateDir });
+  assert.ok(beforeStrict.some(p => /LOCALLY_VERIFIED.*STORAGE_VERIFIED/.test(p)), JSON.stringify(beforeStrict));
+  const beforeReceipts = checkCatalog(syntheticCatalog, { requireReceipts: store.receiptsDir });
+  assert.ok(beforeReceipts.some(p => /Missing STORAGE_VERIFIED publication receipt/.test(p)), JSON.stringify(beforeReceipts));
+
+  // splitCatalog with requireStorageVerified MUST block unverified packs before writing any file!
+  const checkoutDir = join(workDir, 'checkout');
+  assert.throws(
+    () => splitCatalog(syntheticCatalog, checkoutDir, { lifecycleDir: stateDir, requireStorageVerified: true }),
+    /Import blocked by ingestion lifecycle gate/,
+  );
+
+  // Advance to STORAGE_VERIFIED with valid durable receipt covering both assets
+  await store.transitionPack(packId, LIFECYCLE_STATES.UPLOADING);
+  await store.transitionPack(packId, LIFECYCLE_STATES.DURABLY_STORED, {
+    physicalStorageLocation: `s3://openassets/files/${packId}`,
+  });
+  const packDigest = sha256Hex(Buffer.from(`${pngHash}:${cubeHash}`));
+  const receipt = createPublicationReceipt({
+    packId,
+    assetId: null,
+    expectedSha256: packDigest,
+    actualSha256: packDigest,
+    bytes: pngBuf.length + cubeBuf.length,
+    format: 'cube,png',
+    physicalStorageLocation: `s3://openassets/files/${packId}`,
+    sourceCommit: '1e12d21',
+    releaseRevision: 'rev-2027-01',
+    state: LIFECYCLE_STATES.STORAGE_VERIFIED,
+    assets: [
+      {
+        assetId: `${packId}/ref-strip`,
+        expectedSha256: pngHash,
+        actualSha256: pngHash,
+        bytes: pngBuf.length,
+        format: 'png',
+      },
+      {
+        assetId: `${packId}/cinema-grade`,
+        expectedSha256: cubeHash,
+        actualSha256: cubeHash,
+        bytes: cubeBuf.length,
+        format: 'cube',
+      },
+    ],
+  });
+  await store.transitionPack(packId, LIFECYCLE_STATES.STORAGE_VERIFIED, { receipt });
+
+  // Now checkCatalogStorage with ALL three gates passes with 0 problems!
+  const allClean = await checkCatalogStorage(syntheticCatalog, {
+    mediaRoot,
+    requireReceipts: store.receiptsDir,
+    strictLifecycle: stateDir,
+  });
+  assert.deepEqual(allClean, []);
+
+  // splitCatalog with lifecycleDir + requireStorageVerified now succeeds and records catalogRegisteredAt!
+  const splitRes = splitCatalog(syntheticCatalog, checkoutDir, {
+    lifecycleDir: stateDir,
+    requireStorageVerified: true,
+    sourceCommit: '1e12d21',
+  });
+  assert.equal(splitRes.written, 1);
+  assert.ok(store.getPackSync(packId).catalogRegisteredAt);
+
+  // CLI `node tools/catalog.mjs check` with --root, --media-root, --require-receipts, --strict-lifecycle passes!
+  const catalogCli = fileURLToPath(new URL('./catalog.mjs', import.meta.url));
+  const cliOk = spawnSync(
+    process.execPath,
+    [catalogCli, 'check', '--root', checkoutDir, '--media-root', mediaRoot, '--require-receipts', store.receiptsDir, '--strict-lifecycle', stateDir],
+    { encoding: 'utf8', windowsHide: true },
+  );
+  assert.equal(cliOk.status, 0, cliOk.stderr || cliOk.stdout);
+  assert.match(cliOk.stdout, /2 assets in 1 packs, 0 problems/);
+
+  // Corrupting a file on disk under mediaRoot MUST be caught by streaming SHA-256 check!
+  const corruptedPng = makeTestPng(64, 64);
+  corruptedPng[corruptedPng.length - 1] ^= 0xff;
+  writeFileSync(join(mediaRoot, 'files', packId, 'ref-strip.png'), corruptedPng);
+  const corruptProblems = await checkCatalogStorage(syntheticCatalog, { mediaRoot });
+  assert.ok(corruptProblems.some(p => /SHA-256 mismatch/.test(p)), JSON.stringify(corruptProblems));
+
+  // Verify assets.mjs status accurately computes intended, verified published, and unpublished missing bytes & GB
+  const partialPub = normalizePublishedIndex({
+    collections: [{ id: index.collections[0].id, count: index.collections[0].count }],
+  }, 'fixture-partial');
+  const miniCat = {
+    ...index,
+    collections: index.collections.slice(0, 2),
+    assets: assets.filter(a => a.id.startsWith(`${index.collections[0].id}/`) || a.id.startsWith(`${index.collections[1].id}/`)),
+  };
+  miniCat.count = miniCat.assets.length;
+  const status = getCatalogStatus(miniCat, partialPub);
+  const expectedPubBytes = miniCat.assets
+    .filter(a => a.id.startsWith(`${index.collections[0].id}/`))
+    .reduce((sum, a) => sum + a.bytes, 0);
+  const expectedMissingBytes = miniCat.assets
+    .filter(a => a.id.startsWith(`${index.collections[1].id}/`))
+    .reduce((sum, a) => sum + a.bytes, 0);
+  assert.equal(status.intended.bytes, expectedPubBytes + expectedMissingBytes);
+  assert.equal(status.verifiedPublished.bytes, expectedPubBytes);
+  assert.equal(status.unpublishedPending.bytes, expectedMissingBytes);
+  assert.equal(status.published.missingBytes, expectedMissingBytes);
+  assert.equal(status.published.missingGB, Number((expectedMissingBytes / 1e9).toFixed(2)));
 });

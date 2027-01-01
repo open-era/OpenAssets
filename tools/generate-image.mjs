@@ -5,6 +5,14 @@ import { createHash } from 'node:crypto';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  LIFECYCLE_STATES,
+  LifecycleError,
+  LifecycleStore,
+  canDeleteLocalOriginal,
+  safeCleanupOriginals,
+  verifyLocalAsset,
+} from './lib/ingestion-lifecycle.mjs';
 
 export const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
 export const DEFAULT_MODEL = 'gpt-image-2.6';
@@ -42,6 +50,9 @@ Options:
   --api-key <key>         API key (default: IMAGE_API_KEY or OPENAI_API_KEY)
   --timeout <seconds>     Per-request timeout in seconds (default: ${DEFAULT_TIMEOUT_SECONDS})
   --retries <count>       Retries on 408/429/5xx/network/malformed responses (0-10, default: ${DEFAULT_RETRIES})
+  --lifecycle-dir <dir>   Durable ingestion lifecycle state directory (enables GENERATING->GENERATED->LOCALLY_VERIFIED tracking & safe-cleanup guard)
+  --pack-id <id>          Pack ID for lifecycle tracking (default: generated-images)
+  --asset-id <pack/slug>  Asset ID for lifecycle tracking (derived from pack-id and output stem if omitted)
   --json                  Output JSON
   --help, -h              Show this help message
 
@@ -49,6 +60,7 @@ Environment (.env in current working directory or repo root is loaded automatica
   IMAGE_API_KEY           API bearer token (fallback: OPENAI_API_KEY)
   IMAGE_API_BASE_URL      Base URL (fallback: OPENAI_BASE_URL, default: ${DEFAULT_BASE_URL})
   IMAGE_MODEL             Default model (default: ${DEFAULT_MODEL})
+  OPENASSETS_LIFECYCLE_DIR Optional durable lifecycle state directory
 
 Batch manifest example (jobs.json):
   {
@@ -99,7 +111,7 @@ export function parseArgs(args) {
   const valued = new Set([
     'out', 'model', 'size', 'quality', 'background', 'format',
     'compression', 'n', 'batch', 'concurrency', 'base-url', 'api-key',
-    'timeout', 'retries',
+    'timeout', 'retries', 'lifecycle-dir', 'pack-id', 'asset-id',
   ]);
   const integers = new Set(['compression', 'n', 'concurrency', 'timeout', 'retries']);
 
@@ -270,6 +282,53 @@ async function fetchWithRetry(url, init, { timeoutMs, retries, fetchImpl, parse,
   throw lastError;
 }
 
+function normalizeCatalogImageFormat(fmt) {
+  return fmt === 'jpeg' ? 'jpg' : fmt;
+}
+
+function slugifyIdPart(raw, fallback = 'generated') {
+  const cleaned = String(raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || fallback;
+}
+
+function deriveLifecycleIds(spec, config, outputPaths) {
+  const packId = slugifyIdPart(spec.packId || config.packId || 'generated-images', 'generated-images');
+  const assetIds = outputPaths.map((outPath, idx) => {
+    if (spec.assetId && outputPaths.length === 1) return spec.assetId;
+    if (spec.assetId && outputPaths.length > 1) return `${spec.assetId}-${idx + 1}`;
+    const stem = path.basename(outPath, path.extname(outPath));
+    return `${packId}/${slugifyIdPart(stem, `image-${idx + 1}`)}`;
+  });
+  return { packId, assetIds };
+}
+
+/**
+ * Safely clean up a generated local original ONLY after verified remote storage receipt + retention policy pass.
+ */
+export async function cleanupGeneratedOriginal({
+  filePath,
+  packId,
+  assetId = null,
+  lifecycleDir = null,
+  store = null,
+  receipt = null,
+  expectedSha256 = null,
+  minRetentionHours = 24,
+  hasVerifiedRemoteCopy = undefined,
+  now = Date.now(),
+  dryRun = false,
+  logger = null,
+}) {
+  const activeStore = store ?? (lifecycleDir ? new LifecycleStore(lifecycleDir) : null);
+  return await safeCleanupOriginals(
+    [{ filePath, packId, assetId, receipt, expectedSha256, hasVerifiedRemoteCopy }],
+    { store: activeStore, minRetentionHours, now, dryRun, logger, actor: 'generate-image' },
+  );
+}
+
 export async function generateImage(spec, config = {}) {
   const cwd = config.cwd || process.cwd();
   const fetchImpl = config.fetch || globalThis.fetch;
@@ -278,10 +337,13 @@ export async function generateImage(spec, config = {}) {
   const timeoutMs = (config.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS) * 1000;
   const retries = config.retries ?? DEFAULT_RETRIES;
   const retryBaseDelayMs = config.retryBaseDelayMs ?? 1000;
+  const lifecycleStore = config.lifecycleStore
+    ?? (config.lifecycleDir ? new LifecycleStore(path.resolve(cwd, config.lifecycleDir)) : null);
 
   const inferredFormat = spec.out ? inferFormatFromPath(spec.out) : undefined;
   const explicitFormat = spec.format ? normalizeFormat(spec.format) : (inferredFormat && inferredFormat !== 'png' ? inferredFormat : undefined);
   const format = normalizeFormat(spec.format) || inferredFormat || DEFAULT_FORMAT;
+  const catalogFormat = normalizeCatalogImageFormat(format);
   const count = spec.n ?? 1;
 
   const outputPaths = resolveOutputPaths(spec.out, spec.prompt, format, count, cwd);
@@ -312,39 +374,105 @@ export async function generateImage(spec, config = {}) {
     if (!config.overwrite) {
       throw new Error(`Refusing to overwrite existing file: ${existing[0]} (pass --overwrite or --skip-existing)`);
     }
+    // When durable lifecycle tracking is active, never overwrite an unverified local original without a verified remote receipt.
+    if (lifecycleStore) {
+      const { packId, assetIds } = deriveLifecycleIds(spec, config, outputPaths);
+      for (let i = 0; i < outputPaths.length; i++) {
+        const outPath = outputPaths[i];
+        if (!existing.includes(outPath)) continue;
+        const tracked = await lifecycleStore.getAsset(packId, assetIds[i]);
+        if (tracked) {
+          const check = await canDeleteLocalOriginal({
+            filePath: outPath,
+            packId,
+            assetId: assetIds[i],
+            store: lifecycleStore,
+            minRetentionHours: config.minRetentionHours ?? 24,
+            now: config.now ?? Date.now(),
+          });
+          if (!check.allowed) {
+            await lifecycleStore.recordCleanupAudit({ ...check, actor: 'generate-image-overwrite' });
+            throw new LifecycleError(
+              'UNSAFE_CLEANUP_BLOCKED',
+              `Refusing to overwrite unverified original ${outPath}: ${check.reasons.join('; ')}`,
+              { check },
+            );
+          }
+        }
+      }
+    }
   }
 
   if (!apiKey) {
     throw new Error('Missing API key. Set IMAGE_API_KEY (or OPENAI_API_KEY) in environment/.env, or pass --api-key');
   }
 
+  let lifecycleCtx = null;
+  if (lifecycleStore) {
+    const { packId, assetIds } = deriveLifecycleIds(spec, config, outputPaths);
+    await lifecycleStore.createPack(packId, {
+      actor: 'generate-image',
+      assetFamily: 'image',
+      metadata: { model: payload.model },
+      ifNotExists: true,
+    });
+    for (let i = 0; i < outputPaths.length; i++) {
+      await lifecycleStore.registerAsset(packId, assetIds[i], {
+        format: catalogFormat,
+        localPath: outputPaths[i],
+        actor: 'generate-image',
+        metadata: { prompt: payload.prompt, model: payload.model },
+        ifNotExists: true,
+      });
+    }
+    lifecycleCtx = { store: lifecycleStore, packId, assetIds };
+  }
+
   const endpoint = `${baseUrl}/images/generations`;
-  const json = await fetchWithRetry(
-    endpoint,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
+  let json;
+  try {
+    json = await fetchWithRetry(
+      endpoint,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
       },
-      body: JSON.stringify(payload),
-    },
-    {
-      timeoutMs,
-      retries,
-      fetchImpl,
-      retryBaseDelayMs,
-      parse: async response => {
-        const parsed = await response.json();
-        if (!Array.isArray(parsed?.data) || parsed.data.length === 0) {
-          throw new Error('API response contained no image data');
+      {
+        timeoutMs,
+        retries,
+        fetchImpl,
+        retryBaseDelayMs,
+        parse: async response => {
+          const parsed = await response.json();
+          if (!Array.isArray(parsed?.data) || parsed.data.length === 0) {
+            throw new Error('API response contained no image data');
+          }
+          return parsed;
+        },
+      },
+    );
+  } catch (err) {
+    if (lifecycleCtx) {
+      const targetState = err?.retryable ? LIFECYCLE_STATES.RETRY_PENDING : LIFECYCLE_STATES.FAILED;
+      for (const assetId of lifecycleCtx.assetIds) {
+        const cur = await lifecycleCtx.store.getAsset(lifecycleCtx.packId, assetId);
+        if (cur && cur.state === LIFECYCLE_STATES.GENERATING) {
+          await lifecycleCtx.store.transitionAsset(lifecycleCtx.packId, assetId, targetState, {
+            actor: 'generate-image',
+            reason: err instanceof Error ? err.message : String(err),
+          });
         }
-        return parsed;
-      },
-    },
-  );
+      }
+    }
+    throw err;
+  }
 
   const files = [];
+  const lifecycleAssets = [];
   for (let i = 0; i < json.data.length; i++) {
     const item = json.data[i];
     const targetPath = outputPaths[i] || resolveOutputPaths(spec.out, `${spec.prompt}-${i + 1}`, format, 1, cwd)[0];
@@ -369,11 +497,58 @@ export async function generateImage(spec, config = {}) {
 
     await mkdir(path.dirname(targetPath), { recursive: true });
     await writeFile(targetPath, buffer, { flag: config.overwrite ? 'w' : 'wx' });
+    const sha256 = createHash('sha256').update(buffer).digest('hex');
+
+    let assetLifecycle = null;
+    if (lifecycleCtx) {
+      const assetId = lifecycleCtx.assetIds[i]
+        || `${lifecycleCtx.packId}/${slugifyIdPart(path.basename(targetPath, path.extname(targetPath)), `image-${i + 1}`)}`;
+      await lifecycleCtx.store.registerAsset(lifecycleCtx.packId, assetId, {
+        format: catalogFormat,
+        localPath: targetPath,
+        actor: 'generate-image',
+        ifNotExists: true,
+      });
+      const currentAsset = await lifecycleCtx.store.getAsset(lifecycleCtx.packId, assetId);
+      if (currentAsset.state === LIFECYCLE_STATES.GENERATING) {
+        await lifecycleCtx.store.transitionAsset(lifecycleCtx.packId, assetId, LIFECYCLE_STATES.GENERATED, {
+          actor: 'generate-image',
+          evidence: { filePath: targetPath, bytes: buffer.length, sha256, format: catalogFormat },
+        });
+      }
+      const verification = await verifyLocalAsset({
+        filePath: targetPath,
+        format: catalogFormat,
+        expectedSha256: sha256,
+        expectedBytes: buffer.length,
+        packId: lifecycleCtx.packId,
+        assetId,
+        store: lifecycleCtx.store,
+        actor: 'generate-image',
+      });
+      if (!verification.ok) {
+        throw new LifecycleError(
+          'LOCAL_VERIFICATION_FAILED',
+          `Generated image failed local verification (${targetPath}): ${verification.errors.join('; ')}`,
+          { packId: lifecycleCtx.packId, assetId, verification },
+        );
+      }
+      assetLifecycle = {
+        assetId,
+        state: verification.state ?? LIFECYCLE_STATES.LOCALLY_VERIFIED,
+        width: verification.width,
+        height: verification.height,
+        verifiedAt: verification.verifiedAt,
+      };
+      lifecycleAssets.push(assetLifecycle);
+    }
+
     files.push({
       path: targetPath,
       bytes: buffer.length,
-      sha256: createHash('sha256').update(buffer).digest('hex'),
+      sha256,
       ...(item.revised_prompt ? { revisedPrompt: item.revised_prompt } : {}),
+      ...(assetLifecycle ? { lifecycle: assetLifecycle } : {}),
     });
   }
 
@@ -384,6 +559,13 @@ export async function generateImage(spec, config = {}) {
     ...(json.background ? { background: json.background } : {}),
     ...(json.usage ? { usage: json.usage } : {}),
     files,
+    ...(lifecycleCtx ? {
+      lifecycle: {
+        stateDir: lifecycleCtx.store.stateDir,
+        packId: lifecycleCtx.packId,
+        assets: lifecycleAssets,
+      },
+    } : {}),
   };
 }
 
@@ -485,6 +667,9 @@ export async function main(args, { cwd = process.cwd(), env, fetch: fetchImpl } 
     format: flags.format,
     compression: flags.compression,
     n: flags.n,
+    lifecycleDir: flags['lifecycle-dir'] || loadedEnv.OPENASSETS_LIFECYCLE_DIR,
+    packId: flags['pack-id'],
+    assetId: flags['asset-id'],
   };
 
   let results;
@@ -531,6 +716,8 @@ export async function main(args, { cwd = process.cwd(), env, fetch: fetchImpl } 
         format: flags.format,
         compression: flags.compression,
         n: flags.n,
+        packId: flags['pack-id'],
+        assetId: flags['asset-id'],
       },
       config,
     );

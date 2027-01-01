@@ -4,9 +4,9 @@
  * The catalogue in Git is one file per pack: catalog/<pack>.json. Nothing in Git lists all packs, so people and agents
  * can add or change different packs at the same time without a conflict, and an update sends only the packs it touched.
  *
- *   node tools/catalog.mjs split [--prune] [--prompts <dir>]   catalog.json -> catalog/<pack>.json (only changed packs)
+ *   node tools/catalog.mjs split [--prune] [--prompts <dir>] [--lifecycle-dir <dir>] [--require-storage-verified]
  *   node tools/catalog.mjs join    catalog/<pack>.json -> catalog.json and index.json (local copies, not in Git)
- *   node tools/catalog.mjs check   validate every pack file
+ *   node tools/catalog.mjs check [--roots <dirs>] [--require-receipts <dir>] [--media-root <dir>] [--strict-lifecycle <dir>]
  *
  * A pack file leaves out what follows from the pack and the asset id: genre, type, page, licence, url and preview.
  * Split keeps the curated text of packs and assets already in catalog/ and runs tools/enrich/ rules on the rest, so a
@@ -30,6 +30,13 @@ import {
   validHome,
 } from './enrich/rules.mjs';
 import { computeModelFacts, findGlbPath, measureGlbFile, validateModelFacts } from './model-facts.mjs';
+import {
+  LifecycleStore,
+  inspectFormatHeaderSync,
+  verifyLocalAsset,
+  verifyPackLifecycleSync,
+  verifyPackReceiptSync,
+} from './lib/ingestion-lifecycle.mjs';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const HEADER = '_library.json';
@@ -245,8 +252,18 @@ export function keepCurated(pack, rows, current) {
 /**
  * Write catalog/ from a full catalogue. Packs missing from it are removed only with `prune`.
  * Curated text already in catalog/ is kept, then the enrich rules fill what is missing (prompts: Map from loadPrompts).
+ * When `lifecycleDir` or `requireStorageVerified` is set, packs must satisfy lifecycle/storage verification before commit.
  */
-export function splitCatalog(catalog, root = ROOT, { prune = false, prompts, files = [] } = {}) {
+export function splitCatalog(catalog, root = ROOT, {
+  prune = false,
+  prompts,
+  files = [],
+  lifecycleDir = null,
+  receiptsDir = null,
+  requireStorageVerified = false,
+  actor = 'catalog-split',
+  sourceCommit = null,
+} = {}) {
   const dir = join(root, 'catalog');
   mkdirSync(dir, { recursive: true });
   const { count, collections, assets, taxonomy, ...library } = catalog;
@@ -312,9 +329,38 @@ export function splitCatalog(catalog, root = ROOT, { prune = false, prompts, fil
   if (factsProblems.length) {
     throw Error(`Import failed: ${factsProblems.length} 3D modelFacts problem(s) (pass --files <glb-dir> to measure new GLBs):\n  - ${factsProblems.slice(0, 10).join('\n  - ')}`);
   }
+  if (requireStorageVerified && !lifecycleDir && !receiptsDir) {
+    throw Error('splitCatalog with requireStorageVerified requires lifecycleDir or receiptsDir');
+  }
+  if (lifecycleDir || receiptsDir || requireStorageVerified) {
+    const lifecycleProblems = [];
+    for (const { pack, assets: list } of enriched) {
+      if (lifecycleDir) {
+        lifecycleProblems.push(
+          ...verifyPackLifecycleSync(pack, list, lifecycleDir, {
+            requireStorageVerified,
+            receiptsDir,
+          }),
+        );
+      } else if (receiptsDir) {
+        lifecycleProblems.push(...verifyPackReceiptSync(pack, list, receiptsDir));
+      }
+    }
+    if (lifecycleProblems.length) {
+      throw Error(
+        `Import blocked by ingestion lifecycle gate (${lifecycleProblems.length} problem(s)):\n  - ${lifecycleProblems.slice(0, 10).join('\n  - ')}`,
+      );
+    }
+  }
   let written = 0;
   for (const { pack, assets: list } of enriched) {
     written += save(join(dir, pack.id + '.json'), packText(pack, list, lib));
+  }
+  if (lifecycleDir) {
+    const store = new LifecycleStore(lifecycleDir);
+    for (const { pack, assets: list } of enriched) {
+      store.recordCatalogRegistrationSync(pack.id, { assetCount: list.length, actor, sourceCommit });
+    }
   }
   for (const name of extra) rmSync(join(dir, name));
   return { packs: collections.length, written, removed: extra.length };
@@ -441,6 +487,66 @@ export function checkPackTaxonomy(pack) {
 
 const CUBE_TEXTURE_MISLABEL_RE = /\bCUBE(?:\/PNG)?\s+textures?\b|Contains\s+\d[\d,]*\s+CUBE\b[^.]*\btextures?\b/i;
 const HDR_TEXTURE_MISLABEL_RE = /\bHDR(?:\/PNG)?\s+textures?\b|Contains\s+\d[\d,]*\s+HDR\b[^.]*\btextures?\b/i;
+const PBR_CHANNEL_PART_RE = /\b(albedo|base\s*color|diffuse|normal\s*map|roughness|metalness|metallic|ambient\s*occlusion|orm\b|height\s*map|heightfield|displacement|emissive)\b/i;
+const PBR_ALBEDO_PART_RE = /\b(albedo|base\s*color|diffuse)\b/i;
+
+/** Validate grouped PBR material sets for duplicate channels, missing albedo, non-image formats, and mismatched dimensions. */
+export function checkPbrMaterialGroups(catalog) {
+  const problems = [];
+  const grouped = new Map();
+  for (const a of (catalog.assets ?? [])) {
+    if (!a?.group || typeof a.id !== 'string' || !a.id.includes('/')) continue;
+    const key = `${packOf(a)}/${a.group}`;
+    let list = grouped.get(key);
+    if (!list) {
+      list = [];
+      grouped.set(key, list);
+    }
+    list.push(a);
+  }
+  for (const [key, list] of grouped) {
+    const pbrAssets = list.filter(a => PBR_CHANNEL_PART_RE.test(String(a.part ?? '')));
+    if (pbrAssets.length < 2) continue;
+    const seenParts = new Map();
+    const dims = new Set();
+    let hasAlbedo = false;
+    for (const a of pbrAssets) {
+      const partKey = String(a.part ?? '').trim().toLowerCase();
+      if (PBR_ALBEDO_PART_RE.test(partKey)) hasAlbedo = true;
+      if (seenParts.has(partKey)) {
+        problems.push(`Duplicate PBR channel "${a.part}" in material group ${key}: ${seenParts.get(partKey)} and ${a.id}`);
+      } else {
+        seenParts.set(partKey, a.id);
+      }
+      if (!IMAGE_FORMATS.has(a.format)) {
+        problems.push(`Invalid non-image format "${a.format}" for PBR channel ${a.id} (${a.part})`);
+      }
+      if (a.width !== undefined && a.height !== undefined && Number.isSafeInteger(a.width) && Number.isSafeInteger(a.height)) {
+        dims.add(`${a.width}x${a.height}`);
+      }
+    }
+    if (!hasAlbedo) {
+      problems.push(`Missing albedo/base-color channel in PBR material group ${key}`);
+    }
+    if (dims.size > 1) {
+      problems.push(`Inconsistent PBR channel dimensions [${[...dims].sort(cmpCodepoint).join(', ')}] in material group ${key}`);
+    }
+  }
+  return problems;
+}
+
+function locateMediaFile(asset, mediaRoot) {
+  const [pk, slug] = asset.id.split('/');
+  const candidates = [
+    join(mediaRoot, 'files', pk, `${slug}.${asset.format}`),
+    join(mediaRoot, pk, `${slug}.${asset.format}`),
+    join(mediaRoot, `${pk}--${slug}.${asset.format}`),
+  ];
+  for (const cand of candidates) {
+    if (existsSync(cand)) return cand;
+  }
+  return null;
+}
 
 /** Enforce source metadata quality on a pack: non-empty title/slug, no stutters, no missing-space extension typos, accurate LUT/HDR terminology. */
 export function checkPackMetadata(pack, packAssets = []) {
@@ -503,6 +609,8 @@ export function checkCatalog(catalog, opts = {}) {
     if (!isSupportedFormat(a.format)) problems.push(`Unsupported format ${a.format} for ${a.id}`);
     if (!bases.some(base => a.url === `${base}files/${a.id}.${a.format}`)) problems.push(`Bad url for ${a.id}`);
     if (!Number.isSafeInteger(a.bytes) || a.bytes <= 0 || !/^[a-f0-9]{64}$/.test(a.sha256)) problems.push(`Bad size or hash for ${a.id}`);
+    if (a.width !== undefined && (!Number.isSafeInteger(a.width) || a.width <= 0)) problems.push(`Bad width ${a.width} for ${a.id}`);
+    if (a.height !== undefined && (!Number.isSafeInteger(a.height) || a.height <= 0)) problems.push(`Bad height ${a.height} for ${a.id}`);
     if (!a.license || !a.licenseId || (catalog.licenses && !Object.hasOwn(catalog.licenses, a.licenseId))) {
       problems.push(`Missing or unknown license for ${a.id}`);
     }
@@ -564,6 +672,76 @@ export function checkCatalog(catalog, opts = {}) {
     if (p.keywords !== undefined && p.keywords.some(k => badTag(k))) problems.push(`Production code in keywords of pack ${p.id}`);
     if (Array.isArray(p.keywords) && p.keywords.length > 20) problems.push(`Too many keywords (${p.keywords.length} > 20) for pack ${p.id}`);
     problems.push(...checkPackMetadata(p, packAssetsById.get(p.id) ?? []));
+    if (opts.requireReceipts) {
+      problems.push(...verifyPackReceiptSync(p, packAssetsById.get(p.id) ?? [], opts.requireReceipts));
+    }
+    if (opts.strictLifecycle) {
+      problems.push(
+        ...verifyPackLifecycleSync(p, packAssetsById.get(p.id) ?? [], opts.strictLifecycle, {
+          requireStorageVerified: true,
+          receiptsDir: opts.requireReceipts ?? null,
+        }),
+      );
+    }
+  }
+  problems.push(...checkPbrMaterialGroups(catalog));
+  if (opts.mediaRoot) {
+    for (const a of catalog.assets) {
+      const filePath = locateMediaFile(a, opts.mediaRoot);
+      if (!filePath) {
+        problems.push(`Missing media file for ${a.id} under ${opts.mediaRoot}`);
+        continue;
+      }
+      const hdr = inspectFormatHeaderSync(filePath, a.format);
+      if (!hdr.ok) problems.push(`Invalid media header for ${a.id}: ${hdr.errors.join('; ')}`);
+      if (hdr.bytes !== a.bytes) problems.push(`Media byte length mismatch for ${a.id}: catalog ${a.bytes}, disk ${hdr.bytes}`);
+      if (a.width !== undefined && hdr.width !== null && hdr.width !== a.width) {
+        problems.push(`Media width mismatch for ${a.id}: catalog ${a.width}, disk ${hdr.width}`);
+      }
+      if (a.height !== undefined && hdr.height !== null && hdr.height !== a.height) {
+        problems.push(`Media height mismatch for ${a.id}: catalog ${a.height}, disk ${hdr.height}`);
+      }
+      if (a.format === 'glb') problems.push(...checkGlbFile(filePath, a.id));
+    }
+  }
+  try {
+    const digest = computeCatalogDigest(catalog);
+    if (!/^[a-f0-9]{64}$/.test(digest)) problems.push(`Malformed catalog digest: ${digest}`);
+  } catch (err) {
+    problems.push(`Failed to compute catalog digest: ${err.message}`);
+  }
+  return problems;
+}
+
+/**
+ * Storage-aware catalog validation with streaming SHA-256 verification against `--media-root`
+ * (never loads multi-GB packs into RAM), plus durable receipts and strict lifecycle gates.
+ */
+export async function checkCatalogStorage(catalog, opts = {}) {
+  const problems = checkCatalog(catalog, { ...opts, mediaRoot: undefined });
+  if (opts.mediaRoot) {
+    for (const a of catalog.assets) {
+      const filePath = locateMediaFile(a, opts.mediaRoot);
+      if (!filePath) {
+        problems.push(`Missing media file for ${a.id} under ${opts.mediaRoot}`);
+        continue;
+      }
+      const verified = await verifyLocalAsset({
+        filePath,
+        format: a.format,
+        expectedSha256: a.sha256,
+        expectedBytes: a.bytes,
+        expectedWidth: a.width ?? null,
+        expectedHeight: a.height ?? null,
+        assetId: a.id,
+      });
+      if (!verified.ok) {
+        for (const err of verified.errors) problems.push(`Media verification failed for ${a.id}: ${err}`);
+      }
+      if (a.format === 'glb') {
+        problems.push(...checkGlbFile(filePath, a.id));
+      }
+    }
   }
   return problems;
 }
@@ -582,12 +760,31 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const prompts = dir ? (await import('./enrich/prompts.mjs')).loadPrompts(dir) : undefined;
     const filesFlag = flag('--files');
     const files = filesFlag ? filesFlag.split(',').map(s => s.trim()).filter(Boolean) : [];
-    console.log(splitCatalog(read(join(ROOT, 'catalog.json')), ROOT, { prune: flags.includes('--prune'), prompts, files }));
+    const lifecycleDir = flag('--lifecycle-dir') ?? process.env.OPENASSETS_LIFECYCLE_DIR ?? null;
+    const receiptsDir = flag('--receipts-dir') ?? null;
+    const sourceCommit = flag('--source-commit') ?? null;
+    const requireStorageVerified = flags.includes('--require-storage-verified');
+    console.log(splitCatalog(read(join(ROOT, 'catalog.json')), ROOT, {
+      prune: flags.includes('--prune'),
+      prompts,
+      files,
+      lifecycleDir,
+      receiptsDir,
+      requireStorageVerified,
+      sourceCommit,
+    }));
   } else if (action === 'join') console.log(writeJoined());
   else if (action === 'check') {
     const rootsFlag = flag('--roots');
     const roots = rootsFlag ? rootsFlag.split(',').map(s => s.trim()).filter(Boolean) : [];
-    const catalog = readCatalog(), problems = checkCatalog(catalog, { roots });
+    const requireReceipts = flag('--require-receipts') ?? null;
+    const mediaRoot = flag('--media-root') ?? null;
+    const strictLifecycle = flag('--strict-lifecycle') ?? null;
+    const targetRoot = flag('--root') ? resolve(flag('--root')) : ROOT;
+    const catalog = readCatalog(targetRoot);
+    const problems = mediaRoot
+      ? await checkCatalogStorage(catalog, { roots, mediaRoot, requireReceipts, strictLifecycle })
+      : checkCatalog(catalog, { roots, requireReceipts, strictLifecycle });
     console.log(`${catalog.count} assets in ${catalog.collections.length} packs, ${problems.length} problems`);
     for (const p of problems.slice(0, 20)) console.error(p);
     if (problems.length) process.exitCode = 1;
