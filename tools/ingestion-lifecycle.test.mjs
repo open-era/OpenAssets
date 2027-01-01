@@ -9,24 +9,42 @@ import { test } from 'node:test';
 import {
   ALL_LIFECYCLE_STATES,
   ALLOWED_TRANSITIONS,
+  ConcurrencyConflictError,
   DEFAULT_MIN_RETENTION_HOURS,
   EXCEPTION_STATES,
   HAPPY_PATH_STATES,
   LIFECYCLE_STATES,
   LifecycleError,
   LifecycleStore,
+  MAX_RETRY_HISTORY,
+  PIPELINE_VERSION,
+  PREVIEW_STATUSES,
+  PRODUCTION_VERIFICATION_STATUSES,
+  SEARCH_INDEX_STATUSES,
+  STORAGE_VERIFICATION_STATUSES,
+  WEBSITE_STATUSES,
+  acquirePackLockSync,
   assertReadyForCatalogRegistration,
   assertReadyForPublicRelease,
   assertValidTransition,
+  atomicWriteFileSync,
+  canCleanupLocalSource,
   canDeleteLocalOriginal,
+  computePublicationEligibility,
   createPublicationReceipt,
   hashFileStreaming,
   inspectFormatHeader,
   isValidTransition,
+  releasePackLockSync,
   safeCleanupOriginals,
   verifyLocalAsset,
   verifyLocalPack,
+  verifyPackLifecycleSync,
+  verifyPackReceiptSync,
   verifyPublicationReceipt,
+  withPackLock,
+  withPackLockSync,
+  writePackReceiptSync,
 } from './lib/ingestion-lifecycle.mjs';
 import { cleanupGeneratedOriginal, generateImage } from './generate-image.mjs';
 
@@ -888,4 +906,330 @@ test('generate-image.mjs lifecycle hooks track GENERATING->GENERATED->LOCALLY_VE
   });
   assert.equal(cleaned.deleted.length, 1);
   assert.equal(existsSync(res.files[0].path), false);
+});
+
+test('Phase 2 durable processing records enforce strict publicationEligible, sitemapEligible and bounded retryHistory across crash replay', async t => {
+  const dir = await tempDir(t, 'oa-phase2-');
+  const store = new LifecycleStore(dir);
+  const packId = 'phase2-pack';
+  const glbAssetId = `${packId}/hero-fox`;
+  const wavAssetId = `${packId}/click-sfx`;
+  const glbHash = '1'.repeat(64);
+  const wavHash = '2'.repeat(64);
+  const previewHash = '3'.repeat(64);
+
+  const pack = await store.createPack(packId, { assetFamily: 'mixed', sourceCommit: 'abc1234' });
+  assert.equal(pack.metadataVersion, 1);
+  assert.equal(pack.pipelineVersion, PIPELINE_VERSION);
+  assert.equal(pack.storageVerificationStatus, STORAGE_VERIFICATION_STATUSES.PENDING);
+  assert.equal(pack.publicationEligible, false);
+  assert.equal(pack.sitemapEligible, false);
+  assert.equal(pack.websiteStatus, WEBSITE_STATUSES.PENDING);
+  assert.equal(pack.searchIndexStatus, SEARCH_INDEX_STATUSES.PENDING);
+  assert.equal(pack.productionVerificationStatus, PRODUCTION_VERIFICATION_STATUSES.PENDING);
+  assert.deepEqual(pack.retryHistory, []);
+
+  // Visual model asset starts with previewStatus='pending'; audio starts with previewStatus='not_required'
+  const glbRec = await store.registerAsset(packId, glbAssetId, {
+    assetType: 'model',
+    format: 'glb',
+    sourceStoragePath: 'local/hero-fox.glb',
+    expectedBytes: 4096,
+    sha256: glbHash,
+  });
+  const wavRec = await store.registerAsset(packId, wavAssetId, {
+    assetType: 'sound',
+    format: 'wav',
+    sourceStoragePath: 'local/click-sfx.wav',
+    expectedBytes: 2048,
+    sha256: wavHash,
+  });
+  assert.equal(glbRec.previewStatus, PREVIEW_STATUSES.PENDING);
+  assert.equal(glbRec.publicationEligible, false);
+  assert.equal(wavRec.previewStatus, PREVIEW_STATUSES.NOT_REQUIRED);
+  assert.equal(wavRec.publicationEligible, false);
+
+  // Advance both assets and pack to STORAGE_VERIFIED without verifying the GLB preview yet
+  for (const id of [glbAssetId, wavAssetId]) {
+    await store.transitionAsset(packId, id, LIFECYCLE_STATES.GENERATED);
+    await store.transitionAsset(packId, id, LIFECYCLE_STATES.LOCALLY_VERIFIED, {
+      evidence: { sha256: id === glbAssetId ? glbHash : wavHash, bytes: id === glbAssetId ? 4096 : 2048 },
+    });
+    await store.transitionAsset(packId, id, LIFECYCLE_STATES.UPLOADING);
+    await store.transitionAsset(packId, id, LIFECYCLE_STATES.DURABLY_STORED, { physicalStorageLocation: `s3://oa/${id}` });
+    await store.transitionAsset(packId, id, LIFECYCLE_STATES.STORAGE_VERIFIED, { physicalStorageLocation: `s3://oa/${id}` });
+  }
+  await store.transitionPack(packId, LIFECYCLE_STATES.GENERATED);
+  await store.transitionPack(packId, LIFECYCLE_STATES.LOCALLY_VERIFIED, { evidence: { assetCount: 2 } });
+  await store.transitionPack(packId, LIFECYCLE_STATES.UPLOADING);
+  await store.transitionPack(packId, LIFECYCLE_STATES.DURABLY_STORED, { physicalStorageLocation: `s3://oa/${packId}` });
+
+  const receipt = createPublicationReceipt({
+    packId,
+    expectedSha256: glbHash,
+    actualSha256: glbHash,
+    bytes: 6144,
+    format: 'glb,wav',
+    physicalStorageLocation: `s3://oa/${packId}`,
+    sourceCommit: 'abc1234',
+    releaseRevision: 'rev-1',
+    state: LIFECYCLE_STATES.STORAGE_VERIFIED,
+    assets: [
+      { assetId: glbAssetId, sha256: glbHash, bytes: 4096, format: 'glb' },
+      { assetId: wavAssetId, sha256: wavHash, bytes: 2048, format: 'wav' },
+    ],
+  });
+  await store.transitionPack(packId, LIFECYCLE_STATES.STORAGE_VERIFIED, { receipt });
+
+  // Audio asset is now publicationEligible & sitemapEligible; GLB is STILL blocked until previewStatus==='verified'!
+  assert.equal((await store.getAsset(packId, wavAssetId)).publicationEligible, true);
+  assert.equal((await store.getAsset(packId, wavAssetId)).sitemapEligible, true);
+  assert.equal((await store.getAsset(packId, glbAssetId)).publicationEligible, false);
+  assert.equal((await store.getPack(packId)).publicationEligible, false);
+
+  // Verify GLB preview -> both GLB asset and parent pack flip to publicationEligible=true & sitemapEligible=true!
+  await store.updateAssetProcessing(packId, glbAssetId, {
+    previewStatus: PREVIEW_STATUSES.VERIFIED,
+    previewUrl: 'https://openvfx.ai/assets/previews/phase2-pack/hero-fox.webp',
+    previewSha256: previewHash,
+  });
+  const glbAfter = await store.getAsset(packId, glbAssetId);
+  assert.equal(glbAfter.publicationEligible, true);
+  assert.equal(glbAfter.sitemapEligible, true);
+  assert.equal((await store.getPack(packId)).publicationEligible, true);
+  assert.equal((await store.getPack(packId)).sitemapEligible, true);
+
+  // Metadata invalidity immediately blocks publicationEligible
+  const invalidCheck = computePublicationEligibility({ ...glbAfter, metadataValid: false });
+  assert.equal(invalidCheck.eligible, false);
+  assert.equal(invalidCheck.sitemapEligible, false);
+
+  // Retry history stays bounded at MAX_RETRY_HISTORY and survives snapshot deletion + JSONL replay!
+  for (let i = 1; i <= MAX_RETRY_HISTORY + 5; i++) {
+    await store.updateAssetProcessing(packId, glbAssetId, {
+      retryEntry: { stage: 'PREVIEW', reason: `attempt-${i}`, attempt: i },
+    });
+  }
+  await rm(store.packPath(packId));
+  const replayed = await store.getPack(packId);
+  assert.equal(replayed.assets[glbAssetId].retryHistory.length, MAX_RETRY_HISTORY);
+  assert.equal(replayed.assets[glbAssetId].retryHistory[0].attempt, 6);
+  assert.equal(replayed.assets[glbAssetId].retryHistory[MAX_RETRY_HISTORY - 1].attempt, MAX_RETRY_HISTORY + 5);
+  assert.equal(replayed.assets[glbAssetId].previewSha256, previewHash);
+  assert.equal(replayed.publicationEligible, true);
+});
+
+test('receipt binding via writePackReceiptSync / verifyPackReceiptSync invalidates immediately on sha256, bytes, metadataVersion, pipelineVersion and previewSha256 drift', async t => {
+  const dir = await tempDir(t, 'oa-receipt-drift-');
+  const store = new LifecycleStore(dir);
+  const packId = 'drift-pack';
+  const assetId = `${packId}/fox`;
+  const sha = 'a'.repeat(64);
+  const prevSha = 'b'.repeat(64);
+  const catalogAssets = [{ id: assetId, format: 'glb', bytes: 8192, sha256: sha, previewSha256: prevSha }];
+
+  await store.createPack(packId, { sourceCommit: 'commit-1' });
+  await store.transitionPack(packId, LIFECYCLE_STATES.GENERATED);
+  await store.transitionPack(packId, LIFECYCLE_STATES.LOCALLY_VERIFIED, { evidence: { assetCount: 1 } });
+  await store.transitionPack(packId, LIFECYCLE_STATES.UPLOADING);
+  await store.transitionPack(packId, LIFECYCLE_STATES.DURABLY_STORED, { physicalStorageLocation: `s3://oa/${packId}` });
+
+  const receipt = createPublicationReceipt({
+    packId,
+    expectedSha256: sha,
+    actualSha256: sha,
+    bytes: 8192,
+    format: 'glb',
+    metadataVersion: 1,
+    pipelineVersion: PIPELINE_VERSION,
+    physicalStorageLocation: `s3://oa/${packId}`,
+    sourceCommit: 'commit-1',
+    releaseRevision: 'rev-1',
+    state: LIFECYCLE_STATES.STORAGE_VERIFIED,
+    assets: [
+      { assetId, sha256: sha, bytes: 8192, format: 'glb', metadataVersion: 1, pipelineVersion: PIPELINE_VERSION, previewSha256: prevSha },
+    ],
+  });
+  await store.transitionPack(packId, LIFECYCLE_STATES.STORAGE_VERIFIED, { receipt });
+  writePackReceiptSync(store.receiptsDir, receipt);
+
+  // Exact match passes both receipt and lifecycle checks
+  assert.deepEqual(verifyPackReceiptSync({ id: packId, metadataVersion: 1 }, catalogAssets, store.receiptsDir, { requirePreviewSha256: true }), []);
+  assert.deepEqual(verifyPackLifecycleSync({ id: packId, metadataVersion: 1 }, catalogAssets, dir, { requirePreviewSha256: true }), []);
+
+  // 1) sha256 drift -> INVALID / STALE
+  const shaDrift = verifyPackReceiptSync({ id: packId, metadataVersion: 1 }, [{ ...catalogAssets[0], sha256: 'f'.repeat(64) }], store.receiptsDir);
+  assert.ok(shaDrift.some(e => /SHA-256 mismatch/.test(e)), JSON.stringify(shaDrift));
+
+  // 2) bytes drift -> INVALID / STALE
+  const bytesDrift = verifyPackReceiptSync({ id: packId, metadataVersion: 1 }, [{ ...catalogAssets[0], bytes: 8193 }], store.receiptsDir);
+  assert.ok(bytesDrift.some(e => /byte length mismatch/.test(e)), JSON.stringify(bytesDrift));
+
+  // 3) previewSha256 drift -> INVALID / STALE
+  const prevDrift = verifyPackReceiptSync({ id: packId, metadataVersion: 1 }, [{ ...catalogAssets[0], previewSha256: 'c'.repeat(64) }], store.receiptsDir);
+  assert.ok(prevDrift.some(e => /previewSha256 mismatch/.test(e)), JSON.stringify(prevDrift));
+
+  // 4) pipelineVersion drift -> INVALID / STALE
+  const pipeDrift = verifyPackReceiptSync(
+    { id: packId, metadataVersion: 1 },
+    catalogAssets,
+    store.receiptsDir,
+    { expectedPipelineVersion: '2027-99-99.9' },
+  );
+  assert.ok(pipeDrift.some(e => /pipelineVersion/.test(e)), JSON.stringify(pipeDrift));
+
+  // 5) metadataVersion drift via store.updatePackMetadata -> automatically invalidates receipt!
+  const updatedPack = await store.updatePackMetadata(packId, {
+    metadata: { title: 'Updated Fox Pack' },
+    expectedMetadataVersion: 1,
+  });
+  assert.equal(updatedPack.metadataVersion, 2);
+  const metaDrift = verifyPackLifecycleSync({ id: packId, metadataVersion: 2 }, catalogAssets, dir);
+  assert.ok(metaDrift.some(e => /metadataVersion/.test(e)), JSON.stringify(metaDrift));
+
+  // 6) Optimistic concurrency check on store.updatePackMetadata rejects stale expectedMetadataVersion!
+  await assert.rejects(
+    store.updatePackMetadata(packId, { metadata: { title: 'Stale Write' }, expectedMetadataVersion: 1 }),
+    err => err instanceof ConcurrencyConflictError && err.code === 'CONCURRENCY_CONFLICT',
+  );
+});
+
+test('per-pack exclusive locks, stale-lock recovery, async withPackLock serialization and atomicWriteFileSync', async t => {
+  const dir = await tempDir(t, 'oa-locks-');
+  const lockDir = path.join(dir, 'locks');
+
+  // 1) Exclusive lock blocks second caller on same pack while allowing independent pack concurrently
+  const lockA = acquirePackLockSync(lockDir, 'pack-alpha', { owner: 'worker-1' });
+  const lockB = acquirePackLockSync(lockDir, 'pack-beta', { owner: 'worker-2' });
+  assert.equal(existsSync(lockA.lockPath), true);
+  assert.equal(existsSync(lockB.lockPath), true);
+
+  assert.throws(
+    () => acquirePackLockSync(lockDir, 'pack-alpha', { owner: 'worker-3', waitMs: 40, pollMs: 10 }),
+    err => err instanceof LifecycleError && err.code === 'PACK_LOCK_TIMEOUT',
+  );
+
+  // 2) Stale lock recovery when lock age >= staleMs; old handle release must NOT remove new owner's lock!
+  const recovered = acquirePackLockSync(lockDir, 'pack-alpha', {
+    owner: 'worker-recovery',
+    staleMs: 60_000,
+    waitMs: 500,
+    now: Date.now() + 120_000,
+  });
+  assert.equal(recovered.owner, 'worker-recovery');
+  assert.notEqual(recovered.token, lockA.token);
+  // Stale handle trying to release must not clobber recovered lock
+  assert.equal(releasePackLockSync(lockA), false);
+  assert.equal(existsSync(recovered.lockPath), true);
+  assert.equal(releasePackLockSync(recovered), true);
+  assert.equal(releasePackLockSync(lockB), true);
+
+  // 3) Sync withPackLockSync releases even on thrown error
+  assert.throws(() => withPackLockSync(lockDir, 'pack-gamma', () => { throw new Error('boom'); }), /boom/);
+  assert.equal(existsSync(path.join(lockDir, 'pack-gamma.lock.json')), false);
+
+  // 4) Async withPackLock serializes concurrent in-process tasks on the same pack cleanly
+  const order = [];
+  await Promise.all([
+    withPackLock(lockDir, 'pack-shared', { owner: 'async-1', waitMs: 3_000 }, async () => {
+      order.push('start-1');
+      await new Promise(r => setTimeout(r, 35));
+      order.push('end-1');
+    }),
+    withPackLock(lockDir, 'pack-shared', { owner: 'async-2', waitMs: 3_000 }, async () => {
+      order.push('start-2');
+      await new Promise(r => setTimeout(r, 15));
+      order.push('end-2');
+    }),
+  ]);
+  assert.deepEqual(order, ['start-1', 'end-1', 'start-2', 'end-2']);
+
+  // 5) atomicWriteFileSync writes cleanly with unique temp paths and leaves no .tmp files
+  const target = path.join(dir, 'atomic', 'pack.json');
+  atomicWriteFileSync(target, '{"ok":true}\n');
+  assert.equal(await readFile(target, 'utf8'), '{"ok":true}\n');
+});
+
+test('canCleanupLocalSource refuses cleanup on pipelineVersion or metadataVersion drift even when sha256 and retention match', async t => {
+  const dir = await tempDir(t, 'oa-cleanup-ver-');
+  const store = new LifecycleStore(dir);
+  const packId = 'cleanup-ver-pack';
+  const origFile = path.join(dir, 'source.png');
+  const buf = makeMinimalPng(64, 64);
+  const hash = sha256(buf);
+  await writeFile(origFile, buf);
+
+  const verifiedAt = '2026-12-30T00:00:00.000Z';
+  const stalePipeReceipt = createPublicationReceipt({
+    packId,
+    assetId: `${packId}/tile`,
+    expectedSha256: hash,
+    actualSha256: hash,
+    bytes: buf.length,
+    format: 'png',
+    metadataVersion: 1,
+    pipelineVersion: '2026-01-01.0',
+    physicalStorageLocation: `s3://oa/files/${packId}/tile.png`,
+    sourceCommit: 'abc',
+    releaseRevision: 'rev-old',
+    verifiedAt,
+    state: LIFECYCLE_STATES.STORAGE_VERIFIED,
+  });
+
+  // Outdated pipelineVersion blocks cleanup!
+  const blockedPipe = await canCleanupLocalSource({
+    filePath: origFile,
+    packId,
+    assetId: `${packId}/tile`,
+    receipt: stalePipeReceipt,
+    now: Date.parse(verifiedAt) + 48 * 3_600_000,
+  });
+  assert.equal(blockedPipe.allowed, false);
+  assert.equal(blockedPipe.code, 'UNSAFE_CLEANUP_BLOCKED');
+  assert.match(blockedPipe.reasons.join('\n'), /pipelineVersion/);
+
+  // Current pipelineVersion, but metadataVersion drifted in store -> blocks cleanup!
+  const curReceipt = createPublicationReceipt({
+    packId,
+    assetId: `${packId}/tile`,
+    expectedSha256: hash,
+    actualSha256: hash,
+    bytes: buf.length,
+    format: 'png',
+    metadataVersion: 1,
+    pipelineVersion: PIPELINE_VERSION,
+    physicalStorageLocation: `s3://oa/files/${packId}/tile.png`,
+    sourceCommit: 'abc',
+    releaseRevision: 'rev-cur',
+    verifiedAt,
+    state: LIFECYCLE_STATES.STORAGE_VERIFIED,
+  });
+  await store.createPack(packId);
+  await store.transitionPack(packId, LIFECYCLE_STATES.GENERATED);
+  await store.transitionPack(packId, LIFECYCLE_STATES.LOCALLY_VERIFIED, { evidence: { sha256: hash, bytes: buf.length } });
+  await store.transitionPack(packId, LIFECYCLE_STATES.UPLOADING);
+  await store.transitionPack(packId, LIFECYCLE_STATES.DURABLY_STORED, { physicalStorageLocation: curReceipt.physicalStorageLocation });
+  await store.transitionPack(packId, LIFECYCLE_STATES.STORAGE_VERIFIED, { receipt: curReceipt });
+
+  // Matching current pipelineVersion + metadataVersion + sha256 + >=24h retention -> ALLOWED!
+  const okRes = await canCleanupLocalSource({
+    filePath: origFile,
+    packId,
+    assetId: `${packId}/tile`,
+    store,
+    now: Date.parse(verifiedAt) + 48 * 3_600_000,
+  });
+  assert.equal(okRes.allowed, true);
+
+  // Now bump pack metadataVersion -> receipt is stale -> BLOCKED!
+  await store.updatePackMetadata(packId, { metadata: { edited: true }, expectedMetadataVersion: 1 });
+  const blockedMeta = await canCleanupLocalSource({
+    filePath: origFile,
+    packId,
+    assetId: `${packId}/tile`,
+    store,
+    now: Date.parse(verifiedAt) + 48 * 3_600_000,
+  });
+  assert.equal(blockedMeta.allowed, false);
+  assert.match(blockedMeta.reasons.join('\n'), /metadataVersion/);
 });

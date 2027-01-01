@@ -693,6 +693,9 @@ export function enrichPack(pack, assets, ctx = {}) {
     const own = `${a.name} ${a.description} ${promptInfo?.text ?? ''} ${a.id.split('/')[1]}`.toLowerCase();
     if (!r.a.group) a.tags = (r.a.tags ?? []).filter(t => !packWide.has(t) || own.includes(String(t).toLowerCase()) || own.includes(singular(String(t).toLowerCase())));
     a.tags = cleanTags(a, r, pack, topic, R, home);
+    // Invariant: enrichment never strips, clears, or overwrites existing preview URLs or measured modelFacts.
+    if (r.a.preview !== undefined) a.preview = r.a.preview;
+    if (r.a.modelFacts !== undefined) a.modelFacts = r.a.modelFacts;
     return a;
   });
 
@@ -778,7 +781,7 @@ function cleanTags(a, r, pack, topic, R, home = {}) {
   return tags.slice(0, 14);
 }
 
-const PACK_ORDER = ['id', 'slug', 'title', 'name', 'genre', 'category', 'subcategory', 'type', 'description', 'keywords', 'games'];
+const PACK_ORDER = ['id', 'slug', 'title', 'name', 'genre', 'category', 'subcategory', 'type', 'description', 'keywords', 'games', 'publicationStatus', 'metadataVersion'];
 function orderPack(p) {
   const keys = [...PACK_ORDER.filter(k => p[k] !== undefined), ...Object.keys(p).filter(k => !PACK_ORDER.includes(k))];
   return Object.fromEntries(keys.map(k => [k, p[k]]));

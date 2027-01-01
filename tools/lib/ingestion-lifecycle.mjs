@@ -20,17 +20,68 @@ import {
   readSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { appendFile, mkdir, open, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
+import {
+  ASSET_FORMAT_POLICY,
+  PIPELINE_VERSION,
+  SUPPORTED_FORMATS,
+  assertFormatPolicy,
+  getFormatPolicy,
+} from './asset-policy.mjs';
 
-export const LIFECYCLE_SCHEMA_VERSION = 1;
-export const RECEIPT_SCHEMA_VERSION = 1;
+export { ASSET_FORMAT_POLICY, PIPELINE_VERSION, SUPPORTED_FORMATS, assertFormatPolicy, getFormatPolicy };
+
+export const LIFECYCLE_SCHEMA_VERSION = 2;
+export const RECEIPT_SCHEMA_VERSION = 2;
 export const DEFAULT_MIN_RETENTION_HOURS = 24;
+export const MAX_RETRY_HISTORY = 20;
 
-/** Canonical supported OpenAssets file formats. */
-export const SUPPORTED_FORMATS = new Set(['glb', 'png', 'webp', 'jpg', 'mp3', 'wav', 'ogg', 'hdr', 'cube']);
+export const PREVIEW_STATUSES = Object.freeze({
+  NOT_REQUIRED: 'not_required',
+  PENDING: 'pending',
+  GENERATED: 'generated',
+  VERIFIED: 'verified',
+  FAILED: 'failed',
+});
+
+export const STORAGE_VERIFICATION_STATUSES = Object.freeze({
+  PENDING: 'pending',
+  VERIFIED: 'verified',
+  FAILED: 'failed',
+});
+
+export const WEBSITE_STATUSES = Object.freeze({
+  PENDING: 'pending',
+  QUEUED: 'queued',
+  BUILT: 'built',
+  PUBLISHED: 'published',
+  FAILED: 'failed',
+});
+
+export const SEARCH_INDEX_STATUSES = Object.freeze({
+  PENDING: 'pending',
+  INDEXED: 'indexed',
+  STALE: 'stale',
+  FAILED: 'failed',
+});
+
+export const PRODUCTION_VERIFICATION_STATUSES = Object.freeze({
+  PENDING: 'pending',
+  VERIFIED: 'verified',
+  FAILED: 'failed',
+});
+
+const EXCEPTION_STATES_SET = new Set([
+  'RETRY_PENDING',
+  'RECOVERY_REQUIRED',
+  'FAILED',
+  'SUPERSEDED',
+  'RETIRED',
+]);
 
 const PACK_ID_RE = /^[a-z0-9-]+$/;
 const ASSET_ID_RE = /^[a-z0-9-]+\/[a-z0-9-]+$/;
@@ -216,6 +267,13 @@ export class LifecycleError extends Error {
     this.name = 'LifecycleError';
     this.code = code;
     this.details = details;
+  }
+}
+
+export class ConcurrencyConflictError extends LifecycleError {
+  constructor(message, details = {}) {
+    super('CONCURRENCY_CONFLICT', message, details);
+    this.name = 'ConcurrencyConflictError';
   }
 }
 
@@ -583,18 +641,54 @@ function sleep(ms) {
   return new Promise(resolvePromise => setTimeout(resolvePromise, ms));
 }
 
-function atomicWriteJsonSync(filePath, payload) {
+const SYNC_WAIT_BUF = new Int32Array(new SharedArrayBuffer(4));
+function sleepSync(ms) {
+  if (ms <= 0) return;
+  Atomics.wait(SYNC_WAIT_BUF, 0, 0, ms);
+}
+
+/** Deterministic SHA-256 content digest for optimistic concurrency checks on pack files or canonical objects. */
+export function computePackContentHash(contentOrObj) {
+  if (typeof contentOrObj === 'string' || Buffer.isBuffer(contentOrObj)) {
+    return createHash('sha256').update(contentOrObj).digest('hex');
+  }
+  return createHash('sha256').update(JSON.stringify(canonicalize(contentOrObj))).digest('hex');
+}
+
+/**
+ * Atomic file write using unique per-PID/random temporary files + fsync + Windows EPERM/EBUSY-safe rename retry.
+ * Concurrent workers never collide on shared `.tmp` paths.
+ */
+export function atomicWriteFileSync(filePath, content, { encoding = 'utf8', maxRetries = 6 } = {}) {
   mkdirSync(path.dirname(filePath), { recursive: true });
-  const text = JSON.stringify(payload, null, 2) + '\n';
-  const tmpPath = `${filePath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+  const tmpPath = `${filePath}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   let fd;
   try {
     fd = openSync(tmpPath, 'w');
-    writeFileSync(fd, text, 'utf8');
+    if (Buffer.isBuffer(content)) {
+      writeFileSync(fd, content);
+    } else {
+      writeFileSync(fd, String(content), encoding);
+    }
     fsyncSync(fd);
     closeSync(fd);
     fd = undefined;
-    renameSync(tmpPath, filePath);
+    let lastErr = null;
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        renameSync(tmpPath, filePath);
+        lastErr = null;
+        break;
+      } catch (err) {
+        if ((err.code === 'EPERM' || err.code === 'EBUSY' || err.code === 'EACCES') && attempt < maxRetries - 1) {
+          lastErr = err;
+          sleepSync(10 * (attempt + 1));
+          continue;
+        }
+        throw err;
+      }
+    }
+    if (lastErr) throw lastErr;
   } catch (err) {
     if (fd !== undefined) {
       try { closeSync(fd); } catch {}
@@ -602,6 +696,233 @@ function atomicWriteJsonSync(filePath, payload) {
     try { rmSync(tmpPath, { force: true }); } catch {}
     throw err;
   }
+}
+
+function readExistingLockMetaSync(lockPath) {
+  try {
+    const raw = readFileSync(lockPath, 'utf8');
+    const parsed = JSON.parse(raw);
+    const acquiredAtMs = Number.isFinite(parsed?.acquiredAtMs)
+      ? parsed.acquiredAtMs
+      : (parsed?.acquiredAt ? Date.parse(parsed.acquiredAt) : NaN);
+    return { ...parsed, acquiredAtMs };
+  } catch {
+    try {
+      const st = statSync(lockPath);
+      return { acquiredAtMs: st.mtimeMs, corrupt: true };
+    } catch {
+      return null;
+    }
+  }
+}
+
+function tryTryAcquirePackLockOnceSync(lockPath, lockDirResolved, packId, owner, staleMs, nowMs) {
+  const token = randomBytes(8).toString('hex');
+  const acquiredAt = new Date(nowMs).toISOString();
+  const meta = {
+    packId,
+    pid: process.pid,
+    owner,
+    token,
+    acquiredAt,
+    acquiredAtMs: nowMs,
+    staleMs,
+  };
+  let fd;
+  try {
+    // Exclusive atomic creation (O_CREAT | O_EXCL | O_WRONLY)
+    fd = openSync(lockPath, 'wx');
+    writeFileSync(fd, JSON.stringify(meta, null, 2) + '\n', 'utf8');
+    fsyncSync(fd);
+    closeSync(fd);
+    fd = undefined;
+    return {
+      acquired: true,
+      lock: {
+        lockPath,
+        lockDir: lockDirResolved,
+        packId,
+        pid: process.pid,
+        owner,
+        token,
+        acquiredAt,
+        acquiredAtMs: nowMs,
+        staleMs,
+        released: false,
+      },
+    };
+  } catch (err) {
+    if (fd !== undefined) {
+      try { closeSync(fd); } catch {}
+    }
+    if (err.code !== 'EEXIST') throw err;
+    const existing = readExistingLockMetaSync(lockPath);
+    if (!existing) {
+      return { acquired: false, retryImmediately: true, holder: null };
+    }
+    const existingStaleMs = Number.isFinite(staleMs) ? staleMs : 120_000;
+    const ageMs = Number.isFinite(existing.acquiredAtMs) ? (nowMs - existing.acquiredAtMs) : Infinity;
+    if (ageMs >= existingStaleMs) {
+      // Atomic stale-lock recovery: only one racing worker wins the rename and removes the stale lock.
+      const staleTmp = `${lockPath}.stale.${process.pid}.${randomBytes(4).toString('hex')}`;
+      try {
+        renameSync(lockPath, staleTmp);
+        try { rmSync(staleTmp, { force: true }); } catch {}
+      } catch {
+        // Another worker already recovered or released the lock.
+      }
+      return { acquired: false, retryImmediately: true, holder: existing };
+    }
+    return { acquired: false, retryImmediately: false, holder: existing };
+  }
+}
+
+/**
+ * Acquire an exclusive per-pack lockfile (`O_CREAT | O_EXCL`) with PID/owner/timestamp metadata
+ * and automatic stale-lock recovery.
+ */
+export function acquirePackLockSync(lockDir, packId, {
+  owner = `pid-${process.pid}`,
+  staleMs = 120_000,
+  waitMs = 5_000,
+  pollMs = 20,
+  now = null,
+} = {}) {
+  if (!lockDir || typeof lockDir !== 'string') {
+    throw new LifecycleError('INVALID_LOCK_DIR', 'acquirePackLockSync requires a lockDir path');
+  }
+  assertValidPackId(packId);
+  const lockDirResolved = path.resolve(lockDir);
+  mkdirSync(lockDirResolved, { recursive: true });
+  const lockPath = path.join(lockDirResolved, `${packId}.lock.json`);
+  const getNow = typeof now === 'function' ? now : (typeof now === 'number' ? () => now : () => Date.now());
+  const deadline = Date.now() + Math.max(0, Number(waitMs) || 0);
+  let lastHolder = null;
+
+  for (let attempt = 0; attempt < 10_000; attempt++) {
+    const res = tryTryAcquirePackLockOnceSync(lockPath, lockDirResolved, packId, owner, staleMs, getNow());
+    if (res.acquired) return res.lock;
+    lastHolder = res.holder;
+    if (res.retryImmediately) continue;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      throw new LifecycleError(
+        'PACK_LOCK_TIMEOUT',
+        `Timed out after ${waitMs}ms acquiring pack lock "${packId}" held by ${lastHolder?.owner ?? 'unknown'} (pid ${lastHolder?.pid ?? '?'})`,
+        { packId, lockPath, holder: lastHolder, waitMs },
+      );
+    }
+    sleepSync(Math.min(Math.max(1, pollMs), remaining));
+  }
+  throw new LifecycleError('PACK_LOCK_TIMEOUT', `Exceeded retry budget acquiring pack lock "${packId}"`, {
+    packId,
+    lockPath,
+    holder: lastHolder,
+  });
+}
+
+/** Async per-pack lock acquisition (non-blocking polling so concurrent in-process Promises never deadlock). */
+export async function acquirePackLock(lockDir, packId, {
+  owner = `pid-${process.pid}`,
+  staleMs = 120_000,
+  waitMs = 5_000,
+  pollMs = 15,
+  now = null,
+} = {}) {
+  if (!lockDir || typeof lockDir !== 'string') {
+    throw new LifecycleError('INVALID_LOCK_DIR', 'acquirePackLock requires a lockDir path');
+  }
+  assertValidPackId(packId);
+  const lockDirResolved = path.resolve(lockDir);
+  mkdirSync(lockDirResolved, { recursive: true });
+  const lockPath = path.join(lockDirResolved, `${packId}.lock.json`);
+  const getNow = typeof now === 'function' ? now : (typeof now === 'number' ? () => now : () => Date.now());
+  const deadline = Date.now() + Math.max(0, Number(waitMs) || 0);
+  let lastHolder = null;
+
+  for (let attempt = 0; attempt < 10_000; attempt++) {
+    const res = tryTryAcquirePackLockOnceSync(lockPath, lockDirResolved, packId, owner, staleMs, getNow());
+    if (res.acquired) return res.lock;
+    lastHolder = res.holder;
+    if (res.retryImmediately) continue;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      throw new LifecycleError(
+        'PACK_LOCK_TIMEOUT',
+        `Timed out after ${waitMs}ms acquiring pack lock "${packId}" held by ${lastHolder?.owner ?? 'unknown'} (pid ${lastHolder?.pid ?? '?'})`,
+        { packId, lockPath, holder: lastHolder, waitMs },
+      );
+    }
+    await sleep(Math.min(Math.max(1, pollMs), remaining));
+  }
+  throw new LifecycleError('PACK_LOCK_TIMEOUT', `Exceeded retry budget acquiring pack lock "${packId}"`, {
+    packId,
+    lockPath,
+    holder: lastHolder,
+  });
+}
+
+/** Release a per-pack lock handle only if this handle still owns the lock token. */
+export function releasePackLockSync(lock) {
+  if (!lock || lock.released) return false;
+  lock.released = true;
+  try {
+    if (!existsSync(lock.lockPath)) return false;
+    const current = readExistingLockMetaSync(lock.lockPath);
+    if (current && current.token && lock.token && current.token !== lock.token) {
+      return false;
+    }
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        rmSync(lock.lockPath, { force: true });
+        return true;
+      } catch (err) {
+        if ((err.code === 'EPERM' || err.code === 'EBUSY' || err.code === 'EACCES') && attempt < 4) {
+          sleepSync(8 * (attempt + 1));
+          continue;
+        }
+        throw err;
+      }
+    }
+    return true;
+  } catch (err) {
+    if (err.code === 'ENOENT') return false;
+    throw err;
+  }
+}
+
+/** Execute a synchronous callback while holding an exclusive per-pack lock. */
+export function withPackLockSync(lockDir, packId, optsOrFn, maybeFn) {
+  const opts = typeof optsOrFn === 'function' ? {} : (optsOrFn ?? {});
+  const fn = typeof optsOrFn === 'function' ? optsOrFn : maybeFn;
+  if (typeof fn !== 'function') {
+    throw new LifecycleError('INVALID_ARGUMENT', 'withPackLockSync requires a callback function');
+  }
+  const lock = acquirePackLockSync(lockDir, packId, opts);
+  try {
+    return fn(lock);
+  } finally {
+    releasePackLockSync(lock);
+  }
+}
+
+/** Execute an async or sync callback while holding an exclusive per-pack lock. */
+export async function withPackLock(lockDir, packId, optsOrFn, maybeFn) {
+  const opts = typeof optsOrFn === 'function' ? {} : (optsOrFn ?? {});
+  const fn = typeof optsOrFn === 'function' ? optsOrFn : maybeFn;
+  if (typeof fn !== 'function') {
+    throw new LifecycleError('INVALID_ARGUMENT', 'withPackLock requires a callback function');
+  }
+  const lock = await acquirePackLock(lockDir, packId, opts);
+  try {
+    return await fn(lock);
+  } finally {
+    releasePackLockSync(lock);
+  }
+}
+
+function atomicWriteJsonSync(filePath, payload) {
+  atomicWriteFileSync(filePath, JSON.stringify(payload, null, 2) + '\n');
 }
 
 async function atomicWriteJson(filePath, payload) {
@@ -654,60 +975,381 @@ function parseJsonlEvents(text) {
   return events;
 }
 
+function defaultPreviewStatusForFormat(format) {
+  if (!format) return PREVIEW_STATUSES.PENDING;
+  const parts = String(format).split(',').map(normalizeFormat).filter(Boolean);
+  if (!parts.length) return PREVIEW_STATUSES.PENDING;
+  const anyNeedsPreview = parts.some(f => {
+    const policy = getFormatPolicy(f);
+    return policy ? policy.requiresPreview : true;
+  });
+  return anyNeedsPreview ? PREVIEW_STATUSES.PENDING : PREVIEW_STATUSES.NOT_REQUIRED;
+}
+
+function appendRetryEntry(existing, entry) {
+  const list = Array.isArray(existing) ? [...existing] : [];
+  const next = {
+    at: entry.at ?? new Date().toISOString(),
+    stage: entry.stage ?? 'UNKNOWN',
+    reason: String(entry.reason ?? 'unspecified'),
+    attempt: Number.isInteger(entry.attempt) && entry.attempt > 0 ? entry.attempt : list.length + 1,
+  };
+  list.push(next);
+  return list.length > MAX_RETRY_HISTORY ? list.slice(list.length - MAX_RETRY_HISTORY) : list;
+}
+
+/**
+ * Strictly compute `publicationEligible` and `sitemapEligible` for a pack or asset processing record
+ * from format policy + storage verification + preview status + metadata validity + pipeline version.
+ */
+export function computePublicationEligibility(record, opts = {}) {
+  const reasons = [];
+  if (!record || typeof record !== 'object') {
+    return { eligible: false, sitemapEligible: false, reasons: ['Missing processing record'] };
+  }
+  const expectedPipelineVersion = opts.expectedPipelineVersion ?? PIPELINE_VERSION;
+  const isAsset = Boolean(record.assetId);
+
+  if (EXCEPTION_STATES_SET.has(record.state)) {
+    reasons.push(`Record is in non-publishable state ${record.state}`);
+  }
+  if (!STORAGE_VERIFIED_OR_LATER.has(record.state) || record.storageVerificationStatus !== STORAGE_VERIFICATION_STATUSES.VERIFIED) {
+    reasons.push(`Storage verification is not complete (state=${record.state}, storageVerificationStatus=${record.storageVerificationStatus})`);
+  }
+  if (record.metadataValid === false) {
+    reasons.push('Metadata validity check failed');
+  }
+  if (!Number.isSafeInteger(record.metadataVersion) || record.metadataVersion < 1) {
+    reasons.push(`Invalid metadataVersion (${String(record.metadataVersion)})`);
+  }
+  if (!record.pipelineVersion || record.pipelineVersion !== expectedPipelineVersion) {
+    reasons.push(`Pipeline version "${String(record.pipelineVersion ?? 'missing')}" does not match current "${expectedPipelineVersion}"`);
+  }
+
+  let policySitemapEligible = true;
+  if (isAsset) {
+    const policy = record.format ? getFormatPolicy(record.format) : null;
+    if (!policy) {
+      reasons.push(`Undeclared or missing asset format "${String(record.format)}"`);
+      policySitemapEligible = false;
+    } else {
+      policySitemapEligible = Boolean(policy.sitemapEligible);
+      if (record.assetType && !policy.allowedTypes.includes(record.assetType)) {
+        reasons.push(`Asset type "${record.assetType}" not allowed for format "${policy.format}"`);
+      }
+      if (policy.requiresPreview) {
+        if (record.previewStatus !== PREVIEW_STATUSES.VERIFIED) {
+          reasons.push(`Preview status "${String(record.previewStatus)}" is not verified for visual format "${policy.format}"`);
+        }
+        if (record.previewUrl === null || (!record.previewUrl && !record.previewSha256)) {
+          reasons.push(`Verified preview evidence (previewUrl or previewSha256) is missing for visual format "${policy.format}"`);
+        }
+      } else if (record.previewStatus === PREVIEW_STATUSES.FAILED) {
+        reasons.push(`Preview status is failed for ${record.assetId}`);
+      }
+    }
+    const bytes = record.expectedBytes ?? record.bytes;
+    if (!Number.isSafeInteger(bytes) || bytes <= 0) {
+      reasons.push(`Missing valid byte count for ${record.assetId}`);
+    }
+    if (!SHA256_RE.test(normalizeSha256(record.sha256))) {
+      reasons.push(`Missing valid sha256 for ${record.assetId}`);
+    }
+  } else {
+    const assetRecords = record.assets && typeof record.assets === 'object' ? Object.values(record.assets) : [];
+    if (assetRecords.length > 0) {
+      for (const asset of assetRecords) {
+        const sub = computePublicationEligibility(asset, opts);
+        if (!sub.eligible) {
+          reasons.push(`Asset ${asset.assetId} is not publication eligible: ${sub.reasons[0]}`);
+        }
+      }
+    } else {
+      if (record.previewStatus !== PREVIEW_STATUSES.VERIFIED && record.previewStatus !== PREVIEW_STATUSES.NOT_REQUIRED) {
+        reasons.push(`Pack previewStatus "${String(record.previewStatus)}" is neither verified nor not_required`);
+      }
+    }
+  }
+
+  const eligible = reasons.length === 0;
+  return {
+    eligible,
+    sitemapEligible: eligible && policySitemapEligible,
+    reasons,
+  };
+}
+
+function syncDerivedProcessingFields(record, { isPack = false } = {}) {
+  if (!record || typeof record !== 'object') return record;
+  if (record.assetType === undefined) record.assetType = isPack ? (record.assetFamily ?? null) : null;
+  if (record.format === undefined) record.format = null;
+  if (record.sourceStoragePath === undefined) {
+    record.sourceStoragePath = record.physicalStorageLocation ?? record.localPath ?? null;
+  } else if (record.physicalStorageLocation && !record.sourceStoragePath) {
+    record.sourceStoragePath = record.physicalStorageLocation;
+  }
+  if (record.expectedBytes === undefined) {
+    record.expectedBytes = Number.isSafeInteger(record.bytes) ? record.bytes : null;
+  } else if (record.bytes !== undefined && record.bytes !== null && record.expectedBytes === null) {
+    record.expectedBytes = record.bytes;
+  }
+  if (record.sha256 === undefined) record.sha256 = null;
+  if (!Number.isSafeInteger(record.metadataVersion) || record.metadataVersion < 1) {
+    record.metadataVersion = 1;
+  }
+  if (record.metadataValid === undefined) record.metadataValid = true;
+  if (!record.pipelineVersion) record.pipelineVersion = PIPELINE_VERSION;
+  if (record.previewUrl === undefined) record.previewUrl = null;
+  if (record.previewSha256 === undefined) record.previewSha256 = null;
+  if (!record.previewStatus) {
+    record.previewStatus = defaultPreviewStatusForFormat(record.format);
+  }
+  if (!record.storageVerificationStatus) {
+    if (STORAGE_VERIFIED_OR_LATER.has(record.state)) {
+      record.storageVerificationStatus = STORAGE_VERIFICATION_STATUSES.VERIFIED;
+    } else if (record.state === LIFECYCLE_STATES.FAILED || record.state === LIFECYCLE_STATES.RECOVERY_REQUIRED) {
+      record.storageVerificationStatus = STORAGE_VERIFICATION_STATUSES.FAILED;
+    } else {
+      record.storageVerificationStatus = STORAGE_VERIFICATION_STATUSES.PENDING;
+    }
+  }
+  if (!record.websiteStatus) {
+    record.websiteStatus = record.state === LIFECYCLE_STATES.PUBLISHED
+      ? WEBSITE_STATUSES.PUBLISHED
+      : WEBSITE_STATUSES.PENDING;
+  }
+  if (!record.searchIndexStatus) {
+    record.searchIndexStatus = SEARCH_INDEX_STATUSES.PENDING;
+  }
+  if (!record.productionVerificationStatus) {
+    record.productionVerificationStatus = (
+      record.state === LIFECYCLE_STATES.PUBLICLY_VERIFIED || record.state === LIFECYCLE_STATES.PUBLISHED
+    )
+      ? PRODUCTION_VERIFICATION_STATUSES.VERIFIED
+      : PRODUCTION_VERIFICATION_STATUSES.PENDING;
+  }
+  if (record.lastProcessedAt === undefined) {
+    record.lastProcessedAt = record.updatedAt ?? record.createdAt ?? null;
+  }
+  if (record.failureReason === undefined) {
+    record.failureReason = record.lastError ?? null;
+  }
+  if (!Array.isArray(record.retryHistory)) {
+    record.retryHistory = [];
+  } else if (record.retryHistory.length > MAX_RETRY_HISTORY) {
+    record.retryHistory = record.retryHistory.slice(record.retryHistory.length - MAX_RETRY_HISTORY);
+  }
+
+  if (isPack && record.assets && typeof record.assets === 'object') {
+    const assetValues = Object.values(record.assets);
+    for (const asset of assetValues) {
+      syncDerivedProcessingFields(asset, { isPack: false });
+    }
+    if (assetValues.length > 0) {
+      const statuses = assetValues.map(a => a.previewStatus);
+      if (statuses.some(s => s === PREVIEW_STATUSES.FAILED)) {
+        record.previewStatus = PREVIEW_STATUSES.FAILED;
+      } else if (statuses.every(s => s === PREVIEW_STATUSES.NOT_REQUIRED)) {
+        record.previewStatus = PREVIEW_STATUSES.NOT_REQUIRED;
+      } else if (statuses.every(s => s === PREVIEW_STATUSES.VERIFIED || s === PREVIEW_STATUSES.NOT_REQUIRED)) {
+        record.previewStatus = PREVIEW_STATUSES.VERIFIED;
+      } else if (statuses.some(s => s === PREVIEW_STATUSES.GENERATED || s === PREVIEW_STATUSES.VERIFIED)) {
+        record.previewStatus = PREVIEW_STATUSES.GENERATED;
+      } else {
+        record.previewStatus = PREVIEW_STATUSES.PENDING;
+      }
+    }
+  }
+
+  const eligibility = computePublicationEligibility(record, { expectedPipelineVersion: PIPELINE_VERSION });
+  record.publicationEligible = eligibility.eligible;
+  record.sitemapEligible = eligibility.sitemapEligible;
+  return record;
+}
+
+function applyProcessingPatch(record, patch = {}, timestamp = null) {
+  if (!patch || typeof patch !== 'object') return;
+  if (patch.assetType !== undefined) record.assetType = patch.assetType;
+  if (patch.format !== undefined) {
+    record.format = patch.format ? normalizeFormat(patch.format) : null;
+  }
+  if (patch.sourceStoragePath !== undefined) record.sourceStoragePath = patch.sourceStoragePath;
+  if (patch.expectedBytes !== undefined) record.expectedBytes = patch.expectedBytes;
+  if (patch.sha256 !== undefined) record.sha256 = patch.sha256 ? normalizeSha256(patch.sha256) : null;
+  if (patch.metadataValid !== undefined) record.metadataValid = Boolean(patch.metadataValid);
+  if (patch.pipelineVersion !== undefined) record.pipelineVersion = patch.pipelineVersion;
+  if (patch.previewStatus !== undefined) record.previewStatus = patch.previewStatus;
+  if (patch.previewUrl !== undefined) record.previewUrl = patch.previewUrl;
+  if (patch.previewSha256 !== undefined) record.previewSha256 = patch.previewSha256 ? normalizeSha256(patch.previewSha256) : null;
+  if (patch.storageVerificationStatus !== undefined) record.storageVerificationStatus = patch.storageVerificationStatus;
+  if (patch.websiteStatus !== undefined) record.websiteStatus = patch.websiteStatus;
+  if (patch.searchIndexStatus !== undefined) record.searchIndexStatus = patch.searchIndexStatus;
+  if (patch.productionVerificationStatus !== undefined) record.productionVerificationStatus = patch.productionVerificationStatus;
+  if (patch.failureReason !== undefined) {
+    record.failureReason = patch.failureReason;
+    if (patch.failureReason !== null) record.lastError = patch.failureReason;
+  }
+  if (patch.retryEntry && typeof patch.retryEntry === 'object') {
+    record.retryHistory = appendRetryEntry(record.retryHistory, {
+      at: timestamp ?? new Date().toISOString(),
+      ...patch.retryEntry,
+    });
+  }
+  if (patch.metadata && typeof patch.metadata === 'object') {
+    record.metadata = { ...(record.metadata ?? {}), ...patch.metadata };
+  }
+  if (patch.incrementMetadataVersion) {
+    record.metadataVersion = (Number.isSafeInteger(record.metadataVersion) ? record.metadataVersion : 1) + 1;
+    if (record.searchIndexStatus === SEARCH_INDEX_STATUSES.INDEXED) {
+      record.searchIndexStatus = SEARCH_INDEX_STATUSES.STALE;
+    }
+  } else if (Number.isSafeInteger(patch.metadataVersion) && patch.metadataVersion >= 1) {
+    record.metadataVersion = patch.metadataVersion;
+  }
+  if (timestamp) {
+    record.updatedAt = timestamp;
+    record.lastProcessedAt = timestamp;
+  }
+}
+
 function applyLifecycleTimestamps(record, toState, timestamp, opts = {}) {
+  const fromState = record.state;
   record.state = toState;
   record.updatedAt = timestamp;
+  record.lastProcessedAt = timestamp;
   if (toState === LIFECYCLE_STATES.GENERATED) record.generatedAt = timestamp;
   if (toState === LIFECYCLE_STATES.LOCALLY_VERIFIED) {
     record.localVerifiedAt = timestamp;
-    if (opts.evidence) record.localVerification = opts.evidence;
+    if (opts.evidence) {
+      record.localVerification = opts.evidence;
+      if (opts.evidence.bytes !== undefined) record.expectedBytes = opts.evidence.bytes;
+      if (opts.evidence.totalBytes !== undefined && record.expectedBytes === null) record.expectedBytes = opts.evidence.totalBytes;
+      if (opts.evidence.sha256 !== undefined) record.sha256 = normalizeSha256(opts.evidence.sha256);
+      if (opts.evidence.filePath !== undefined) record.sourceStoragePath = opts.evidence.filePath;
+    }
   }
   if (toState === LIFECYCLE_STATES.UPLOADING) record.uploadingAt = timestamp;
   if (toState === LIFECYCLE_STATES.DURABLY_STORED) {
     record.durablyStoredAt = timestamp;
-    if (opts.physicalStorageLocation) record.physicalStorageLocation = opts.physicalStorageLocation;
+    if (opts.physicalStorageLocation) {
+      record.physicalStorageLocation = opts.physicalStorageLocation;
+      record.sourceStoragePath = opts.physicalStorageLocation;
+    }
   }
   if (toState === LIFECYCLE_STATES.STORAGE_VERIFIED) {
     record.storageVerifiedAt = timestamp;
+    record.storageVerificationStatus = STORAGE_VERIFICATION_STATUSES.VERIFIED;
     record.hasVerifiedRemoteCopy = true;
     record.pendingUpload = false;
-    if (opts.physicalStorageLocation) record.physicalStorageLocation = opts.physicalStorageLocation;
+    record.failureReason = null;
+    if (opts.physicalStorageLocation) {
+      record.physicalStorageLocation = opts.physicalStorageLocation;
+      record.sourceStoragePath = opts.physicalStorageLocation;
+    }
     if (opts.receipt) {
       record.receiptId = opts.receipt.receiptId;
       record.physicalStorageLocation = opts.receipt.physicalStorageLocation;
+      record.sourceStoragePath = opts.receipt.physicalStorageLocation;
       record.hasVerifiedRemoteCopy = opts.receipt.hasVerifiedRemoteCopy !== false;
+      if (opts.receipt.pipelineVersion) record.pipelineVersion = opts.receipt.pipelineVersion;
+      if (Number.isSafeInteger(opts.receipt.metadataVersion)) record.metadataVersion = opts.receipt.metadataVersion;
+      if (opts.receipt.previewSha256) {
+        record.previewSha256 = normalizeSha256(opts.receipt.previewSha256);
+        record.previewStatus = PREVIEW_STATUSES.VERIFIED;
+      }
+      if (opts.receipt.previewUrl) {
+        record.previewUrl = opts.receipt.previewUrl;
+        if (!record.previewStatus || record.previewStatus === PREVIEW_STATUSES.PENDING) {
+          record.previewStatus = PREVIEW_STATUSES.VERIFIED;
+        }
+      }
+      if (record.assets && Array.isArray(opts.receipt.assets)) {
+        for (const entry of opts.receipt.assets) {
+          const tracked = record.assets[entry.assetId];
+          if (!tracked) continue;
+          tracked.storageVerificationStatus = STORAGE_VERIFICATION_STATUSES.VERIFIED;
+          tracked.expectedBytes = entry.bytes;
+          tracked.bytes = entry.bytes;
+          tracked.sha256 = normalizeSha256(entry.actualSha256);
+          if (entry.physicalStorageLocation) tracked.sourceStoragePath = entry.physicalStorageLocation;
+          if (entry.previewSha256) {
+            tracked.previewSha256 = normalizeSha256(entry.previewSha256);
+            tracked.previewStatus = PREVIEW_STATUSES.VERIFIED;
+          }
+          if (entry.previewUrl) {
+            tracked.previewUrl = entry.previewUrl;
+            if (tracked.previewStatus !== PREVIEW_STATUSES.FAILED) {
+              tracked.previewStatus = PREVIEW_STATUSES.VERIFIED;
+            }
+          }
+        }
+      }
     }
   }
   if (toState === LIFECYCLE_STATES.READY_TO_PUBLISH) record.readyToPublishAt = timestamp;
-  if (toState === LIFECYCLE_STATES.PUBLISHING) record.publishingAt = timestamp;
+  if (toState === LIFECYCLE_STATES.PUBLISHING) {
+    record.publishingAt = timestamp;
+    record.websiteStatus = WEBSITE_STATUSES.QUEUED;
+  }
   if (toState === LIFECYCLE_STATES.PUBLICLY_VERIFIED) {
     record.publiclyVerifiedAt = timestamp;
+    record.productionVerificationStatus = PRODUCTION_VERIFICATION_STATUSES.VERIFIED;
     if (opts.publicUrl) record.publicUrl = opts.publicUrl;
   }
   if (toState === LIFECYCLE_STATES.PUBLISHED) {
     record.publishedAt = timestamp;
     record.pendingUpload = false;
+    record.websiteStatus = WEBSITE_STATUSES.PUBLISHED;
+    record.productionVerificationStatus = PRODUCTION_VERIFICATION_STATUSES.VERIFIED;
     if (opts.releaseRevision) record.releaseRevision = opts.releaseRevision;
   }
   if (toState === LIFECYCLE_STATES.FAILED || toState === LIFECYCLE_STATES.RECOVERY_REQUIRED || toState === LIFECYCLE_STATES.RETRY_PENDING) {
+    const reason = opts.reason ?? toState;
     if (opts.reason) record.lastError = opts.reason;
+    record.failureReason = reason;
+    record.retryHistory = appendRetryEntry(record.retryHistory, {
+      at: timestamp,
+      stage: fromState ?? toState,
+      reason,
+    });
+    if (toState === LIFECYCLE_STATES.FAILED || toState === LIFECYCLE_STATES.RECOVERY_REQUIRED) {
+      if (record.storageVerificationStatus !== STORAGE_VERIFICATION_STATUSES.VERIFIED || toState === LIFECYCLE_STATES.RECOVERY_REQUIRED) {
+        record.storageVerificationStatus = STORAGE_VERIFICATION_STATUSES.FAILED;
+      }
+    }
   }
   if (opts.sourceCommit) record.sourceCommit = opts.sourceCommit;
   if (opts.releaseRevision) record.releaseRevision = opts.releaseRevision;
-  if (opts.metadata && typeof opts.metadata === 'object') {
-    record.metadata = { ...(record.metadata ?? {}), ...opts.metadata };
-  }
+  applyProcessingPatch(record, opts, null);
+  syncDerivedProcessingFields(record, { isPack: !record.assetId });
 }
 
 function replayPackFromEvents(packId, events) {
   let pack = null;
   for (const ev of events) {
     if (ev.type === 'PACK_CREATED') {
-      pack = {
+      pack = syncDerivedProcessingFields({
         schemaVersion: LIFECYCLE_SCHEMA_VERSION,
         packId,
         state: LIFECYCLE_STATES.GENERATING,
         assetFamily: ev.assetFamily ?? null,
+        assetType: ev.assetType ?? ev.assetFamily ?? null,
+        format: ev.format ?? null,
+        sourceStoragePath: ev.sourceStoragePath ?? null,
+        expectedBytes: ev.expectedBytes ?? null,
+        sha256: ev.sha256 ?? null,
+        metadataVersion: ev.metadataVersion ?? 1,
+        metadataValid: ev.metadataValid ?? true,
+        pipelineVersion: ev.pipelineVersion ?? PIPELINE_VERSION,
+        previewStatus: ev.previewStatus ?? defaultPreviewStatusForFormat(ev.format),
+        previewUrl: ev.previewUrl ?? null,
+        previewSha256: ev.previewSha256 ?? null,
+        storageVerificationStatus: STORAGE_VERIFICATION_STATUSES.PENDING,
+        publicationEligible: false,
+        websiteStatus: WEBSITE_STATUSES.PENDING,
+        searchIndexStatus: SEARCH_INDEX_STATUSES.PENDING,
+        sitemapEligible: false,
+        productionVerificationStatus: PRODUCTION_VERIFICATION_STATUSES.PENDING,
         sourceCommit: ev.sourceCommit ?? null,
         releaseRevision: null,
         physicalStorageLocation: null,
@@ -716,6 +1358,7 @@ function replayPackFromEvents(packId, events) {
         receiptId: null,
         createdAt: ev.timestamp,
         updatedAt: ev.timestamp,
+        lastProcessedAt: ev.timestamp,
         localVerifiedAt: null,
         storageVerifiedAt: null,
         readyToPublishAt: null,
@@ -723,9 +1366,11 @@ function replayPackFromEvents(packId, events) {
         publishedAt: null,
         catalogRegisteredAt: null,
         lastError: null,
+        failureReason: null,
+        retryHistory: [],
         metadata: ev.metadata ?? {},
         assets: {},
-      };
+      }, { isPack: true });
     } else if (ev.type === 'PACK_TRANSITION' && pack) {
       applyLifecycleTimestamps(pack, ev.toState, ev.timestamp, {
         reason: ev.reason,
@@ -735,30 +1380,77 @@ function replayPackFromEvents(packId, events) {
         sourceCommit: ev.sourceCommit,
         releaseRevision: ev.releaseRevision,
         publicUrl: ev.publicUrl,
-        receipt: ev.receiptId ? { receiptId: ev.receiptId, physicalStorageLocation: ev.physicalStorageLocation, hasVerifiedRemoteCopy: true } : undefined,
+        previewStatus: ev.previewStatus,
+        previewUrl: ev.previewUrl,
+        previewSha256: ev.previewSha256,
+        websiteStatus: ev.websiteStatus,
+        searchIndexStatus: ev.searchIndexStatus,
+        productionVerificationStatus: ev.productionVerificationStatus,
+        receipt: ev.receiptId
+          ? {
+            receiptId: ev.receiptId,
+            physicalStorageLocation: ev.physicalStorageLocation,
+            hasVerifiedRemoteCopy: true,
+            pipelineVersion: ev.pipelineVersion,
+            metadataVersion: ev.metadataVersion,
+            previewSha256: ev.previewSha256,
+            previewUrl: ev.previewUrl,
+          }
+          : undefined,
       });
+    } else if (ev.type === 'PACK_METADATA_UPDATED' && pack) {
+      applyProcessingPatch(pack, {
+        metadata: ev.metadata,
+        metadataValid: ev.metadataValid,
+        metadataVersion: ev.metadataVersion,
+        searchIndexStatus: ev.searchIndexStatus,
+      }, ev.timestamp);
+      syncDerivedProcessingFields(pack, { isPack: true });
+    } else if (ev.type === 'PACK_PROCESSING_UPDATED' && pack) {
+      applyProcessingPatch(pack, ev.patch ?? {}, ev.timestamp);
+      syncDerivedProcessingFields(pack, { isPack: true });
     } else if (ev.type === 'ASSET_REGISTERED' && pack) {
-      pack.assets[ev.assetId] = {
+      pack.assets[ev.assetId] = syncDerivedProcessingFields({
         packId,
         assetId: ev.assetId,
+        assetType: ev.assetType ?? null,
         state: LIFECYCLE_STATES.GENERATING,
         format: ev.format ?? null,
         localPath: ev.localPath ?? null,
-        bytes: null,
-        sha256: null,
+        sourceStoragePath: ev.sourceStoragePath ?? ev.localPath ?? null,
+        bytes: ev.expectedBytes ?? null,
+        expectedBytes: ev.expectedBytes ?? null,
+        sha256: ev.sha256 ?? null,
         width: null,
         height: null,
+        metadataVersion: ev.metadataVersion ?? pack.metadataVersion ?? 1,
+        metadataValid: ev.metadataValid ?? true,
+        pipelineVersion: ev.pipelineVersion ?? PIPELINE_VERSION,
+        previewStatus: ev.previewStatus ?? defaultPreviewStatusForFormat(ev.format),
+        previewUrl: ev.previewUrl ?? null,
+        previewSha256: ev.previewSha256 ?? null,
+        storageVerificationStatus: STORAGE_VERIFICATION_STATUSES.PENDING,
+        publicationEligible: false,
+        websiteStatus: WEBSITE_STATUSES.PENDING,
+        searchIndexStatus: SEARCH_INDEX_STATUSES.PENDING,
+        sitemapEligible: false,
+        productionVerificationStatus: PRODUCTION_VERIFICATION_STATUSES.PENDING,
         createdAt: ev.timestamp,
         updatedAt: ev.timestamp,
+        lastProcessedAt: ev.timestamp,
         localVerifiedAt: null,
         storageVerifiedAt: null,
         readyToPublishAt: null,
         publiclyVerifiedAt: null,
         publishedAt: null,
         lastError: null,
+        failureReason: null,
+        retryHistory: [],
         metadata: ev.metadata ?? {},
-      };
+      }, { isPack: false });
       pack.updatedAt = ev.timestamp;
+      pack.lastProcessedAt = ev.timestamp;
+      syncDerivedProcessingFields(pack, { isPack: true });
     } else if (ev.type === 'ASSET_TRANSITION' && pack && pack.assets[ev.assetId]) {
       const asset = pack.assets[ev.assetId];
       applyLifecycleTimestamps(asset, ev.toState, ev.timestamp, {
@@ -769,20 +1461,41 @@ function replayPackFromEvents(packId, events) {
         sourceCommit: ev.sourceCommit,
         releaseRevision: ev.releaseRevision,
         publicUrl: ev.publicUrl,
+        previewStatus: ev.previewStatus,
+        previewUrl: ev.previewUrl,
+        previewSha256: ev.previewSha256,
+        websiteStatus: ev.websiteStatus,
+        searchIndexStatus: ev.searchIndexStatus,
+        productionVerificationStatus: ev.productionVerificationStatus,
       });
       if (ev.evidence) {
-        if (ev.evidence.bytes !== undefined) asset.bytes = ev.evidence.bytes;
+        if (ev.evidence.bytes !== undefined) {
+          asset.bytes = ev.evidence.bytes;
+          asset.expectedBytes = ev.evidence.bytes;
+        }
         if (ev.evidence.sha256 !== undefined) asset.sha256 = ev.evidence.sha256;
         if (ev.evidence.format !== undefined) asset.format = ev.evidence.format;
         if (ev.evidence.width !== undefined) asset.width = ev.evidence.width;
         if (ev.evidence.height !== undefined) asset.height = ev.evidence.height;
-        if (ev.evidence.filePath !== undefined) asset.localPath = ev.evidence.filePath;
+        if (ev.evidence.filePath !== undefined) {
+          asset.localPath = ev.evidence.filePath;
+          if (!asset.sourceStoragePath) asset.sourceStoragePath = ev.evidence.filePath;
+        }
       }
       pack.updatedAt = ev.timestamp;
+      pack.lastProcessedAt = ev.timestamp;
+      syncDerivedProcessingFields(pack, { isPack: true });
+    } else if (ev.type === 'ASSET_PROCESSING_UPDATED' && pack && pack.assets[ev.assetId]) {
+      applyProcessingPatch(pack.assets[ev.assetId], ev.patch ?? {}, ev.timestamp);
+      pack.updatedAt = ev.timestamp;
+      pack.lastProcessedAt = ev.timestamp;
+      syncDerivedProcessingFields(pack, { isPack: true });
     } else if (ev.type === 'CATALOG_REGISTERED' && pack) {
       pack.catalogRegisteredAt = ev.timestamp;
       pack.pendingUpload = !STORAGE_VERIFIED_OR_LATER.has(pack.state);
       pack.updatedAt = ev.timestamp;
+      pack.lastProcessedAt = ev.timestamp;
+      syncDerivedProcessingFields(pack, { isPack: true });
     }
   }
   return pack;
@@ -875,6 +1588,29 @@ export function createPublicationReceipt(input, { store = null } = {}) {
   }
 
   const hasVerifiedRemoteCopy = input.hasVerifiedRemoteCopy !== undefined ? Boolean(input.hasVerifiedRemoteCopy) : true;
+  const metadataVersion = input.metadataVersion !== undefined ? input.metadataVersion : 1;
+  if (!Number.isSafeInteger(metadataVersion) || metadataVersion < 1) {
+    throw new LifecycleError('INVALID_RECEIPT', `Receipt metadataVersion must be a positive integer (got ${String(metadataVersion)})`, {
+      packId: input.packId,
+      metadataVersion,
+    });
+  }
+  const pipelineVersion = typeof input.pipelineVersion === 'string' && input.pipelineVersion.trim()
+    ? input.pipelineVersion.trim()
+    : PIPELINE_VERSION;
+
+  let previewSha256 = null;
+  if (input.previewSha256 !== undefined && input.previewSha256 !== null) {
+    const normPrev = normalizeSha256(input.previewSha256);
+    if (!SHA256_RE.test(normPrev)) {
+      throw new LifecycleError('INVALID_RECEIPT', `Receipt previewSha256 must be a valid 64-hex SHA-256 digest`, {
+        packId: input.packId,
+        assetId,
+      });
+    }
+    previewSha256 = normPrev;
+  }
+  const previewUrl = typeof input.previewUrl === 'string' && input.previewUrl.trim() ? input.previewUrl.trim() : null;
 
   let normalizedAssets;
   if (Array.isArray(input.assets)) {
@@ -895,6 +1631,22 @@ export function createPublicationReceipt(input, { store = null } = {}) {
       if (!SUPPORTED_FORMATS.has(aFmt)) {
         throw new LifecycleError('INVALID_RECEIPT', `Asset receipt unsupported format "${entry.format}" for ${entry.assetId}`, { assetId: entry.assetId });
       }
+      const aMetaVer = entry.metadataVersion !== undefined ? entry.metadataVersion : metadataVersion;
+      if (!Number.isSafeInteger(aMetaVer) || aMetaVer < 1) {
+        throw new LifecycleError('INVALID_RECEIPT', `Asset receipt metadataVersion invalid for ${entry.assetId}`, { assetId: entry.assetId });
+      }
+      const aPipeVer = typeof entry.pipelineVersion === 'string' && entry.pipelineVersion.trim()
+        ? entry.pipelineVersion.trim()
+        : pipelineVersion;
+      let aPreviewSha = null;
+      if (entry.previewSha256 !== undefined && entry.previewSha256 !== null) {
+        const normPrev = normalizeSha256(entry.previewSha256);
+        if (!SHA256_RE.test(normPrev)) {
+          throw new LifecycleError('INVALID_RECEIPT', `Asset receipt previewSha256 invalid for ${entry.assetId}`, { assetId: entry.assetId });
+        }
+        aPreviewSha = normPrev;
+      }
+      const aPreviewUrl = typeof entry.previewUrl === 'string' && entry.previewUrl.trim() ? entry.previewUrl.trim() : null;
       const loc = typeof entry.physicalStorageLocation === 'string' && entry.physicalStorageLocation.trim()
         ? entry.physicalStorageLocation.trim()
         : `${physicalStorageLocation.replace(/\/+$/, '')}/${entry.assetId}.${aFmt}`;
@@ -904,13 +1656,17 @@ export function createPublicationReceipt(input, { store = null } = {}) {
         actualSha256: aAct,
         bytes: entry.bytes,
         format: aFmt,
+        metadataVersion: aMetaVer,
+        pipelineVersion: aPipeVer,
         physicalStorageLocation: loc,
+        ...(aPreviewSha ? { previewSha256: aPreviewSha } : {}),
+        ...(aPreviewUrl ? { previewUrl: aPreviewUrl } : {}),
       };
     });
   }
 
   const receiptId = input.receiptId || `rcpt-${input.packId}-${createHash('sha256')
-    .update(`${input.packId}:${assetId ?? '*'}:${actualSha256}:${releaseRevision}:${verifiedAt}`)
+    .update(`${input.packId}:${assetId ?? '*'}:${actualSha256}:${metadataVersion}:${pipelineVersion}:${releaseRevision}:${verifiedAt}`)
     .digest('hex')
     .slice(0, 16)}`;
 
@@ -923,12 +1679,16 @@ export function createPublicationReceipt(input, { store = null } = {}) {
     actualSha256,
     bytes,
     format,
+    metadataVersion,
+    pipelineVersion,
     physicalStorageLocation,
     sourceCommit,
     releaseRevision,
     verifiedAt,
     state,
     hasVerifiedRemoteCopy,
+    ...(previewSha256 ? { previewSha256 } : {}),
+    ...(previewUrl ? { previewUrl } : {}),
     ...(normalizedAssets ? { assets: normalizedAssets } : {}),
   };
   receipt.receiptSha256 = computeReceiptDigest(receipt);
@@ -940,8 +1700,32 @@ export function createPublicationReceipt(input, { store = null } = {}) {
 }
 
 /**
+ * Atomically validate and write a durable pack verification receipt to `receiptsDir` (or a `LifecycleStore`).
+ * Receipts are bound to per-asset `sha256`, `bytes`, `metadataVersion`, `pipelineVersion`, and optional `previewSha256`.
+ */
+export function writePackReceiptSync(receiptsDirOrStore, receipt) {
+  const check = verifyPublicationReceipt(receipt);
+  if (!check.ok) {
+    throw new LifecycleError('INVALID_RECEIPT', `Refusing to write invalid pack receipt: ${check.errors.join('; ')}`, {
+      errors: check.errors,
+    });
+  }
+  if (receiptsDirOrStore && typeof receiptsDirOrStore === 'object' && typeof receiptsDirOrStore.saveReceiptSync === 'function') {
+    return receiptsDirOrStore.saveReceiptSync(receipt, { writePackReceipt: true });
+  }
+  if (!receiptsDirOrStore || typeof receiptsDirOrStore !== 'string') {
+    throw new LifecycleError('INVALID_RECEIPT_DIR', 'writePackReceiptSync requires a receiptsDir path or LifecycleStore');
+  }
+  const dir = path.resolve(receiptsDirOrStore);
+  mkdirSync(dir, { recursive: true });
+  const target = path.join(dir, `${receipt.packId}.json`);
+  atomicWriteJsonSync(target, receipt);
+  return target;
+}
+
+/**
  * Verify a publication receipt's schema, checksum parity, cryptographic tamper digest, state,
- * and optional expected pack/asset/checksum/byte constraints.
+ * pipelineVersion/metadataVersion binding, and optional expected pack/asset/checksum/byte/preview constraints.
  */
 export function verifyPublicationReceipt(receipt, opts = {}) {
   const errors = [];
@@ -980,6 +1764,15 @@ export function verifyPublicationReceipt(receipt, opts = {}) {
       errors.push(`Unsupported receipt format "${receipt.format}"`);
     }
   }
+  if (receipt.metadataVersion !== undefined && (!Number.isSafeInteger(receipt.metadataVersion) || receipt.metadataVersion < 1)) {
+    errors.push(`Invalid receipt metadataVersion (${String(receipt.metadataVersion)})`);
+  }
+  if (receipt.pipelineVersion !== undefined && (typeof receipt.pipelineVersion !== 'string' || !receipt.pipelineVersion.trim())) {
+    errors.push(`Invalid receipt pipelineVersion (${String(receipt.pipelineVersion)})`);
+  }
+  if (receipt.previewSha256 !== undefined && receipt.previewSha256 !== null && !SHA256_RE.test(normalizeSha256(receipt.previewSha256))) {
+    errors.push('Invalid receipt previewSha256 (expected 64-hex SHA-256)');
+  }
   if (typeof receipt.physicalStorageLocation !== 'string' || !receipt.physicalStorageLocation.trim()) {
     errors.push('Missing receipt physicalStorageLocation');
   }
@@ -999,6 +1792,18 @@ export function verifyPublicationReceipt(receipt, opts = {}) {
     errors.push('Missing or malformed receiptSha256 tamper digest');
   } else if (computeReceiptDigest(receipt) !== receipt.receiptSha256) {
     errors.push('Receipt integrity digest mismatch (receipt may have been modified or corrupted)');
+  }
+
+  const expectedPipe = opts.expectedPipelineVersion ?? (opts.requireCurrentPipelineVersion ? PIPELINE_VERSION : undefined);
+  if (expectedPipe !== undefined && receipt.pipelineVersion !== expectedPipe) {
+    errors.push(
+      `Receipt is stale/invalid: pipelineVersion "${String(receipt.pipelineVersion ?? 'missing')}" does not match expected "${expectedPipe}"`,
+    );
+  }
+  if (opts.expectedMetadataVersion !== undefined && receipt.metadataVersion !== opts.expectedMetadataVersion) {
+    errors.push(
+      `Receipt is stale/invalid: metadataVersion ${String(receipt.metadataVersion ?? 'missing')} does not match expected ${opts.expectedMetadataVersion}`,
+    );
   }
 
   let matchedAsset = null;
@@ -1022,6 +1827,12 @@ export function verifyPublicationReceipt(receipt, opts = {}) {
       if (!SUPPORTED_FORMATS.has(normalizeFormat(entry.format))) {
         errors.push(`Receipt asset ${entry.assetId} has unsupported format "${entry.format}"`);
       }
+      if (entry.metadataVersion !== undefined && (!Number.isSafeInteger(entry.metadataVersion) || entry.metadataVersion < 1)) {
+        errors.push(`Receipt asset ${entry.assetId} metadataVersion invalid`);
+      }
+      if (entry.previewSha256 !== undefined && entry.previewSha256 !== null && !SHA256_RE.test(normalizeSha256(entry.previewSha256))) {
+        errors.push(`Receipt asset ${entry.assetId} previewSha256 invalid`);
+      }
       if (opts.expectedAssetId && entry.assetId === opts.expectedAssetId) {
         matchedAsset = entry;
       }
@@ -1036,7 +1847,11 @@ export function verifyPublicationReceipt(receipt, opts = {}) {
         actualSha256: act,
         bytes: receipt.bytes,
         format: receipt.format,
+        metadataVersion: receipt.metadataVersion,
+        pipelineVersion: receipt.pipelineVersion,
         physicalStorageLocation: receipt.physicalStorageLocation,
+        previewSha256: receipt.previewSha256 ?? null,
+        previewUrl: receipt.previewUrl ?? null,
       };
     } else if (!matchedAsset) {
       errors.push(`Receipt does not cover expected asset "${opts.expectedAssetId}"`);
@@ -1045,11 +1860,15 @@ export function verifyPublicationReceipt(receipt, opts = {}) {
 
   const targetSha = matchedAsset ? normalizeSha256(matchedAsset.actualSha256) : act;
   const targetBytes = matchedAsset ? matchedAsset.bytes : receipt.bytes;
+  const targetPreviewSha = matchedAsset ? normalizeSha256(matchedAsset.previewSha256) : normalizeSha256(receipt.previewSha256);
   if (opts.expectedSha256 && normalizeSha256(opts.expectedSha256) !== targetSha) {
     errors.push(`Receipt SHA-256 ${targetSha} does not match expected ${normalizeSha256(opts.expectedSha256)}`);
   }
   if (opts.expectedBytes !== undefined && targetBytes !== opts.expectedBytes) {
     errors.push(`Receipt bytes ${targetBytes} does not match expected ${opts.expectedBytes}`);
+  }
+  if (opts.expectedPreviewSha256 && normalizeSha256(opts.expectedPreviewSha256) !== targetPreviewSha) {
+    errors.push(`Receipt previewSha256 ${targetPreviewSha || 'missing'} does not match expected ${normalizeSha256(opts.expectedPreviewSha256)}`);
   }
 
   return { ok: errors.length === 0, errors, receipt, matchedAsset };
@@ -1146,7 +1965,7 @@ export class LifecycleStore {
     const snapPath = this.packPath(packId);
     if (existsSync(snapPath)) {
       try {
-        return JSON.parse(readFileSync(snapPath, 'utf8'));
+        return syncDerivedProcessingFields(JSON.parse(readFileSync(snapPath, 'utf8')), { isPack: true });
       } catch {
         // Fall through to crash-recovery replay from append-only event ledger.
       }
@@ -1161,7 +1980,7 @@ export class LifecycleStore {
   async getPack(packId) {
     const snapPath = this.packPath(packId);
     try {
-      return JSON.parse(await readFile(snapPath, 'utf8'));
+      return syncDerivedProcessingFields(JSON.parse(await readFile(snapPath, 'utf8')), { isPack: true });
     } catch (err) {
       if (err.code !== 'ENOENT' && !(err instanceof SyntaxError)) throw err;
     }
@@ -1190,7 +2009,25 @@ export class LifecycleStore {
     return out;
   }
 
-  async createPack(packId, { actor = 'system', sourceCommit = null, assetFamily = null, metadata = {}, ifNotExists = false, timestamp } = {}) {
+  async createPack(packId, {
+    actor = 'system',
+    sourceCommit = null,
+    assetFamily = null,
+    assetType = null,
+    format = null,
+    sourceStoragePath = null,
+    expectedBytes = null,
+    sha256 = null,
+    metadataVersion = 1,
+    metadataValid = true,
+    pipelineVersion = PIPELINE_VERSION,
+    previewStatus = undefined,
+    previewUrl = null,
+    previewSha256 = null,
+    metadata = {},
+    ifNotExists = false,
+    timestamp,
+  } = {}) {
     assertValidPackId(packId);
     return await this._serializePack(packId, async () => {
       await this.init();
@@ -1203,11 +2040,30 @@ export class LifecycleStore {
         });
       }
       const now = timestamp ?? new Date().toISOString();
-      const record = {
+      const normFmt = format ? normalizeFormat(format) : null;
+      const resolvedPreviewStatus = previewStatus ?? defaultPreviewStatusForFormat(normFmt);
+      const record = syncDerivedProcessingFields({
         schemaVersion: LIFECYCLE_SCHEMA_VERSION,
         packId,
         state: LIFECYCLE_STATES.GENERATING,
         assetFamily,
+        assetType: assetType ?? assetFamily ?? null,
+        format: normFmt,
+        sourceStoragePath,
+        expectedBytes,
+        sha256: sha256 ? normalizeSha256(sha256) : null,
+        metadataVersion,
+        metadataValid,
+        pipelineVersion,
+        previewStatus: resolvedPreviewStatus,
+        previewUrl,
+        previewSha256: previewSha256 ? normalizeSha256(previewSha256) : null,
+        storageVerificationStatus: STORAGE_VERIFICATION_STATUSES.PENDING,
+        publicationEligible: false,
+        websiteStatus: WEBSITE_STATUSES.PENDING,
+        searchIndexStatus: SEARCH_INDEX_STATUSES.PENDING,
+        sitemapEligible: false,
+        productionVerificationStatus: PRODUCTION_VERIFICATION_STATUSES.PENDING,
         sourceCommit,
         releaseRevision: null,
         physicalStorageLocation: null,
@@ -1216,6 +2072,7 @@ export class LifecycleStore {
         receiptId: null,
         createdAt: now,
         updatedAt: now,
+        lastProcessedAt: now,
         localVerifiedAt: null,
         storageVerifiedAt: null,
         readyToPublishAt: null,
@@ -1223,9 +2080,11 @@ export class LifecycleStore {
         publishedAt: null,
         catalogRegisteredAt: null,
         lastError: null,
+        failureReason: null,
+        retryHistory: [],
         metadata: { ...metadata },
         assets: {},
-      };
+      }, { isPack: true });
       const event = {
         type: 'PACK_CREATED',
         packId,
@@ -1233,6 +2092,17 @@ export class LifecycleStore {
         actor,
         sourceCommit,
         assetFamily,
+        assetType: record.assetType,
+        format: normFmt,
+        sourceStoragePath,
+        expectedBytes,
+        sha256: record.sha256,
+        metadataVersion: record.metadataVersion,
+        metadataValid: record.metadataValid,
+        pipelineVersion: record.pipelineVersion,
+        previewStatus: record.previewStatus,
+        previewUrl: record.previewUrl,
+        previewSha256: record.previewSha256,
         metadata,
         timestamp: now,
       };
@@ -1242,7 +2112,24 @@ export class LifecycleStore {
     });
   }
 
-  async registerAsset(packId, assetId, { format = null, localPath = null, metadata = {}, actor = 'system', ifNotExists = true, timestamp } = {}) {
+  async registerAsset(packId, assetId, {
+    assetType = null,
+    format = null,
+    localPath = null,
+    sourceStoragePath = null,
+    expectedBytes = null,
+    sha256 = null,
+    metadataVersion = undefined,
+    metadataValid = true,
+    pipelineVersion = PIPELINE_VERSION,
+    previewStatus = undefined,
+    previewUrl = null,
+    previewSha256 = null,
+    metadata = {},
+    actor = 'system',
+    ifNotExists = true,
+    timestamp,
+  } = {}) {
     assertValidPackId(packId);
     assertValidAssetId(assetId, packId);
     return await this._serializePack(packId, async () => {
@@ -1256,35 +2143,67 @@ export class LifecycleStore {
       }
       const now = timestamp ?? new Date().toISOString();
       const normFmt = format ? normalizeFormat(format) : null;
-      const assetRecord = {
+      const resolvedMetaVer = metadataVersion ?? pack.metadataVersion ?? 1;
+      const resolvedPreviewStatus = previewStatus ?? defaultPreviewStatusForFormat(normFmt);
+      const assetRecord = syncDerivedProcessingFields({
         packId,
         assetId,
+        assetType,
         state: LIFECYCLE_STATES.GENERATING,
         format: normFmt,
         localPath,
-        bytes: null,
-        sha256: null,
+        sourceStoragePath: sourceStoragePath ?? localPath,
+        bytes: expectedBytes,
+        expectedBytes,
+        sha256: sha256 ? normalizeSha256(sha256) : null,
         width: null,
         height: null,
+        metadataVersion: resolvedMetaVer,
+        metadataValid,
+        pipelineVersion,
+        previewStatus: resolvedPreviewStatus,
+        previewUrl,
+        previewSha256: previewSha256 ? normalizeSha256(previewSha256) : null,
+        storageVerificationStatus: STORAGE_VERIFICATION_STATUSES.PENDING,
+        publicationEligible: false,
+        websiteStatus: WEBSITE_STATUSES.PENDING,
+        searchIndexStatus: SEARCH_INDEX_STATUSES.PENDING,
+        sitemapEligible: false,
+        productionVerificationStatus: PRODUCTION_VERIFICATION_STATUSES.PENDING,
         createdAt: now,
         updatedAt: now,
+        lastProcessedAt: now,
         localVerifiedAt: null,
         storageVerifiedAt: null,
         readyToPublishAt: null,
         publiclyVerifiedAt: null,
         publishedAt: null,
         lastError: null,
+        failureReason: null,
+        retryHistory: [],
         metadata: { ...metadata },
-      };
+      }, { isPack: false });
       pack.assets[assetId] = assetRecord;
       pack.updatedAt = now;
+      pack.lastProcessedAt = now;
+      syncDerivedProcessingFields(pack, { isPack: true });
       await this._appendEvent(packId, {
         type: 'ASSET_REGISTERED',
         packId,
         assetId,
+        assetType,
         toState: LIFECYCLE_STATES.GENERATING,
         format: normFmt,
         localPath,
+        sourceStoragePath: assetRecord.sourceStoragePath,
+        expectedBytes,
+        sha256: assetRecord.sha256,
+        metadataVersion: resolvedMetaVer,
+        metadataValid,
+        pipelineVersion,
+        previewStatus: resolvedPreviewStatus,
+        previewUrl,
+        previewSha256: assetRecord.previewSha256,
         actor,
         metadata,
         timestamp: now,
@@ -1300,6 +2219,12 @@ export class LifecycleStore {
       const pack = await this.getPack(packId);
       if (!pack) {
         throw new LifecycleError('RECORD_NOT_FOUND', `Pack "${packId}" not found in lifecycle store`, { packId });
+      }
+      if (opts.expectedMetadataVersion !== undefined && pack.metadataVersion !== opts.expectedMetadataVersion) {
+        throw new ConcurrencyConflictError(
+          `Pack "${packId}" metadataVersion conflict (expected ${opts.expectedMetadataVersion}, actual ${pack.metadataVersion})`,
+          { packId, expectedMetadataVersion: opts.expectedMetadataVersion, actualMetadataVersion: pack.metadataVersion },
+        );
       }
       const fromState = pack.state;
       assertValidTransition(fromState, toState, { packId });
@@ -1323,7 +2248,20 @@ export class LifecycleStore {
         ...(opts.sourceCommit ? { sourceCommit: opts.sourceCommit } : {}),
         ...(opts.releaseRevision ? { releaseRevision: opts.releaseRevision } : {}),
         ...(opts.publicUrl ? { publicUrl: opts.publicUrl } : {}),
-        ...(opts.receipt ? { receiptId: opts.receipt.receiptId, physicalStorageLocation: opts.receipt.physicalStorageLocation } : {}),
+        ...(opts.previewStatus ? { previewStatus: opts.previewStatus } : {}),
+        ...(opts.previewUrl ? { previewUrl: opts.previewUrl } : {}),
+        ...(opts.previewSha256 ? { previewSha256: opts.previewSha256 } : {}),
+        ...(opts.websiteStatus ? { websiteStatus: opts.websiteStatus } : {}),
+        ...(opts.searchIndexStatus ? { searchIndexStatus: opts.searchIndexStatus } : {}),
+        ...(opts.productionVerificationStatus ? { productionVerificationStatus: opts.productionVerificationStatus } : {}),
+        ...(opts.receipt ? {
+          receiptId: opts.receipt.receiptId,
+          physicalStorageLocation: opts.receipt.physicalStorageLocation,
+          pipelineVersion: opts.receipt.pipelineVersion,
+          metadataVersion: opts.receipt.metadataVersion,
+          ...(opts.receipt.previewSha256 ? { previewSha256: opts.receipt.previewSha256 } : {}),
+          ...(opts.receipt.previewUrl ? { previewUrl: opts.receipt.previewUrl } : {}),
+        } : {}),
         ...(opts.metadata ? { metadata: opts.metadata } : {}),
         timestamp: now,
       };
@@ -1345,6 +2283,12 @@ export class LifecycleStore {
       if (!asset) {
         throw new LifecycleError('RECORD_NOT_FOUND', `Asset "${assetId}" not registered in pack "${packId}"`, { packId, assetId });
       }
+      if (opts.expectedMetadataVersion !== undefined && asset.metadataVersion !== opts.expectedMetadataVersion) {
+        throw new ConcurrencyConflictError(
+          `Asset "${assetId}" metadataVersion conflict (expected ${opts.expectedMetadataVersion}, actual ${asset.metadataVersion})`,
+          { packId, assetId, expectedMetadataVersion: opts.expectedMetadataVersion, actualMetadataVersion: asset.metadataVersion },
+        );
+      }
       const fromState = asset.state;
       assertValidTransition(fromState, toState, { packId, assetId });
       assertTransitionInvariants(asset, toState, opts);
@@ -1355,14 +2299,23 @@ export class LifecycleStore {
       }
       applyLifecycleTimestamps(asset, toState, now, opts);
       if (opts.evidence) {
-        if (opts.evidence.bytes !== undefined) asset.bytes = opts.evidence.bytes;
+        if (opts.evidence.bytes !== undefined) {
+          asset.bytes = opts.evidence.bytes;
+          asset.expectedBytes = opts.evidence.bytes;
+        }
         if (opts.evidence.sha256 !== undefined) asset.sha256 = opts.evidence.sha256;
         if (opts.evidence.format !== undefined) asset.format = normalizeFormat(opts.evidence.format);
         if (opts.evidence.width !== undefined) asset.width = opts.evidence.width;
         if (opts.evidence.height !== undefined) asset.height = opts.evidence.height;
-        if (opts.evidence.filePath !== undefined) asset.localPath = opts.evidence.filePath;
+        if (opts.evidence.filePath !== undefined) {
+          asset.localPath = opts.evidence.filePath;
+          if (!asset.sourceStoragePath) asset.sourceStoragePath = opts.evidence.filePath;
+        }
       }
+      syncDerivedProcessingFields(asset, { isPack: false });
       pack.updatedAt = now;
+      pack.lastProcessedAt = now;
+      syncDerivedProcessingFields(pack, { isPack: true });
 
       await this._appendEvent(packId, {
         type: 'ASSET_TRANSITION',
@@ -1377,7 +2330,128 @@ export class LifecycleStore {
         ...(opts.sourceCommit ? { sourceCommit: opts.sourceCommit } : {}),
         ...(opts.releaseRevision ? { releaseRevision: opts.releaseRevision } : {}),
         ...(opts.publicUrl ? { publicUrl: opts.publicUrl } : {}),
+        ...(opts.previewStatus ? { previewStatus: opts.previewStatus } : {}),
+        ...(opts.previewUrl ? { previewUrl: opts.previewUrl } : {}),
+        ...(opts.previewSha256 ? { previewSha256: opts.previewSha256 } : {}),
+        ...(opts.websiteStatus ? { websiteStatus: opts.websiteStatus } : {}),
+        ...(opts.searchIndexStatus ? { searchIndexStatus: opts.searchIndexStatus } : {}),
+        ...(opts.productionVerificationStatus ? { productionVerificationStatus: opts.productionVerificationStatus } : {}),
         ...(opts.metadata ? { metadata: opts.metadata } : {}),
+        timestamp: now,
+      });
+      await atomicWriteJson(this.packPath(packId), pack);
+      return asset;
+    });
+  }
+
+  /**
+   * Update pack metadata with optimistic concurrency control (`expectedMetadataVersion`).
+   * Increments `metadataVersion` so any older verification receipt is automatically treated as stale.
+   */
+  async updatePackMetadata(packId, {
+    metadata = {},
+    metadataValid = undefined,
+    expectedMetadataVersion = undefined,
+    incrementVersion = true,
+    actor = 'system',
+    timestamp,
+  } = {}) {
+    assertValidPackId(packId);
+    return await this._serializePack(packId, async () => {
+      const pack = await this.getPack(packId);
+      if (!pack) {
+        throw new LifecycleError('RECORD_NOT_FOUND', `Pack "${packId}" not found in lifecycle store`, { packId });
+      }
+      if (expectedMetadataVersion !== undefined && pack.metadataVersion !== expectedMetadataVersion) {
+        throw new ConcurrencyConflictError(
+          `Pack "${packId}" metadataVersion conflict (expected ${expectedMetadataVersion}, actual ${pack.metadataVersion})`,
+          { packId, expectedMetadataVersion, actualMetadataVersion: pack.metadataVersion },
+        );
+      }
+      const now = timestamp ?? new Date().toISOString();
+      applyProcessingPatch(pack, {
+        metadata,
+        ...(metadataValid !== undefined ? { metadataValid } : {}),
+        incrementMetadataVersion: Boolean(incrementVersion),
+      }, now);
+      syncDerivedProcessingFields(pack, { isPack: true });
+      await this._appendEvent(packId, {
+        type: 'PACK_METADATA_UPDATED',
+        packId,
+        metadataVersion: pack.metadataVersion,
+        metadataValid: pack.metadataValid,
+        searchIndexStatus: pack.searchIndexStatus,
+        metadata,
+        actor,
+        timestamp: now,
+      });
+      await atomicWriteJson(this.packPath(packId), pack);
+      return pack;
+    });
+  }
+
+  /** Update durable processing fields on a pack record and recompute publication/sitemap eligibility. */
+  async updatePackProcessing(packId, patch = {}) {
+    assertValidPackId(packId);
+    return await this._serializePack(packId, async () => {
+      const pack = await this.getPack(packId);
+      if (!pack) {
+        throw new LifecycleError('RECORD_NOT_FOUND', `Pack "${packId}" not found in lifecycle store`, { packId });
+      }
+      if (patch.expectedMetadataVersion !== undefined && pack.metadataVersion !== patch.expectedMetadataVersion) {
+        throw new ConcurrencyConflictError(
+          `Pack "${packId}" metadataVersion conflict (expected ${patch.expectedMetadataVersion}, actual ${pack.metadataVersion})`,
+          { packId, expectedMetadataVersion: patch.expectedMetadataVersion, actualMetadataVersion: pack.metadataVersion },
+        );
+      }
+      const now = patch.timestamp ?? new Date().toISOString();
+      const { actor = 'system', timestamp: _ts, expectedMetadataVersion: _exp, ...cleanPatch } = patch;
+      applyProcessingPatch(pack, cleanPatch, now);
+      syncDerivedProcessingFields(pack, { isPack: true });
+      await this._appendEvent(packId, {
+        type: 'PACK_PROCESSING_UPDATED',
+        packId,
+        patch: cleanPatch,
+        actor,
+        timestamp: now,
+      });
+      await atomicWriteJson(this.packPath(packId), pack);
+      return pack;
+    });
+  }
+
+  /** Update durable processing fields on an asset record and recompute both asset and parent pack eligibility. */
+  async updateAssetProcessing(packId, assetId, patch = {}) {
+    assertValidPackId(packId);
+    assertValidAssetId(assetId, packId);
+    return await this._serializePack(packId, async () => {
+      const pack = await this.getPack(packId);
+      if (!pack) {
+        throw new LifecycleError('RECORD_NOT_FOUND', `Pack "${packId}" not found in lifecycle store`, { packId });
+      }
+      const asset = pack.assets[assetId];
+      if (!asset) {
+        throw new LifecycleError('RECORD_NOT_FOUND', `Asset "${assetId}" not registered in pack "${packId}"`, { packId, assetId });
+      }
+      if (patch.expectedMetadataVersion !== undefined && asset.metadataVersion !== patch.expectedMetadataVersion) {
+        throw new ConcurrencyConflictError(
+          `Asset "${assetId}" metadataVersion conflict (expected ${patch.expectedMetadataVersion}, actual ${asset.metadataVersion})`,
+          { packId, assetId, expectedMetadataVersion: patch.expectedMetadataVersion, actualMetadataVersion: asset.metadataVersion },
+        );
+      }
+      const now = patch.timestamp ?? new Date().toISOString();
+      const { actor = 'system', timestamp: _ts, expectedMetadataVersion: _exp, ...cleanPatch } = patch;
+      applyProcessingPatch(asset, cleanPatch, now);
+      syncDerivedProcessingFields(asset, { isPack: false });
+      pack.updatedAt = now;
+      pack.lastProcessedAt = now;
+      syncDerivedProcessingFields(pack, { isPack: true });
+      await this._appendEvent(packId, {
+        type: 'ASSET_PROCESSING_UPDATED',
+        packId,
+        assetId,
+        patch: cleanPatch,
+        actor,
         timestamp: now,
       });
       await atomicWriteJson(this.packPath(packId), pack);
@@ -1461,11 +2535,23 @@ export class LifecycleStore {
     });
   }
 
-  recordCatalogRegistrationSync(packId, { assetCount = 0, actor = 'catalog-split', sourceCommit = null, timestamp } = {}) {
+  recordCatalogRegistrationSync(packId, {
+    assetCount = 0,
+    actor = 'catalog-split',
+    sourceCommit = null,
+    expectedMetadataVersion = undefined,
+    timestamp,
+  } = {}) {
     assertValidPackId(packId);
     const pack = this.getPackSync(packId);
     if (!pack) {
       throw new LifecycleError('CATALOG_REGISTRATION_BLOCKED', `Pack "${packId}" has no lifecycle record`, { packId });
+    }
+    if (expectedMetadataVersion !== undefined && pack.metadataVersion !== expectedMetadataVersion) {
+      throw new ConcurrencyConflictError(
+        `Pack "${packId}" metadataVersion conflict during catalog registration (expected ${expectedMetadataVersion}, actual ${pack.metadataVersion})`,
+        { packId, expectedMetadataVersion, actualMetadataVersion: pack.metadataVersion },
+      );
     }
     if (!LOCALLY_VERIFIED_OR_LATER.has(pack.state)) {
       throw new LifecycleError(
@@ -1479,6 +2565,8 @@ export class LifecycleStore {
     pack.pendingUpload = !STORAGE_VERIFIED_OR_LATER.has(pack.state);
     if (sourceCommit) pack.sourceCommit = sourceCommit;
     pack.updatedAt = now;
+    pack.lastProcessedAt = now;
+    syncDerivedProcessingFields(pack, { isPack: true });
     this._appendEventSync(packId, {
       type: 'CATALOG_REGISTERED',
       packId,
@@ -1717,6 +2805,8 @@ export async function canDeleteLocalOriginal({
   receipt = null,
   store = null,
   expectedSha256 = null,
+  expectedPipelineVersion = PIPELINE_VERSION,
+  expectedMetadataVersion = undefined,
   minRetentionHours = DEFAULT_MIN_RETENTION_HOURS,
   hasVerifiedRemoteCopy = undefined,
   now = Date.now(),
@@ -1732,25 +2822,33 @@ export async function canDeleteLocalOriginal({
     reasons.push(`Missing verified publication receipt for ${assetId || packId || filePath}`);
   }
 
+  let livePack = null;
+  if (store && packId && PACK_ID_RE.test(packId)) {
+    livePack = await store.getPack(packId);
+    if (livePack && !CLEANUP_ELIGIBLE_STATES.has(livePack.state)) {
+      reasons.push(`Pack "${packId}" live lifecycle state is ${livePack.state} (must be in ${[...CLEANUP_ELIGIBLE_STATES].join(', ')})`);
+    }
+    if (livePack && assetId && livePack.assets[assetId] && !CLEANUP_ELIGIBLE_STATES.has(livePack.assets[assetId].state)) {
+      reasons.push(`Asset "${assetId}" live lifecycle state is ${livePack.assets[assetId].state} (must be in ${[...CLEANUP_ELIGIBLE_STATES].join(', ')})`);
+    }
+  }
+
+  const effectiveMetaVer = expectedMetadataVersion !== undefined
+    ? expectedMetadataVersion
+    : (livePack ? livePack.metadataVersion : undefined);
+
   let receiptCheck = null;
   if (resolvedReceipt) {
     receiptCheck = verifyPublicationReceipt(resolvedReceipt, {
       allowedStates: CLEANUP_ELIGIBLE_STATES,
       expectedPackId: packId || undefined,
       expectedAssetId: assetId || undefined,
+      expectedPipelineVersion,
+      requireCurrentPipelineVersion: true,
+      ...(effectiveMetaVer !== undefined ? { expectedMetadataVersion: effectiveMetaVer } : {}),
     });
     if (!receiptCheck.ok) {
       reasons.push(...receiptCheck.errors);
-    }
-  }
-
-  if (store && packId && PACK_ID_RE.test(packId)) {
-    const pack = await store.getPack(packId);
-    if (pack && !CLEANUP_ELIGIBLE_STATES.has(pack.state)) {
-      reasons.push(`Pack "${packId}" live lifecycle state is ${pack.state} (must be in ${[...CLEANUP_ELIGIBLE_STATES].join(', ')})`);
-    }
-    if (pack && assetId && pack.assets[assetId] && !CLEANUP_ELIGIBLE_STATES.has(pack.assets[assetId].state)) {
-      reasons.push(`Asset "${assetId}" live lifecycle state is ${pack.assets[assetId].state} (must be in ${[...CLEANUP_ELIGIBLE_STATES].join(', ')})`);
     }
   }
 
@@ -1826,11 +2924,16 @@ export async function canDeleteLocalOriginal({
     localSha256,
     localBytes,
     receiptSha256: receiptTargetSha || null,
+    pipelineVersion: resolvedReceipt?.pipelineVersion ?? null,
+    expectedPipelineVersion,
     elapsedHours,
     requiredRetentionHours,
     reasons,
   };
 }
+
+/** Alias for `canDeleteLocalOriginal`: enforces verified receipt for exact current `sha256` + `pipelineVersion`, retention, and remote copy invariants. */
+export const canCleanupLocalSource = canDeleteLocalOriginal;
 
 /**
  * Safely clean up local original files ONLY after passing `canDeleteLocalOriginal` for every target.
@@ -2019,10 +3122,62 @@ function resolveReceiptFileSync(receiptsDir, packId) {
 }
 
 /**
+ * Inspect verified receipts or lifecycle state to determine whether build-side preview generation
+ * has been explicitly verified for `assetId` (via a verified `previewSha256` / `previewStatus === 'verified'`).
+ */
+export function hasVerifiedPreviewEvidenceSync(packId, assetId, {
+  receiptsDir = null,
+  lifecycleDir = null,
+  expectedPipelineVersion = PIPELINE_VERSION,
+} = {}) {
+  if (!packId || !PACK_ID_RE.test(packId) || !assetId || !ASSET_ID_RE.test(assetId)) return false;
+  if (receiptsDir) {
+    const file = resolveReceiptFileSync(receiptsDir, packId);
+    if (file) {
+      try {
+        const receipt = JSON.parse(readFileSync(file, 'utf8'));
+        const check = verifyPublicationReceipt(receipt, {
+          expectedPackId: packId,
+          expectedAssetId: assetId,
+          expectedPipelineVersion,
+          requireCurrentPipelineVersion: true,
+        });
+        if (check.ok) {
+          const prevSha = check.matchedAsset?.previewSha256 ?? receipt.previewSha256 ?? null;
+          const prevUrl = check.matchedAsset?.previewUrl ?? receipt.previewUrl ?? null;
+          if ((prevSha && SHA256_RE.test(normalizeSha256(prevSha))) || (typeof prevUrl === 'string' && prevUrl.trim())) {
+            return true;
+          }
+        }
+      } catch {}
+    }
+  }
+  if (lifecycleDir) {
+    try {
+      const store = new LifecycleStore(lifecycleDir);
+      const pack = store.getPackSync(packId);
+      const asset = pack?.assets?.[assetId];
+      if (asset && asset.previewStatus === PREVIEW_STATUSES.VERIFIED && (asset.previewSha256 || asset.previewUrl)) {
+        return true;
+      }
+    } catch {}
+  }
+  return false;
+}
+
+/**
  * Synchronously verify a pack and its catalog assets against a durable receipt in `receiptsDir` (or a receipt object).
+ * Automatically treats receipts as INVALID / STALE whenever any asset's `sha256`, `bytes`, `metadataVersion`,
+ * `pipelineVersion`, or required `previewSha256` drifts from the receipt.
  * Returns an array of problem strings (empty array = valid).
  */
-export function verifyPackReceiptSync(pack, packAssets, receiptsDirOrReceipt, { allowedStates = STORAGE_VERIFIED_OR_LATER } = {}) {
+export function verifyPackReceiptSync(pack, packAssets, receiptsDirOrReceipt, {
+  allowedStates = STORAGE_VERIFIED_OR_LATER,
+  expectedPipelineVersion = PIPELINE_VERSION,
+  expectedMetadataVersion = undefined,
+  expectedPreviewSha256ByAsset = null,
+  requirePreviewSha256 = false,
+} = {}) {
   const problems = [];
   const packId = typeof pack === 'string' ? pack : pack?.id;
   if (!packId || !PACK_ID_RE.test(packId)) {
@@ -2044,7 +3199,17 @@ export function verifyPackReceiptSync(pack, packAssets, receiptsDirOrReceipt, { 
     receipt = receiptsDirOrReceipt;
   }
 
-  const check = verifyPublicationReceipt(receipt, { expectedPackId: packId, allowedStates });
+  const targetMetaVer = expectedMetadataVersion !== undefined
+    ? expectedMetadataVersion
+    : (typeof pack === 'object' && pack?.metadataVersion !== undefined ? pack.metadataVersion : undefined);
+
+  const check = verifyPublicationReceipt(receipt, {
+    expectedPackId: packId,
+    allowedStates,
+    expectedPipelineVersion,
+    requireCurrentPipelineVersion: true,
+    ...(targetMetaVer !== undefined ? { expectedMetadataVersion: targetMetaVer } : {}),
+  });
   if (!check.ok) {
     for (const err of check.errors) problems.push(`Invalid publication receipt for pack ${packId}: ${err}`);
     return problems;
@@ -2053,6 +3218,16 @@ export function verifyPackReceiptSync(pack, packAssets, receiptsDirOrReceipt, { 
   if (receipt.hasVerifiedRemoteCopy !== true) {
     problems.push(`Publication receipt for pack ${packId} does not confirm verified remote copy`);
   }
+
+  const lookupExpectedPreviewSha = asset => {
+    if (expectedPreviewSha256ByAsset instanceof Map && expectedPreviewSha256ByAsset.has(asset.id)) {
+      return expectedPreviewSha256ByAsset.get(asset.id);
+    }
+    if (expectedPreviewSha256ByAsset && typeof expectedPreviewSha256ByAsset === 'object' && Object.hasOwn(expectedPreviewSha256ByAsset, asset.id)) {
+      return expectedPreviewSha256ByAsset[asset.id];
+    }
+    return asset.previewSha256 ?? null;
+  };
 
   if (Array.isArray(packAssets) && packAssets.length > 0) {
     if (Array.isArray(receipt.assets) && receipt.assets.length > 0) {
@@ -2064,25 +3239,56 @@ export function verifyPackReceiptSync(pack, packAssets, receiptsDirOrReceipt, { 
           continue;
         }
         if (normalizeSha256(entry.actualSha256) !== normalizeSha256(asset.sha256)) {
-          problems.push(`Receipt SHA-256 mismatch for ${asset.id} (catalog ${asset.sha256}, receipt ${entry.actualSha256})`);
+          problems.push(`Receipt is stale/invalid: SHA-256 mismatch for ${asset.id} (catalog ${asset.sha256}, receipt ${entry.actualSha256})`);
         }
         if (entry.bytes !== asset.bytes) {
-          problems.push(`Receipt byte length mismatch for ${asset.id} (catalog ${asset.bytes}, receipt ${entry.bytes})`);
+          problems.push(`Receipt is stale/invalid: byte length mismatch for ${asset.id} (catalog ${asset.bytes}, receipt ${entry.bytes})`);
         }
         if (normalizeFormat(entry.format) !== normalizeFormat(asset.format)) {
           problems.push(`Receipt format mismatch for ${asset.id} (catalog ${asset.format}, receipt ${entry.format})`);
+        }
+        const entryPipe = entry.pipelineVersion ?? receipt.pipelineVersion;
+        if (entryPipe !== expectedPipelineVersion) {
+          problems.push(`Receipt is stale/invalid: pipelineVersion mismatch for ${asset.id} (expected ${expectedPipelineVersion}, receipt ${entryPipe ?? 'missing'})`);
+        }
+        const assetTargetMetaVer = asset.metadataVersion !== undefined ? asset.metadataVersion : targetMetaVer;
+        if (assetTargetMetaVer !== undefined) {
+          const entryMetaVer = entry.metadataVersion ?? receipt.metadataVersion;
+          if (entryMetaVer !== assetTargetMetaVer) {
+            problems.push(`Receipt is stale/invalid: metadataVersion mismatch for ${asset.id} (expected ${assetTargetMetaVer}, receipt ${entryMetaVer ?? 'missing'})`);
+          }
+        }
+        const policy = getFormatPolicy(asset.format);
+        const expectedPrevSha = lookupExpectedPreviewSha(asset);
+        if (expectedPrevSha) {
+          if (normalizeSha256(entry.previewSha256) !== normalizeSha256(expectedPrevSha)) {
+            problems.push(`Receipt is stale/invalid: previewSha256 mismatch for ${asset.id} (expected ${expectedPrevSha}, receipt ${entry.previewSha256 ?? 'missing'})`);
+          }
+        } else if (requirePreviewSha256 && policy?.requiresPreview && !SHA256_RE.test(normalizeSha256(entry.previewSha256))) {
+          problems.push(`Receipt missing required previewSha256 for visual asset ${asset.id} (${asset.format})`);
         }
       }
     } else if (packAssets.length === 1 && receipt.assetId === packAssets[0].id) {
       const asset = packAssets[0];
       if (normalizeSha256(receipt.actualSha256) !== normalizeSha256(asset.sha256)) {
-        problems.push(`Receipt SHA-256 mismatch for ${asset.id}`);
+        problems.push(`Receipt is stale/invalid: SHA-256 mismatch for ${asset.id}`);
       }
       if (receipt.bytes !== asset.bytes) {
-        problems.push(`Receipt byte length mismatch for ${asset.id}`);
+        problems.push(`Receipt is stale/invalid: byte length mismatch for ${asset.id}`);
       }
       if (normalizeFormat(receipt.format) !== normalizeFormat(asset.format)) {
         problems.push(`Receipt format mismatch for ${asset.id}`);
+      }
+      const assetTargetMetaVer = asset.metadataVersion !== undefined ? asset.metadataVersion : targetMetaVer;
+      if (assetTargetMetaVer !== undefined && receipt.metadataVersion !== assetTargetMetaVer) {
+        problems.push(`Receipt is stale/invalid: metadataVersion mismatch for ${asset.id} (expected ${assetTargetMetaVer}, receipt ${receipt.metadataVersion ?? 'missing'})`);
+      }
+      const policy = getFormatPolicy(asset.format);
+      const expectedPrevSha = lookupExpectedPreviewSha(asset);
+      if (expectedPrevSha && normalizeSha256(receipt.previewSha256) !== normalizeSha256(expectedPrevSha)) {
+        problems.push(`Receipt is stale/invalid: previewSha256 mismatch for ${asset.id}`);
+      } else if (requirePreviewSha256 && policy?.requiresPreview && !SHA256_RE.test(normalizeSha256(receipt.previewSha256))) {
+        problems.push(`Receipt missing required previewSha256 for visual asset ${asset.id} (${asset.format})`);
       }
     } else {
       problems.push(`Publication receipt for pack ${packId} does not enumerate verified per-asset checksums for its ${packAssets.length} catalog asset(s)`);
@@ -2099,6 +3305,9 @@ export function verifyPackReceiptSync(pack, packAssets, receiptsDirOrReceipt, { 
 export function verifyPackLifecycleSync(pack, packAssets, stateDir, {
   requireStorageVerified = true,
   receiptsDir = null,
+  expectedPipelineVersion = PIPELINE_VERSION,
+  expectedMetadataVersion = undefined,
+  requirePreviewSha256 = false,
 } = {}) {
   const packId = typeof pack === 'string' ? pack : pack?.id;
   if (!packId || !PACK_ID_RE.test(packId)) {
@@ -2114,16 +3323,28 @@ export function verifyPackLifecycleSync(pack, packAssets, stateDir, {
     const expectedLabel = requireStorageVerified ? 'STORAGE_VERIFIED or later' : 'LOCALLY_VERIFIED or later';
     return [`Pack ${packId} lifecycle state is ${record.state} (requires ${expectedLabel})`];
   }
+  if (record.pipelineVersion !== expectedPipelineVersion) {
+    return [`Pack ${packId} lifecycle record is stale: pipelineVersion "${record.pipelineVersion ?? 'missing'}" does not match "${expectedPipelineVersion}"`];
+  }
+  const targetMetaVer = expectedMetadataVersion !== undefined
+    ? expectedMetadataVersion
+    : (typeof pack === 'object' && pack?.metadataVersion !== undefined ? pack.metadataVersion : record.metadataVersion);
+  if (typeof pack === 'object' && pack?.metadataVersion !== undefined && record.metadataVersion !== pack.metadataVersion) {
+    return [`Pack ${packId} lifecycle metadataVersion (${record.metadataVersion}) does not match catalog metadataVersion (${pack.metadataVersion})`];
+  }
   if (!requireStorageVerified) return [];
 
-  const receiptProblems = verifyPackReceiptSync(pack, packAssets, receiptsDir ?? store.receiptsDir);
-  return receiptProblems;
+  return verifyPackReceiptSync(pack, packAssets, receiptsDir ?? store.receiptsDir, {
+    expectedPipelineVersion,
+    expectedMetadataVersion: targetMetaVer,
+    requirePreviewSha256,
+  });
 }
 
 /**
  * Enforced public release gate.
  * Promoting a pack as publicly downloadable (`READY_TO_PUBLISH` / `PUBLISHED`) STRICTLY requires
- * a valid `STORAGE_VERIFIED`+ receipt covering every asset in the pack.
+ * a valid `STORAGE_VERIFIED`+ receipt covering every asset in the pack for the current `pipelineVersion`.
  */
 export async function assertReadyForPublicRelease({
   packId,
@@ -2132,7 +3353,10 @@ export async function assertReadyForPublicRelease({
   store = null,
   receiptsDir = null,
   expectedSha256 = null,
+  expectedPipelineVersion = PIPELINE_VERSION,
+  expectedMetadataVersion = undefined,
   requirePubliclyVerified = false,
+  requirePreviewSha256 = false,
 }) {
   assertValidPackId(packId);
   const allowedStates = requirePubliclyVerified
@@ -2156,9 +3380,31 @@ export async function assertReadyForPublicRelease({
     );
   }
 
+  let livePack = null;
+  if (store) {
+    livePack = await store.getPack(packId);
+    if (!livePack) {
+      throw new LifecycleError('PUBLIC_RELEASE_BLOCKED', `Pack "${packId}" has no lifecycle record in store`, { packId });
+    }
+    if (!allowedStates.has(livePack.state)) {
+      throw new LifecycleError(
+        'PUBLIC_RELEASE_BLOCKED',
+        `Pack "${packId}" lifecycle state is ${livePack.state}; cannot promote to public release without STORAGE_VERIFIED`,
+        { packId, state: livePack.state },
+      );
+    }
+  }
+
+  const targetMetaVer = expectedMetadataVersion !== undefined
+    ? expectedMetadataVersion
+    : (livePack ? livePack.metadataVersion : undefined);
+
   const check = verifyPublicationReceipt(resolvedReceipt, {
     expectedPackId: packId,
     expectedSha256: expectedSha256 ?? undefined,
+    expectedPipelineVersion,
+    requireCurrentPipelineVersion: true,
+    ...(targetMetaVer !== undefined ? { expectedMetadataVersion: targetMetaVer } : {}),
     allowedStates,
   });
   if (!check.ok) {
@@ -2169,21 +3415,12 @@ export async function assertReadyForPublicRelease({
     );
   }
 
-  if (store) {
-    const pack = await store.getPack(packId);
-    if (!pack) {
-      throw new LifecycleError('PUBLIC_RELEASE_BLOCKED', `Pack "${packId}" has no lifecycle record in store`, { packId });
-    }
-    if (!allowedStates.has(pack.state)) {
-      throw new LifecycleError(
-        'PUBLIC_RELEASE_BLOCKED',
-        `Pack "${packId}" lifecycle state is ${pack.state}; cannot promote to public release without STORAGE_VERIFIED`,
-        { packId, state: pack.state },
-      );
-    }
-  }
-
-  const assetProblems = verifyPackReceiptSync(packId, assets, resolvedReceipt, { allowedStates });
+  const assetProblems = verifyPackReceiptSync(packId, assets, resolvedReceipt, {
+    allowedStates,
+    expectedPipelineVersion,
+    expectedMetadataVersion: targetMetaVer,
+    requirePreviewSha256,
+  });
   if (assetProblems.length) {
     throw new LifecycleError(
       'PUBLIC_RELEASE_BLOCKED',
@@ -2197,6 +3434,8 @@ export async function assertReadyForPublicRelease({
     packId,
     state: resolvedReceipt.state,
     receiptId: resolvedReceipt.receiptId,
+    pipelineVersion: resolvedReceipt.pipelineVersion,
+    metadataVersion: resolvedReceipt.metadataVersion,
     verifiedAssetCount: Array.isArray(assets) && assets.length ? assets.length : (resolvedReceipt.assets?.length ?? 1),
   };
 }

@@ -4,17 +4,18 @@
  * The catalogue in Git is one file per pack: catalog/<pack>.json. Nothing in Git lists all packs, so people and agents
  * can add or change different packs at the same time without a conflict, and an update sends only the packs it touched.
  *
- *   node tools/catalog.mjs split [--prune] [--prompts <dir>] [--lifecycle-dir <dir>] [--require-storage-verified]
+ *   node tools/catalog.mjs split [--prune] [--prompts <dir>] [--lifecycle-dir <dir>] [--require-storage-verified] [--lock-dir <dir>]
  *   node tools/catalog.mjs join    catalog/<pack>.json -> catalog.json and index.json (local copies, not in Git)
- *   node tools/catalog.mjs check [--roots <dirs>] [--require-receipts <dir>] [--media-root <dir>] [--strict-lifecycle <dir>]
+ *   node tools/catalog.mjs check [--mode offline|production] [--roots <dirs>] [--require-receipts <dir>] [--media-root <dir>] [--storage-proof <path|receipts>] [--strict-lifecycle <dir>] [--require-previews] [--exclude-pending]
  *
  * A pack file leaves out what follows from the pack and the asset id: genre, type, page, licence, url and preview.
- * Split keeps the curated text of packs and assets already in catalog/ and runs tools/enrich/ rules on the rest, so a
- * raw catalogue from the asset pipeline never wipes better names, descriptions, tags, groups or categories.
+ * Split keeps the curated text and verified preview URLs of packs and assets already in catalog/ and runs tools/enrich/
+ * rules on the rest, so a raw catalogue from the asset pipeline never wipes better names, descriptions, tags, groups,
+ * categories, or preview URLs.
  * catalog/_taxonomy.json lists the categories; files whose name starts with _ are not packs.
  */
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,26 +32,54 @@ import {
 } from './enrich/rules.mjs';
 import { computeModelFacts, findGlbPath, measureGlbFile, validateModelFacts } from './model-facts.mjs';
 import {
+  ASSET_FORMAT_POLICY,
+  AssetPolicyError,
+  IMAGE_FORMATS,
+  PIPELINE_VERSION,
+  SUPPORTED_FORMATS,
+  SUPPORTED_FORMAT_RE,
+  VISUAL_FORMATS,
+  assertFormatPolicy,
+  getFormatPolicy,
+  isSupportedFormat,
+  validateAssetPolicy,
+} from './lib/asset-policy.mjs';
+import {
+  ConcurrencyConflictError,
   LifecycleStore,
+  atomicWriteFileSync,
+  computePackContentHash,
+  hasVerifiedPreviewEvidenceSync,
   inspectFormatHeaderSync,
   verifyLocalAsset,
   verifyPackLifecycleSync,
   verifyPackReceiptSync,
+  withPackLockSync,
 } from './lib/ingestion-lifecycle.mjs';
+
+export {
+  ASSET_FORMAT_POLICY,
+  AssetPolicyError,
+  ConcurrencyConflictError,
+  IMAGE_FORMATS,
+  PIPELINE_VERSION,
+  SUPPORTED_FORMATS,
+  SUPPORTED_FORMAT_RE,
+  VISUAL_FORMATS,
+  assertFormatPolicy,
+  computePackContentHash,
+  getFormatPolicy,
+  isSupportedFormat,
+  validateAssetPolicy,
+};
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const HEADER = '_library.json';
 const TAXONOMY = '_taxonomy.json';
-/** Canonical set of asset file formats supported by the catalog and offline CLI downloader. */
-export const SUPPORTED_FORMATS = new Set(['glb', 'png', 'webp', 'jpg', 'mp3', 'wav', 'ogg', 'hdr', 'cube']);
-/** Raster image formats that receive a default preview URL and image generation hints. */
-export const IMAGE_FORMATS = new Set(['png', 'webp', 'jpg']);
-/** Strict format pattern derived from SUPPORTED_FORMATS. */
-export const SUPPORTED_FORMAT_RE = new RegExp(`^(${[...SUPPORTED_FORMATS].join('|')})$`);
-/** Returns true when `format` is a canonical supported OpenAssets file format. */
-export function isSupportedFormat(format) {
-  return typeof format === 'string' && SUPPORTED_FORMATS.has(format);
-}
+/** Allowed pack-level publication status values (omitted on legacy packs for backwards compatibility). */
+export const PUBLICATION_STATUSES = Object.freeze(new Set(['pending', 'ready', 'published']));
+/** Validation modes for `catalog.mjs check`. */
+export const CHECK_MODES = Object.freeze({ OFFLINE: 'offline', PRODUCTION: 'production' });
 /** Version of the keyword manifest & catalogDigest canonicalization schema. */
 export const KEYWORDS_SCHEMA_VERSION = 1;
 /** Version of the keyword index generator contract. */
@@ -160,11 +189,11 @@ const ORDER = ['id', 'genre', 'type', 'category', 'subcategory', 'format', 'name
   'subject', 'bytes', 'sha256', 'width', 'height', 'alpha', 'game', 'gameTitle', 'sampleRate', 'channels', 'seconds', 'triangles',
   'meshes', 'animations', 'skinned', 'extensions', 'textures', 'clips', 'modelFacts', 'bpm', 'key', 'loop', 'loopStart', 'loopEnd', 'localPath',
   'url', 'preview', 'page', 'license', 'licenseId', 'licenseName', 'related'];
-/** Asset fields people read and the rules improve. Split keeps them from catalog/ when the raw catalogue comes again. */
-export const CURATED_ASSET = ['category', 'subcategory', 'name', 'description', 'tags', 'group', 'groupName', 'part', 'order', 'style', 'subject'];
+/** Asset fields people read, verified previews, and fields the rules improve. Split keeps them from catalog/ when the raw catalogue comes again. */
+export const CURATED_ASSET = ['category', 'subcategory', 'name', 'description', 'tags', 'group', 'groupName', 'part', 'order', 'style', 'subject', 'preview'];
 /** Pack fields the rules and hand decisions set. */
 export const CURATED_PACK = ['slug', 'title', 'name', 'category', 'subcategory', 'description', 'keywords'];
-const PACK_ORDER = ['id', 'slug', 'title', 'name', 'genre', 'category', 'subcategory', 'type', 'description', 'keywords', 'games'];
+const PACK_ORDER = ['id', 'slug', 'title', 'name', 'genre', 'category', 'subcategory', 'type', 'description', 'keywords', 'games', 'publicationStatus', 'metadataVersion'];
 const ordered = asset => Object.fromEntries(ORDER.filter(k => asset[k] !== undefined).map(k => [k, asset[k]]));
 const orderedPack = pack => Object.fromEntries([...PACK_ORDER.filter(k => pack[k] !== undefined),
   ...Object.keys(pack).filter(k => !PACK_ORDER.includes(k))].map(k => [k, pack[k]]));
@@ -203,7 +232,8 @@ export function readCatalog(root = ROOT, only) {
     });
     for (const row of rows) {
       const asset = { ...defaults(pack, row, library), ...row };
-      if (asset.preview === null) delete asset.preview;
+      const policy = getFormatPolicy(row.format);
+      if (asset.preview === null && !policy?.requiresPreview) delete asset.preview;
       assets.push(ordered(asset));
     }
   }
@@ -221,26 +251,115 @@ export function readPackFiles(root = ROOT, only) {
   });
 }
 
-/** Write one pack file if its text changed. Returns 1 when written. */
-export function writePackFile(root, pack, assets, library = read(join(root, 'catalog', HEADER))) {
-  const path = join(root, 'catalog', pack.id + '.json');
-  const text = packText(pack, assets, library);
-  if (existsSync(path) && readFileSync(path, 'utf8') === text) return 0;
-  writeFileSync(path, text);
-  return 1;
+/**
+ * Write one pack file atomically if its text changed. Returns 1 when written.
+ * Supports per-pack locking (`lockDir`) and optimistic concurrency (`expectedPackHash`, `expectedMetadataVersion`,
+ * plus automatic protection against `metadataVersion` regression).
+ */
+export function writePackFile(root, pack, assets, library = undefined, opts = {}) {
+  let resolvedLib = library;
+  let resolvedOpts = opts;
+  if (
+    library
+    && typeof library === 'object'
+    && !library.licenses
+    && !library.library
+    && ('lockDir' in library || 'expectedPackHash' in library || 'expectedMetadataVersion' in library || 'allowVersionRegression' in library)
+  ) {
+    resolvedOpts = library;
+    resolvedLib = undefined;
+  }
+  resolvedLib ??= read(join(root, 'catalog', HEADER));
+  const filePath = join(root, 'catalog', pack.id + '.json');
+  const text = packText(pack, assets, resolvedLib);
+
+  const performWrite = () => {
+    const exists = existsSync(filePath);
+    const existingText = exists ? readFileSync(filePath, 'utf8') : null;
+    if (resolvedOpts.expectedPackHash !== undefined) {
+      const actualHash = existingText !== null ? computePackContentHash(existingText) : null;
+      if (actualHash !== resolvedOpts.expectedPackHash) {
+        throw new ConcurrencyConflictError(
+          `Pack "${pack.id}" changed on disk before write (expected hash ${String(resolvedOpts.expectedPackHash)}, actual ${String(actualHash)})`,
+          { packId: pack.id, expectedPackHash: resolvedOpts.expectedPackHash, actualPackHash: actualHash },
+        );
+      }
+    }
+    if (existingText !== null) {
+      let existingPack = null;
+      try {
+        existingPack = JSON.parse(existingText);
+      } catch {
+        existingPack = null;
+      }
+      if (resolvedOpts.expectedMetadataVersion !== undefined && existingPack?.metadataVersion !== resolvedOpts.expectedMetadataVersion) {
+        throw new ConcurrencyConflictError(
+          `Pack "${pack.id}" metadataVersion mismatch on disk (expected ${resolvedOpts.expectedMetadataVersion}, actual ${String(existingPack?.metadataVersion)})`,
+          { packId: pack.id, expectedMetadataVersion: resolvedOpts.expectedMetadataVersion, actualMetadataVersion: existingPack?.metadataVersion ?? null },
+        );
+      }
+      if (
+        !resolvedOpts.allowVersionRegression
+        && Number.isSafeInteger(existingPack?.metadataVersion)
+        && Number.isSafeInteger(pack.metadataVersion)
+        && pack.metadataVersion < existingPack.metadataVersion
+      ) {
+        throw new ConcurrencyConflictError(
+          `Refusing to overwrite pack "${pack.id}" with stale metadataVersion ${pack.metadataVersion} (disk has ${existingPack.metadataVersion})`,
+          { packId: pack.id, incomingMetadataVersion: pack.metadataVersion, diskMetadataVersion: existingPack.metadataVersion },
+        );
+      }
+    }
+    if (existingText === text) return 0;
+    atomicWriteFileSync(filePath, text);
+    return 1;
+  };
+
+  if (resolvedOpts.lockDir) {
+    return withPackLockSync(resolvedOpts.lockDir, pack.id, resolvedOpts.lockOptions ?? {}, performWrite);
+  }
+  return performWrite();
 }
 
-/** Keep curated text from the current pack file: raw data never replaces it. */
+/** Keep curated text and verified previews from the current pack file: raw data never replaces or wipes them. */
 export function keepCurated(pack, rows, current) {
   if (!current) return { pack, assets: rows };
+  if (
+    Number.isSafeInteger(pack.metadataVersion)
+    && Number.isSafeInteger(current.pack.metadataVersion)
+    && pack.metadataVersion < current.pack.metadataVersion
+  ) {
+    throw new ConcurrencyConflictError(
+      `Refusing to regress pack "${pack.id}" metadataVersion from ${current.pack.metadataVersion} to ${pack.metadataVersion}`,
+      { packId: pack.id, incomingMetadataVersion: pack.metadataVersion, diskMetadataVersion: current.pack.metadataVersion },
+    );
+  }
   const head = { ...pack };
   for (const k of CURATED_PACK) if (current.pack[k] !== undefined) head[k] = current.pack[k];
+  if (head.metadataVersion === undefined && current.pack.metadataVersion !== undefined) {
+    head.metadataVersion = current.pack.metadataVersion;
+  }
+  if (head.publicationStatus === undefined && current.pack.publicationStatus !== undefined) {
+    head.publicationStatus = current.pack.publicationStatus;
+  }
   const byId = new Map(current.assets.map(a => [a.id, a]));
   const assets = rows.map(row => {
     const old = byId.get(row.id);
     if (!old) return row;
     const merged = { ...row };
-    for (const k of CURATED_ASSET) if (old[k] !== undefined) merged[k] = old[k];
+    for (const k of CURATED_ASSET) {
+      if (k === 'preview') continue;
+      if (old[k] !== undefined) merged[k] = old[k];
+    }
+    // Preserve curated/verified preview URLs: raw re-ingestion (undefined, empty, or null) never wipes them.
+    if (typeof old.preview === 'string' && old.preview.trim()) {
+      const incomingMissingOrNull = merged.preview === undefined
+        || merged.preview === null
+        || (typeof merged.preview === 'string' && !merged.preview.trim());
+      if (incomingMissingOrNull || old.sha256 === row.sha256) {
+        merged.preview = old.preview;
+      }
+    }
     if (merged.modelFacts === undefined && old.modelFacts !== undefined && old.sha256 === row.sha256) {
       merged.modelFacts = old.modelFacts;
     }
@@ -249,10 +368,18 @@ export function keepCurated(pack, rows, current) {
   return { pack: head, assets };
 }
 
+function lookupMapOrObject(container, key) {
+  if (!container) return undefined;
+  if (container instanceof Map) return container.has(key) ? container.get(key) : undefined;
+  if (typeof container === 'object' && Object.hasOwn(container, key)) return container[key];
+  return undefined;
+}
+
 /**
  * Write catalog/ from a full catalogue. Packs missing from it are removed only with `prune`.
- * Curated text already in catalog/ is kept, then the enrich rules fill what is missing (prompts: Map from loadPrompts).
- * When `lifecycleDir` or `requireStorageVerified` is set, packs must satisfy lifecycle/storage verification before commit.
+ * Curated text and preview URLs already in catalog/ are kept, then the enrich rules fill what is missing.
+ * Uses atomic writes and supports optional per-pack locking (`lockDir`) and optimistic concurrency
+ * (`expectedPackHashes`, `expectedMetadataVersions`, plus automatic `metadataVersion` regression blocking).
  */
 export function splitCatalog(catalog, root = ROOT, {
   prune = false,
@@ -263,6 +390,10 @@ export function splitCatalog(catalog, root = ROOT, {
   requireStorageVerified = false,
   actor = 'catalog-split',
   sourceCommit = null,
+  lockDir = null,
+  lockOptions = {},
+  expectedPackHashes = null,
+  expectedMetadataVersions = null,
 } = {}) {
   const dir = join(root, 'catalog');
   mkdirSync(dir, { recursive: true });
@@ -271,12 +402,68 @@ export function splitCatalog(catalog, root = ROOT, {
   const keep = new Set(collections.map(p => p.id + '.json'));
   const extra = readdirSync(dir).filter(name => !name.startsWith('_') && !keep.has(name));
   if (extra.length && !prune) throw Error(`catalog/${extra[0]} is not in catalog.json. Pull and join first, or pass --prune to remove it.`);
+
+  // Fail closed on undeclared or non-catalog formats before writing any files.
+  for (const a of assets) {
+    assertFormatPolicy(a.format, { requireCatalogSupported: true });
+  }
+
+  // Read existing packs & check optimistic concurrency expectations before writing anything.
+  const current = new Map();
+  const initialDiskHashes = new Map();
+  for (const pack of collections) {
+    if (!/^[a-z0-9-]+$/.test(pack.id)) throw Error(`Bad pack id ${pack.id}`);
+    const filePath = join(dir, pack.id + '.json');
+    const exists = existsSync(filePath);
+    const rawText = exists ? readFileSync(filePath, 'utf8') : null;
+    const diskHash = rawText !== null ? computePackContentHash(rawText) : null;
+    initialDiskHashes.set(pack.id, diskHash);
+
+    const expectedHash = lookupMapOrObject(expectedPackHashes, pack.id);
+    if (expectedHash !== undefined && diskHash !== expectedHash) {
+      throw new ConcurrencyConflictError(
+        `Pack "${pack.id}" changed on disk before splitCatalog (expected hash ${String(expectedHash)}, actual ${String(diskHash)})`,
+        { packId: pack.id, expectedPackHash: expectedHash, actualPackHash: diskHash },
+      );
+    }
+
+    if (rawText !== null) {
+      const { assets: a, ...p } = JSON.parse(rawText);
+      const expectedVer = lookupMapOrObject(expectedMetadataVersions, pack.id);
+      if (expectedVer !== undefined && p.metadataVersion !== expectedVer) {
+        throw new ConcurrencyConflictError(
+          `Pack "${pack.id}" metadataVersion mismatch before splitCatalog (expected ${expectedVer}, actual ${String(p.metadataVersion)})`,
+          { packId: pack.id, expectedMetadataVersion: expectedVer, actualMetadataVersion: p.metadataVersion ?? null },
+        );
+      }
+      if (
+        Number.isSafeInteger(pack.metadataVersion)
+        && Number.isSafeInteger(p.metadataVersion)
+        && pack.metadataVersion < p.metadataVersion
+      ) {
+        throw new ConcurrencyConflictError(
+          `Refusing to overwrite pack "${pack.id}" with stale metadataVersion ${pack.metadataVersion} (disk has ${p.metadataVersion})`,
+          { packId: pack.id, incomingMetadataVersion: pack.metadataVersion, diskMetadataVersion: p.metadataVersion },
+        );
+      }
+      current.set(pack.id, { pack: p, assets: a });
+    } else {
+      const expectedVer = lookupMapOrObject(expectedMetadataVersions, pack.id);
+      if (expectedVer !== undefined && expectedVer !== null) {
+        throw new ConcurrencyConflictError(
+          `Pack "${pack.id}" missing on disk before splitCatalog (expected metadataVersion ${expectedVer})`,
+          { packId: pack.id, expectedMetadataVersion: expectedVer, actualMetadataVersion: null },
+        );
+      }
+    }
+  }
+
   const file = join(dir, HEADER);
   const featured = existsSync(file) ? read(file).featured
     : collections.filter(p => p.games?.length).map(p => p.id);
-  const save = (path, text) => {
-    if (existsSync(path) && readFileSync(path, 'utf8') === text) return 0;
-    writeFileSync(path, text);
+  const save = (targetPath, text) => {
+    if (existsSync(targetPath) && readFileSync(targetPath, 'utf8') === text) return 0;
+    atomicWriteFileSync(targetPath, text);
     return 1;
   };
   save(file, JSON.stringify({ ...library, featured }, null, 2) + '\n');
@@ -285,18 +472,13 @@ export function splitCatalog(catalog, root = ROOT, {
   if (taxonomy && !(existsSync(taxFile) && isDeepStrictEqual(read(taxFile), taxonomy))) save(taxFile, JSON.stringify(taxonomy, null, 2) + '\n');
   const rows = Object.groupBy(assets, packOf);
   const lib = { ...library, featured };
-  const current = new Map();
-  for (const pack of collections) {
-    if (!/^[a-z0-9-]+$/.test(pack.id)) throw Error(`Bad pack id ${pack.id}`);
-    const path = join(dir, pack.id + '.json');
-    if (existsSync(path)) { const { assets: a, ...p } = read(path); current.set(pack.id, { pack: p, assets: a }); }
-  }
   // Raw rows carry every field; strip what follows from pack and id so curated pack files compare equal.
+  // Never inject `preview: null` on visual formats when raw ingestion omits preview.
   const strip = (pack, asset) => {
     const known = defaults(pack, asset, lib), out = {};
     for (const [k, v] of Object.entries(asset)) if (v !== known[k] && ORDER.includes(k)) out[k] = v;
-    if (known.preview && asset.preview === undefined) out.preview = null;
-    if (out.preview === null && known.preview === undefined) delete out.preview;
+    const policy = getFormatPolicy(asset.format);
+    if (out.preview === null && !policy?.requiresPreview) delete out.preview;
     return out;
   };
   const input = collections.map(({ count: c, url, manifest, licenseIds, formats, ...pack }) =>
@@ -354,7 +536,16 @@ export function splitCatalog(catalog, root = ROOT, {
   }
   let written = 0;
   for (const { pack, assets: list } of enriched) {
-    written += save(join(dir, pack.id + '.json'), packText(pack, list, lib));
+    const explicitExpectedHash = lookupMapOrObject(expectedPackHashes, pack.id);
+    const expectedHash = explicitExpectedHash !== undefined
+      ? explicitExpectedHash
+      : (lockDir ? initialDiskHashes.get(pack.id) : undefined);
+    const expectedVer = lookupMapOrObject(expectedMetadataVersions, pack.id);
+    written += writePackFile(root, pack, list, lib, {
+      ...(lockDir ? { lockDir, lockOptions } : {}),
+      ...(expectedHash !== undefined ? { expectedPackHash: expectedHash } : {}),
+      ...(expectedVer !== undefined ? { expectedMetadataVersion: expectedVer } : {}),
+    });
   }
   if (lifecycleDir) {
     const store = new LifecycleStore(lifecycleDir);
@@ -368,8 +559,8 @@ export function splitCatalog(catalog, root = ROOT, {
 
 export function writeJoined(root = ROOT) {
   const catalog = readCatalog(root), { assets, ...index } = catalog;
-  writeFileSync(join(root, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
-  writeFileSync(join(root, 'index.json'), JSON.stringify(index, null, 2) + '\n');
+  atomicWriteFileSync(join(root, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
+  atomicWriteFileSync(join(root, 'index.json'), JSON.stringify(index, null, 2) + '\n');
   return { packs: index.collections.length, assets: assets.length };
 }
 
@@ -580,10 +771,69 @@ export function checkPackMetadata(pack, packAssets = []) {
   return problems;
 }
 
+/**
+ * Resolve catalog check mode (`offline` or `production`).
+ * When `OPENVFX_PRODUCTION_GATE=1` (or `'true'`), production mode is strictly enforced and cannot be downgraded.
+ */
+export function resolveCheckMode(opts = {}, env = process.env) {
+  const envFlag = String(env?.OPENVFX_PRODUCTION_GATE ?? '').trim().toLowerCase();
+  const forceProd = envFlag === '1' || envFlag === 'true';
+  const requested = opts.mode ?? (forceProd ? CHECK_MODES.PRODUCTION : CHECK_MODES.OFFLINE);
+  if (requested !== CHECK_MODES.OFFLINE && requested !== CHECK_MODES.PRODUCTION) {
+    throw new Error(`Invalid check mode "${String(requested)}" (expected "offline" or "production")`);
+  }
+  return forceProd ? CHECK_MODES.PRODUCTION : requested;
+}
+
+function validateStorageProofSync(storageProof) {
+  if (storageProof === 'receipts' || storageProof === true) return [];
+  if (typeof storageProof === 'string' && storageProof.trim()) {
+    if (!existsSync(storageProof)) {
+      return [`Production gate failed: storage proof file not found at ${storageProof}`];
+    }
+    try {
+      const parsed = JSON.parse(readFileSync(storageProof, 'utf8'));
+      if (!parsed || typeof parsed !== 'object' || parsed.verified !== true) {
+        return [`Production gate failed: storage proof ${storageProof} does not certify verified === true`];
+      }
+      return [];
+    } catch (err) {
+      return [`Production gate failed: unreadable storage proof ${storageProof}: ${err.message}`];
+    }
+  }
+  if (storageProof && typeof storageProof === 'object') {
+    return storageProof.verified === true
+      ? []
+      : ['Production gate failed: storageProof object does not certify verified === true'];
+  }
+  return ['Production gate failed: invalid storageProof value'];
+}
+
 /** Problems that would break the site or a download, or make the text useless to people. */
 export function checkCatalog(catalog, opts = {}) {
   const problems = [], bases = [catalog.library, catalog.mediaBase];
   const roots = Array.isArray(opts.roots) ? opts.roots.filter(Boolean) : [];
+  const mode = resolveCheckMode(opts, opts.env ?? process.env);
+  const isProduction = mode === CHECK_MODES.PRODUCTION;
+  const requirePreviews = Boolean(opts.requirePreviews) || isProduction;
+  const excludePending = Boolean(opts.excludePending);
+  const expectedPipelineVersion = opts.expectedPipelineVersion ?? PIPELINE_VERSION;
+
+  if (isProduction) {
+    if (!opts.requireReceipts) {
+      problems.push('Production gate failed: --require-receipts is mandatory in production mode');
+    }
+    if (!opts.strictLifecycle) {
+      problems.push('Production gate failed: --strict-lifecycle is mandatory in production mode');
+    }
+    const hasStorageProof = Boolean(opts.mediaRoot || opts._hasExternalMediaRoot || opts.storageProof || opts.verifiedStorageProof);
+    if (!hasStorageProof) {
+      problems.push('Production gate failed: --media-root (or verified --storage-proof) is mandatory in production mode');
+    } else if (opts.storageProof || opts.verifiedStorageProof) {
+      problems.push(...validateStorageProofSync(opts.storageProof ?? opts.verifiedStorageProof));
+    }
+  }
+
   for (const key of ['id', 'url', 'sha256']) {
     const seen = new Map();
     for (const asset of catalog.assets) {
@@ -592,10 +842,12 @@ export function checkCatalog(catalog, opts = {}) {
     }
   }
   const packs = new Set();
+  const pendingPacks = new Set();
   for (const p of catalog.collections) {
     if (!p.id || !/^[a-z0-9-]+$/.test(p.id)) problems.push(`Bad pack id ${p.id}`);
     else if (packs.has(p.id)) problems.push(`Duplicate pack id ${p.id}`);
     else packs.add(p.id);
+    if (p.publicationStatus === 'pending') pendingPacks.add(p.id);
   }
   const packAssetsById = new Map();
   const repeated = repeatedDescriptions(catalog.assets);
@@ -606,7 +858,30 @@ export function checkCatalog(catalog, opts = {}) {
     if (!packAssetsById.has(pid)) packAssetsById.set(pid, []);
     packAssetsById.get(pid).push(a);
     if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(a.id) || !packs.has(pid)) problems.push(`Bad id ${a.id}`);
-    if (!isSupportedFormat(a.format)) problems.push(`Unsupported format ${a.format} for ${a.id}`);
+    if (!isSupportedFormat(a.format)) {
+      problems.push(`Unsupported format ${a.format} for ${a.id}`);
+    } else {
+      const policy = getFormatPolicy(a.format);
+      const enforcePreviewForAsset = requirePreviews && !(excludePending && pendingPacks.has(pid));
+      const needsReceiptPreviewCheck = enforcePreviewForAsset
+        && policy?.requiresPreview
+        && a.preview !== null
+        && !(typeof a.preview === 'string' && a.preview.trim().length > 0);
+      const hasVerifiedPreviewReceipt = needsReceiptPreviewCheck
+        ? hasVerifiedPreviewEvidenceSync(pid, a.id, {
+          receiptsDir: opts.requireReceipts ?? null,
+          lifecycleDir: opts.strictLifecycle ?? null,
+          expectedPipelineVersion,
+        })
+        : false;
+      const policyRes = validateAssetPolicy(a, {
+        requireCatalogSupported: true,
+        requirePreviews: enforcePreviewForAsset,
+        hasVerifiedPreviewReceipt,
+        checkModelFacts: false,
+      });
+      if (!policyRes.ok) problems.push(...policyRes.errors);
+    }
     if (!bases.some(base => a.url === `${base}files/${a.id}.${a.format}`)) problems.push(`Bad url for ${a.id}`);
     if (!Number.isSafeInteger(a.bytes) || a.bytes <= 0 || !/^[a-f0-9]{64}$/.test(a.sha256)) problems.push(`Bad size or hash for ${a.id}`);
     if (a.width !== undefined && (!Number.isSafeInteger(a.width) || a.width <= 0)) problems.push(`Bad width ${a.width} for ${a.id}`);
@@ -649,6 +924,16 @@ export function checkCatalog(catalog, opts = {}) {
   const slugs = new Map();
   for (const p of catalog.collections) {
     if (!p.count) problems.push(`Empty pack ${p.id}`);
+    if (p.publicationStatus !== undefined && !PUBLICATION_STATUSES.has(p.publicationStatus)) {
+      problems.push(`Invalid publicationStatus "${p.publicationStatus}" for pack ${p.id} (expected pending, ready, or published)`);
+    }
+    if (p.metadataVersion !== undefined && (!Number.isSafeInteger(p.metadataVersion) || p.metadataVersion < 1)) {
+      problems.push(`Invalid metadataVersion ${String(p.metadataVersion)} for pack ${p.id} (expected positive integer)`);
+    }
+    const skipProductionForPending = excludePending && p.publicationStatus === 'pending';
+    if (isProduction && p.publicationStatus === 'pending' && !excludePending) {
+      problems.push(`Pack ${p.id} has publicationStatus "pending" and is not eligible for production publication (pass --exclude-pending to validate publishable packs only)`);
+    }
     const licenseIds = Array.isArray(p.licenseIds) ? p.licenseIds : (p.licenseId ? [p.licenseId] : []);
     const hasLicense = licenseIds.length > 0
       ? licenseIds.every(id => typeof id === 'string' && id && (!catalog.licenses || Object.hasOwn(catalog.licenses, id)))
@@ -672,21 +957,29 @@ export function checkCatalog(catalog, opts = {}) {
     if (p.keywords !== undefined && p.keywords.some(k => badTag(k))) problems.push(`Production code in keywords of pack ${p.id}`);
     if (Array.isArray(p.keywords) && p.keywords.length > 20) problems.push(`Too many keywords (${p.keywords.length} > 20) for pack ${p.id}`);
     problems.push(...checkPackMetadata(p, packAssetsById.get(p.id) ?? []));
-    if (opts.requireReceipts) {
-      problems.push(...verifyPackReceiptSync(p, packAssetsById.get(p.id) ?? [], opts.requireReceipts));
-    }
-    if (opts.strictLifecycle) {
-      problems.push(
-        ...verifyPackLifecycleSync(p, packAssetsById.get(p.id) ?? [], opts.strictLifecycle, {
-          requireStorageVerified: true,
-          receiptsDir: opts.requireReceipts ?? null,
-        }),
-      );
+    if (!skipProductionForPending) {
+      if (opts.requireReceipts) {
+        problems.push(
+          ...verifyPackReceiptSync(p, packAssetsById.get(p.id) ?? [], opts.requireReceipts, {
+            expectedPipelineVersion,
+          }),
+        );
+      }
+      if (opts.strictLifecycle) {
+        problems.push(
+          ...verifyPackLifecycleSync(p, packAssetsById.get(p.id) ?? [], opts.strictLifecycle, {
+            requireStorageVerified: true,
+            receiptsDir: opts.requireReceipts ?? null,
+            expectedPipelineVersion,
+          }),
+        );
+      }
     }
   }
   problems.push(...checkPbrMaterialGroups(catalog));
   if (opts.mediaRoot) {
     for (const a of catalog.assets) {
+      if (excludePending && pendingPacks.has(packOf(a))) continue;
       const filePath = locateMediaFile(a, opts.mediaRoot);
       if (!filePath) {
         problems.push(`Missing media file for ${a.id} under ${opts.mediaRoot}`);
@@ -715,12 +1008,21 @@ export function checkCatalog(catalog, opts = {}) {
 
 /**
  * Storage-aware catalog validation with streaming SHA-256 verification against `--media-root`
- * (never loads multi-GB packs into RAM), plus durable receipts and strict lifecycle gates.
+ * (never loads multi-GB packs into RAM), plus durable receipts, preview policy, and strict lifecycle gates.
  */
 export async function checkCatalogStorage(catalog, opts = {}) {
-  const problems = checkCatalog(catalog, { ...opts, mediaRoot: undefined });
+  const problems = checkCatalog(catalog, {
+    ...opts,
+    mediaRoot: undefined,
+    _hasExternalMediaRoot: Boolean(opts.mediaRoot),
+  });
+  const excludePending = Boolean(opts.excludePending);
+  const pendingPacks = excludePending
+    ? new Set((catalog.collections ?? []).filter(p => p.publicationStatus === 'pending').map(p => p.id))
+    : new Set();
   if (opts.mediaRoot) {
     for (const a of catalog.assets) {
+      if (excludePending && pendingPacks.has(packOf(a))) continue;
       const filePath = locateMediaFile(a, opts.mediaRoot);
       if (!filePath) {
         problems.push(`Missing media file for ${a.id} under ${opts.mediaRoot}`);
@@ -762,6 +1064,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const files = filesFlag ? filesFlag.split(',').map(s => s.trim()).filter(Boolean) : [];
     const lifecycleDir = flag('--lifecycle-dir') ?? process.env.OPENASSETS_LIFECYCLE_DIR ?? null;
     const receiptsDir = flag('--receipts-dir') ?? null;
+    const lockDir = flag('--lock-dir') ?? process.env.OPENASSETS_LOCK_DIR ?? null;
     const sourceCommit = flag('--source-commit') ?? null;
     const requireStorageVerified = flags.includes('--require-storage-verified');
     console.log(splitCatalog(read(join(ROOT, 'catalog.json')), ROOT, {
@@ -770,21 +1073,41 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       files,
       lifecycleDir,
       receiptsDir,
+      lockDir,
       requireStorageVerified,
       sourceCommit,
     }));
   } else if (action === 'join') console.log(writeJoined());
   else if (action === 'check') {
+    const mode = resolveCheckMode({ mode: flag('--mode') });
     const rootsFlag = flag('--roots');
     const roots = rootsFlag ? rootsFlag.split(',').map(s => s.trim()).filter(Boolean) : [];
     const requireReceipts = flag('--require-receipts') ?? null;
     const mediaRoot = flag('--media-root') ?? null;
+    const storageProof = flag('--storage-proof') ?? null;
     const strictLifecycle = flag('--strict-lifecycle') ?? null;
+    const requirePreviews = flags.includes('--require-previews') || mode === CHECK_MODES.PRODUCTION;
+    const excludePending = flags.includes('--exclude-pending');
     const targetRoot = flag('--root') ? resolve(flag('--root')) : ROOT;
     const catalog = readCatalog(targetRoot);
-    const problems = mediaRoot
-      ? await checkCatalogStorage(catalog, { roots, mediaRoot, requireReceipts, strictLifecycle })
-      : checkCatalog(catalog, { roots, requireReceipts, strictLifecycle });
+    const checkOpts = {
+      mode,
+      roots,
+      mediaRoot,
+      storageProof,
+      requireReceipts,
+      strictLifecycle,
+      requirePreviews,
+      excludePending,
+    };
+    const problems = (mediaRoot || mode === CHECK_MODES.PRODUCTION)
+      ? await checkCatalogStorage(catalog, checkOpts)
+      : checkCatalog(catalog, checkOpts);
+    if (mode === CHECK_MODES.OFFLINE) {
+      console.log('[offline-check: not proof of production publication readiness]');
+    } else {
+      console.log('[production-check: mandatory receipts, lifecycle, storage, and preview gates enforced]');
+    }
     console.log(`${catalog.count} assets in ${catalog.collections.length} packs, ${problems.length} problems`);
     for (const p of problems.slice(0, 20)) console.error(p);
     if (problems.length) process.exitCode = 1;
